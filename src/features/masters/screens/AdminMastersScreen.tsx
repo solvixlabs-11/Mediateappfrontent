@@ -12,6 +12,9 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { useNavigation } from "@react-navigation/native";
 import { useMasterStore } from "../store";
 import { MasterItemDto, mastersApi } from "../api/mastersApi";
 import { TerritoryDto, territoriesApi } from "../../territories/api/territoriesApi";
@@ -21,6 +24,7 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 type SectionType = "SPECIALIZATIONS" | "TERRITORIES" | "CATEGORIES" | "GEOGRAPHY";
 
 export function AdminMastersScreen() {
+  const navigation = useNavigation();
   const { specializations, customerCategories, states, territories, fetchMasters, isLoading } =
     useMasterStore();
 
@@ -118,12 +122,15 @@ export function AdminMastersScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Signature Navy Header */}
-      <ScreenHeader
-        title="Masters & Geography"
-        subtitle="System configuration & dropdown registries"
-        variant="navy"
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.navy }} edges={["top"]}>
+      <StatusBar style="light" />
+      <View style={styles.container}>
+        {/* Signature Navy Header */}
+        <ScreenHeader
+          title="Masters & Geography"
+          subtitle="System configuration & dropdown registries"
+          variant="navy"
+          onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
         rightElement={
           activeSection === "TERRITORIES" ? (
             <TouchableOpacity
@@ -368,7 +375,8 @@ export function AdminMastersScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+      </View>
+    </SafeAreaView>
   );
 }
 

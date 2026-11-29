@@ -27,6 +27,11 @@ import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { PinDots } from "../../../shared/components/PinDots";
 import { Keypad } from "../../../shared/components/Keypad";
 import { secureStorage } from "../../../shared/services/secureStore";
+import {
+  mobileNumberValidationMessage,
+  normalizeMobileNumber,
+  sanitizeMobileInput,
+} from "../../../shared/utils/validation";
 import { ProductsCatalogScreen } from "../../products/screens/ProductsCatalogScreen";
 import { OrdersScreen } from "../../orders/screens/OrdersScreen";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
@@ -77,7 +82,7 @@ export function ProfileScreen() {
       const data = await usersApi.getProfile();
       setProfile(data);
       setEditName(data.full_name);
-      setEditPhone(data.phone || "");
+      setEditPhone(normalizeMobileNumber(data.phone, { stripCountryCode: true }));
     } catch {
       Alert.alert("Error", "Unable to load profile from server.");
     } finally {
@@ -128,11 +133,20 @@ export function ProfileScreen() {
       return;
     }
 
+    const phoneError = mobileNumberValidationMessage(editPhone, {
+      required: false,
+      label: "Phone number",
+    });
+    if (phoneError) {
+      Alert.alert("Invalid Mobile Number", phoneError);
+      return;
+    }
+
     try {
       setIsSaving(true);
       const updated = await usersApi.updateProfile({
         full_name: editName.trim(),
-        phone: editPhone.trim() || undefined,
+        phone: normalizeMobileNumber(editPhone) || undefined,
       });
       setProfile(updated);
       setIsEditModalVisible(false);
@@ -648,11 +662,18 @@ export function ProfileScreen() {
             <TextInput
               style={styles.inputField}
               value={editPhone}
-              onChangeText={setEditPhone}
-              placeholder="+91..."
+              onChangeText={(text) => setEditPhone(sanitizeMobileInput(text))}
+              placeholder="e.g. 9876543210"
               placeholderTextColor={colors.textFaint}
               keyboardType="phone-pad"
+              maxLength={10}
             />
+            {editPhone.trim().length > 0 &&
+              mobileNumberValidationMessage(editPhone, { required: false }) && (
+                <Text style={{ color: colors.danger, fontSize: 12, marginTop: -8, marginBottom: 10 }}>
+                  {mobileNumberValidationMessage(editPhone, { required: false })}
+                </Text>
+              )}
 
             <View style={styles.modalActionRow}>
               <TouchableOpacity

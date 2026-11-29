@@ -30,6 +30,13 @@ interface DrawerMenuItem {
 }
 
 const DEFAULT_DRAWER_ITEMS: DrawerMenuItem[] = [
+  { key: "admin_dashboard", label: "Admin Live Overview", icon: "activity" },
+  { key: "users_mgmt", label: "Users & Team", icon: "users" },
+  { key: "masters", label: "Admin Masters", icon: "layers" },
+  { key: "my_team", label: "My Team", icon: "user-check" },
+  { key: "approvals", label: "Approvals Inbox", icon: "check-circle" },
+  { key: "my_requests", label: "My Requests", icon: "list" },
+  { key: "live_tracking", label: "Live Field Tracker", icon: "navigation" },
   { key: "change_territory", label: "Change Territory", icon: "map" },
   { key: "my_visits", label: "My Visits", icon: "user" },
   { key: "reports", label: "Reports", icon: "bar-chart-2" },
@@ -42,6 +49,12 @@ const DEFAULT_DRAWER_ITEMS: DrawerMenuItem[] = [
   { key: "whats_new", label: "What's New", icon: "bell" },
 ];
 
+const ROLE_FALLBACK_KEYS: Record<string, string[]> = {
+  MR: ["change_territory", "my_visits", "my_requests", "reports", "sample_receive", "reimbursement", "near_by_me", "settings", "whats_new"],
+  MANAGER: ["my_team", "approvals", "live_tracking", "change_territory", "my_visits", "reports", "reimbursement", "near_by_me", "employee_route", "settings", "whats_new"],
+  ADMIN: ["admin_dashboard", "users_mgmt", "masters", "approvals", "live_tracking", "reports", "change_territory", "my_visits", "reimbursement", "settings", "whats_new"],
+};
+
 export function MrBuddyDrawer({
   visible,
   onClose,
@@ -53,7 +66,12 @@ export function MrBuddyDrawer({
   const logout = useAuthStore((s) => s.logout);
   const [activeItemKey, setActiveItemKey] = useState<string>("change_territory");
 
-  const [menuItems, setMenuItems] = useState<DrawerMenuItem[]>(DEFAULT_DRAWER_ITEMS);
+  const userRole = (user?.role || "MR").toUpperCase();
+  const fallbackKey = userRole === "ERP ADMIN" ? "ADMIN" : userRole;
+  const [menuItems, setMenuItems] = useState<DrawerMenuItem[]>(() => {
+    const allowedKeys = ROLE_FALLBACK_KEYS[fallbackKey] || ROLE_FALLBACK_KEYS.MR;
+    return DEFAULT_DRAWER_ITEMS.filter((item) => allowedKeys.includes(item.key));
+  });
 
   const handleSignOut = () => {
     Alert.alert("Sign Out", "Are you sure you want to sign out from Mediate Healthcare?", [
@@ -87,10 +105,10 @@ export function MrBuddyDrawer({
         }
       })
       .catch(() => {
-        // Fallback to default
-        setMenuItems(DEFAULT_DRAWER_ITEMS);
+        const allowedKeys = ROLE_FALLBACK_KEYS[fallbackKey] || ROLE_FALLBACK_KEYS.MR;
+        setMenuItems(DEFAULT_DRAWER_ITEMS.filter((item) => allowedKeys.includes(item.key)));
       });
-  }, []);
+  }, [fallbackKey]);
 
   const fullName = user?.fullName || "Representative";
   const initials = fullName
@@ -101,7 +119,6 @@ export function MrBuddyDrawer({
     .join("")
     .toUpperCase() || "MR";
 
-  const userRole = user?.role || "MR";
   const userPhone = user?.phone || "";
   const roleAndPhone = userPhone ? `${userRole} · ${userPhone}` : userRole;
   const appVersion = appConfig?.expo?.version || "1.0.0";

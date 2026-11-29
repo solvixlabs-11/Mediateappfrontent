@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -14,7 +13,7 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuthStore } from "../../auth/store";
@@ -30,6 +29,15 @@ import { NotificationsModal } from "../../notifications/screens/NotificationsScr
 import { formatTimeIST } from "../../../shared/utils/date";
 
 type FilterStatus = "ALL" | "VISITING" | "CHECKED_IN" | "IDLE" | "NOT_CHECKED_IN" | "ON_LEAVE";
+
+function formatTimeAgo(minutes?: number | null): string {
+  if (minutes === null || minutes === undefined) return "";
+  if (minutes <= 0) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return mins > 0 ? `${hrs}h ${mins}m ago` : `${hrs}h ago`;
+}
 
 export function AdminHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -58,7 +66,6 @@ export function AdminHomeScreen() {
     loadLiveActivity();
   }, [loadLiveActivity]);
 
-  // Auto-refresh every 60 seconds while screen is in focus (Section 8.2)
   useFocusEffect(
     useCallback(() => {
       loadLiveActivity();
@@ -74,15 +81,12 @@ export function AdminHomeScreen() {
     loadLiveActivity();
   };
 
-  // Filtered MRs
   const filteredMrs = useMemo(() => {
     if (!data?.mr_activities) return [];
     return data.mr_activities.filter((item) => {
-      // Filter status
       if (selectedFilter !== "ALL" && item.status !== selectedFilter) {
         return false;
       }
-      // Search query
       if (searchQuery.trim().length > 0) {
         const query = searchQuery.toLowerCase().trim();
         const matchesName = item.mr_name.toLowerCase().includes(query);
@@ -98,28 +102,29 @@ export function AdminHomeScreen() {
 
   const summary = data?.summary;
   const pending = data?.pending_approvals;
+  const roleUpper = (user?.role || "").toUpperCase();
+  const isAdmin = roleUpper === "ADMIN" || roleUpper === "ERP ADMIN";
 
-  // Status helper colors
   const getStatusColor = (status: string) => {
     switch (status) {
       case "VISITING":
-        return "#10B981"; // Emerald
+        return "#10B981";
       case "CHECKED_IN":
-        return "#0E8C7F"; // Primary Teal
+        return "#0E8C7F";
       case "IDLE":
-        return "#F59E0B"; // Amber
+        return "#F59E0B";
       case "ON_LEAVE":
-        return "#8B5CF6"; // Purple
+        return "#8B5CF6";
       case "NOT_CHECKED_IN":
       default:
-        return "#94A3B8"; // Slate Gray
+        return "#64748B";
     }
   };
 
   const getStatusLabel = (status: string) => {
     switch (status) {
       case "VISITING":
-        return "Visiting Customer";
+        return "Visiting";
       case "CHECKED_IN":
         return "Checked In";
       case "IDLE":
@@ -133,310 +138,324 @@ export function AdminHomeScreen() {
   };
 
   const handleOpenApprovals = () => {
-    // 1. Direct Tab Jump if we are in MANAGER tab navigator
-    if (typeof (navigation as any).jumpTo === "function") {
-      try {
-        (navigation as any).jumpTo("Approvals");
-        return;
-      } catch (e) {
-        // Tab "Approvals" might not exist if in ADMIN role tab navigator
-      }
-    }
-
-    // 2. Check parent navigator for jumpTo
-    const parent = navigation.getParent ? navigation.getParent() : null;
-    if (parent && typeof (parent as any).jumpTo === "function") {
-      try {
-        (parent as any).jumpTo("Approvals");
-        return;
-      } catch (e) {}
-    }
-
-    // 3. Fallback to navigate("Approvals")
-    try {
-      (navigation as any).navigate("Approvals");
-      return;
-    } catch (e) {}
-
-    // 4. Fallback to Root stack ApprovalsInbox
     try {
       navigation.navigate(ROUTES.ApprovalsInbox as any);
-      return;
-    } catch (e) {
-      if (parent) {
-        try {
-          (parent as any).navigate(ROUTES.ApprovalsInbox as any);
-          return;
-        } catch (err) {}
-      }
+    } catch {
+      navigation.navigate("Approvals" as any);
     }
   };
 
+  const kpiCards = [
+    {
+      label: "MRs in Field",
+      value: summary ? `${summary.checked_in_count}/${summary.total_mrs}` : "--",
+      badge: `${summary?.attendance_pct ?? 0}% active`,
+      accent: "#10B981",
+      bg: "#ECFDF5",
+      icon: "users" as const,
+    },
+    {
+      label: "Total Calls Today",
+      value: String(summary?.total_calls_today ?? 0),
+      badge: "Verified visits",
+      accent: "#2563EB",
+      bg: "#EFF6FF",
+      icon: "phone-call" as const,
+    },
+    {
+      label: "Doctors Visited",
+      value: String(summary?.doctors_visited ?? 0),
+      badge: "Core & Tier-1",
+      accent: "#0284C7",
+      bg: "#F0F9FF",
+      icon: "activity" as const,
+    },
+    {
+      label: "Chemists Visited",
+      value: String(summary?.chemists_visited ?? 0),
+      badge: "Stock checks",
+      accent: "#7C3AED",
+      bg: "#F5F3FF",
+      icon: "shopping-bag" as const,
+    },
+    {
+      label: "Total POB Booked",
+      value: `₹${summary ? summary.total_pob_today.toLocaleString("en-IN") : "0"}`,
+      badge: "Order value",
+      accent: "#059669",
+      bg: "#ECFDF5",
+      icon: "trending-up" as const,
+    },
+    {
+      label: "Not Checked In",
+      value: String(summary?.not_checked_in_count ?? 0),
+      badge: "Pending start",
+      accent: "#EF4444",
+      bg: "#FEF2F2",
+      icon: "alert-circle" as const,
+    },
+  ];
+
   const renderHeader = () => (
-    <View style={styles.headerSection}>
-      {/* Top Brand Bar with Mediate Logo & Role Badge */}
-      <View style={styles.brandBar}>
-        <View style={styles.brandGroup}>
-          <Image
-            source={require("../../../../assets/logo.png")}
-            style={styles.brandLogo}
-            resizeMode="contain"
-          />
-          <View style={user?.role === "ADMIN" ? styles.adminBadge : styles.managerBadge}>
-            <Text style={user?.role === "ADMIN" ? styles.adminBadgeText : styles.managerBadgeText}>
-              {user?.role === "ADMIN" ? "ADMIN" : "MANAGER"}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.topRightActions}>
-          <View style={styles.dateChip}>
-            <Ionicons name="calendar-outline" size={13} color={colors.primary} />
-            <Text style={styles.dateChipText}>Today</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.bellBtn}
-            activeOpacity={0.7}
-            onPress={() => setIsNotifsOpen(true)}
-          >
-            <Ionicons name="notifications-outline" size={20} color={colors.navy} />
-            {(pending?.total_pending ?? 0) > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeText}>{pending?.total_pending}</Text>
-              </View>
+    <View style={styles.headerWrapper}>
+      {/* Unified Navy Hero Header */}
+      <View style={styles.navyHero}>
+        <View style={styles.heroTopBar}>
+          <View style={styles.heroLeft}>
+            {navigation.canGoBack() && (
+              <TouchableOpacity
+                style={styles.heroIconBtn}
+                onPress={() => navigation.goBack()}
+                activeOpacity={0.75}
+                accessibilityLabel="Go back"
+              >
+                <Feather name="arrow-left" size={18} color="#FFFFFF" />
+              </TouchableOpacity>
             )}
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Greeting Sub-Bar */}
-      <View style={styles.topBar}>
-        <View style={styles.userCol}>
-          <Text style={styles.greetingTitle}>
-            {user?.role === "ADMIN" ? "Admin Operations Hub" : "Field Force Command"}
-          </Text>
-          <Text style={styles.greetingSubtitle}>
-            Welcome back, {user?.fullName || "Manager"} • Mediate Healthcare
-          </Text>
-        </View>
-      </View>
-
-      {/* Summary Strip (Horizontal Scroll) */}
-      <View style={styles.summaryContainer}>
-        <Text style={styles.sectionHeaderTitle}>Live Field Snapshot</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.summaryScroll}
-        >
-          {/* MRs In Field */}
-          <View style={[styles.summaryTile, { borderLeftColor: colors.primary }]}>
-            <View style={styles.summaryIconBox}>
-              <Ionicons name="people" size={18} color={colors.primary} />
-            </View>
-            <Text style={styles.summaryTileValue}>
-              {summary ? `${summary.checked_in_count}/${summary.total_mrs}` : "--"}
-            </Text>
-            <Text style={styles.summaryTileLabel}>MRs in Field</Text>
-            <View style={styles.summarySubBadge}>
-              <Text style={styles.summarySubBadgeText}>{summary?.attendance_pct ?? 0}% active</Text>
-            </View>
-          </View>
-
-          {/* Total Calls Today */}
-          <View style={[styles.summaryTile, { borderLeftColor: colors.navy }]}>
-            <View style={[styles.summaryIconBox, { backgroundColor: "#EEF2FF" }]}>
-              <Ionicons name="call" size={18} color={colors.navy} />
-            </View>
-            <Text style={styles.summaryTileValue}>{summary?.total_calls_today ?? 0}</Text>
-            <Text style={styles.summaryTileLabel}>Total Calls Today</Text>
-            <View style={[styles.summarySubBadge, { backgroundColor: "#EEF2FF" }]}>
-              <Text style={[styles.summarySubBadgeText, { color: colors.navy }]}>
-                Verified visits
+            <View>
+              <View style={styles.titleBadgeRow}>
+                <Text style={styles.heroTitle}>
+                  {isAdmin ? "Admin Live Overview" : "Field Command"}
+                </Text>
+                <View style={styles.rolePill}>
+                  <Text style={styles.rolePillText}>{isAdmin ? "ADMIN" : "MANAGER"}</Text>
+                </View>
+              </View>
+              <Text style={styles.heroSubtitle} numberOfLines={1}>
+                {user?.fullName || "Administrator"} · Live Operations
               </Text>
             </View>
           </View>
 
-          {/* Doctors Visited */}
-          <View style={[styles.summaryTile, { borderLeftColor: "#2563EB" }]}>
-            <View style={[styles.summaryIconBox, { backgroundColor: "#EFF6FF" }]}>
-              <Ionicons name="medkit" size={18} color="#2563EB" />
-            </View>
-            <Text style={styles.summaryTileValue}>{summary?.doctors_visited ?? 0}</Text>
-            <Text style={styles.summaryTileLabel}>Doctors Visited</Text>
-            <View style={[styles.summarySubBadge, { backgroundColor: "#EFF6FF" }]}>
-              <Text style={[styles.summarySubBadgeText, { color: "#2563EB" }]}>Core & Tier-1</Text>
-            </View>
-          </View>
-
-          {/* Chemists Visited */}
-          <View style={[styles.summaryTile, { borderLeftColor: "#7C3AED" }]}>
-            <View style={[styles.summaryIconBox, { backgroundColor: "#F5F3FF" }]}>
-              <Ionicons name="business" size={18} color="#7C3AED" />
-            </View>
-            <Text style={styles.summaryTileValue}>{summary?.chemists_visited ?? 0}</Text>
-            <Text style={styles.summaryTileLabel}>Chemists Visited</Text>
-            <View style={[styles.summarySubBadge, { backgroundColor: "#F5F3FF" }]}>
-              <Text style={[styles.summarySubBadgeText, { color: "#7C3AED" }]}>Stock checks</Text>
-            </View>
-          </View>
-
-          {/* Total POB Booked */}
-          <View style={[styles.summaryTile, { borderLeftColor: "#059669" }]}>
-            <View style={[styles.summaryIconBox, { backgroundColor: "#ECFDF5" }]}>
-              <Ionicons name="cash" size={18} color="#059669" />
-            </View>
-            <Text style={styles.summaryTileValue}>
-              ₹{summary ? summary.total_pob_today.toLocaleString("en-IN") : "0"}
-            </Text>
-            <Text style={styles.summaryTileLabel}>Total POB Booked</Text>
-            <View style={[styles.summarySubBadge, { backgroundColor: "#ECFDF5" }]}>
-              <Text style={[styles.summarySubBadgeText, { color: "#059669" }]}>Secondary orders</Text>
-            </View>
-          </View>
-
-          {/* Not Checked In */}
-          <View style={[styles.summaryTile, { borderLeftColor: "#EF4444" }]}>
-            <View style={[styles.summaryIconBox, { backgroundColor: "#FEF2F2" }]}>
-              <Ionicons name="alert-circle" size={18} color="#EF4444" />
-            </View>
-            <Text style={styles.summaryTileValue}>{summary?.not_checked_in_count ?? 0}</Text>
-            <Text style={styles.summaryTileLabel}>Not Checked In</Text>
-            <View style={[styles.summarySubBadge, { backgroundColor: "#FEF2F2" }]}>
-              <Text style={[styles.summarySubBadgeText, { color: "#EF4444" }]}>Pending start</Text>
-            </View>
-          </View>
-        </ScrollView>
-      </View>
-
-      {/* Pending Approvals Card (Section 8.2 item 5) */}
-      <View style={styles.approvalsCard}>
-        <View style={styles.approvalsHeader}>
-          <TouchableOpacity
-            style={styles.approvalsTitleRow}
-            onPress={handleOpenApprovals}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="shield-checkmark" size={20} color={colors.primary} />
-            <Text style={styles.approvalsTitle}>Pending Approvals</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.viewAllBtn}
-            onPress={handleOpenApprovals}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.viewAllBtnText}>View Inbox ({pending?.total_pending ?? 0})</Text>
-            <Ionicons name="chevron-forward" size={14} color={colors.primary} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.approvalsPillsRow}>
-          <TouchableOpacity
-            style={[styles.approvalPill, { backgroundColor: "#EFF6FF" }]}
-            onPress={handleOpenApprovals}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="airplane-outline" size={16} color="#2563EB" />
-            <Text style={[styles.approvalPillValue, { color: "#2563EB" }]}>
-              {pending?.tours_count ?? 0}
-            </Text>
-            <Text style={styles.approvalPillLabel}>Tours</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.approvalPill, { backgroundColor: "#ECFDF5" }]}
-            onPress={handleOpenApprovals}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="receipt-outline" size={16} color="#059669" />
-            <Text style={[styles.approvalPillValue, { color: "#059669" }]}>
-              {pending?.expenses_count ?? 0}
-            </Text>
-            <Text style={styles.approvalPillLabel}>Expenses</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.approvalPill, { backgroundColor: "#FEF3C7" }]}
-            onPress={handleOpenApprovals}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="time-outline" size={16} color="#D97706" />
-            <Text style={[styles.approvalPillValue, { color: "#D97706" }]}>
-              {pending?.leaves_count ?? 0}
-            </Text>
-            <Text style={styles.approvalPillLabel}>Leaves</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Live Field Activity Section Header & Controls */}
-      <View style={styles.activityHeader}>
-        <View style={styles.activityTitleRow}>
-          <Text style={styles.activitySectionTitle}>Live Field Activity</Text>
-          <View style={styles.countBadge}>
-            <Text style={styles.countBadgeText}>{filteredMrs.length} MRs</Text>
+          <View style={styles.heroActions}>
+            <TouchableOpacity
+              style={styles.heroIconBtn}
+              onPress={onRefresh}
+              activeOpacity={0.75}
+              accessibilityLabel="Refresh"
+            >
+              <Feather name="refresh-cw" size={17} color="#FFFFFF" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.heroIconBtn}
+              onPress={() => setIsNotifsOpen(true)}
+              activeOpacity={0.75}
+              accessibilityLabel="Notifications"
+            >
+              <Feather name="bell" size={17} color="#FFFFFF" />
+              {(pending?.total_pending ?? 0) > 0 && (
+                <View style={styles.bellBadge}>
+                  <Text style={styles.bellBadgeText}>
+                    {pending!.total_pending > 99 ? "99+" : pending!.total_pending}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
           </View>
         </View>
 
-        {/* Search Input */}
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={16} color={colors.grey} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search representative, EMP code, territory..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholderTextColor={colors.grey}
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery("")}>
-              <Ionicons name="close-circle" size={16} color={colors.grey} />
+        {/* Quick Admin Shortcuts Strip */}
+        <View style={styles.quickStrip}>
+          {isAdmin && (
+            <TouchableOpacity
+              style={styles.quickChip}
+              onPress={() => navigation.navigate("Users" as any)}
+              activeOpacity={0.8}
+            >
+              <Feather name="users" size={13} color="#A7F3D0" />
+              <Text style={styles.quickChipText}>Users</Text>
             </TouchableOpacity>
           )}
+          {isAdmin && (
+            <TouchableOpacity
+              style={styles.quickChip}
+              onPress={() => navigation.navigate("Masters" as any)}
+              activeOpacity={0.8}
+            >
+              <Feather name="layers" size={13} color="#A7F3D0" />
+              <Text style={styles.quickChipText}>Masters</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            style={styles.quickChip}
+            onPress={() => navigation.navigate(ROUTES.LiveTracking as any)}
+            activeOpacity={0.8}
+          >
+            <Feather name="navigation" size={13} color="#A7F3D0" />
+            <Text style={styles.quickChipText}>Live Map</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickChip}
+            onPress={() => navigation.navigate(ROUTES.ReportsCatalog as any)}
+            activeOpacity={0.8}
+          >
+            <Feather name="bar-chart-2" size={13} color="#A7F3D0" />
+            <Text style={styles.quickChipText}>Reports</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickChip}
+            onPress={() => navigation.navigate("FieldTools" as any)}
+            activeOpacity={0.8}
+          >
+            <Feather name="grid" size={13} color="#A7F3D0" />
+            <Text style={styles.quickChipText}>Field Tools</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickChip}
+            onPress={() => navigation.navigate("Profile" as any)}
+            activeOpacity={0.8}
+          >
+            <Feather name="user" size={13} color="#A7F3D0" />
+            <Text style={styles.quickChipText}>Profile</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* 2-Column KPI Grid (Zero Horizontal Clipping) */}
+      <View style={styles.sectionContainer}>
+        <Text style={styles.sectionLabel}>LIVE FIELD SNAPSHOT</Text>
+        <View style={styles.kpiGrid}>
+          {kpiCards.map((kpi) => (
+            <View key={kpi.label} style={[styles.kpiCard, { borderTopColor: kpi.accent }]}>
+              <View style={styles.kpiCardTop}>
+                <View style={[styles.kpiIconWrap, { backgroundColor: kpi.bg }]}>
+                  <Feather name={kpi.icon} size={15} color={kpi.accent} />
+                </View>
+                <View style={[styles.kpiBadge, { backgroundColor: kpi.bg }]}>
+                  <Text style={[styles.kpiBadgeText, { color: kpi.accent }]} numberOfLines={1}>
+                    {kpi.badge}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.kpiValue}>{kpi.value}</Text>
+              <Text style={styles.kpiLabel} numberOfLines={1}>
+                {kpi.label}
+              </Text>
+            </View>
+          ))}
         </View>
 
-        {/* Filter Chips */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll}>
-          {(
-            [
-              { key: "ALL", label: "All MRs" },
-              { key: "VISITING", label: "Visiting" },
-              { key: "CHECKED_IN", label: "Checked In" },
-              { key: "IDLE", label: "Idle" },
-              { key: "NOT_CHECKED_IN", label: "Not Checked In" },
-              { key: "ON_LEAVE", label: "On Leave" },
-            ] as const
-          ).map((filter) => {
-            const isSelected = selectedFilter === filter.key;
-            return (
-              <TouchableOpacity
-                key={filter.key}
-                style={[styles.filterChip, isSelected && styles.filterChipActive]}
-                onPress={() => setSelectedFilter(filter.key)}
-              >
-                <Text
-                  style={[styles.filterChipText, isSelected && styles.filterChipTextActive]}
-                >
-                  {filter.label}
-                </Text>
+        {/* Pending Approvals Card */}
+        <View style={styles.approvalsCard}>
+          <View style={styles.approvalsHeader}>
+            <View style={styles.approvalsTitleRow}>
+              <View style={styles.approvalsIconWrap}>
+                <Ionicons name="shield-checkmark" size={17} color="#0C5D46" />
+              </View>
+              <Text style={styles.approvalsTitle}>Pending Approvals</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.viewAllBtn}
+              onPress={handleOpenApprovals}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.viewAllBtnText}>Inbox ({pending?.total_pending ?? 0})</Text>
+              <Feather name="chevron-right" size={14} color="#0C5D46" />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.approvalsPillsRow}>
+            <TouchableOpacity
+              style={[styles.approvalPill, { backgroundColor: "#EFF6FF" }]}
+              onPress={handleOpenApprovals}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.approvalPillValue, { color: "#2563EB" }]}>
+                {pending?.tours_count ?? 0}
+              </Text>
+              <Text style={styles.approvalPillLabel}>Tours</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.approvalPill, { backgroundColor: "#ECFDF5" }]}
+              onPress={handleOpenApprovals}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.approvalPillValue, { color: "#059669" }]}>
+                {pending?.expenses_count ?? 0}
+              </Text>
+              <Text style={styles.approvalPillLabel}>Expenses</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.approvalPill, { backgroundColor: "#FEF3C7" }]}
+              onPress={handleOpenApprovals}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.approvalPillValue, { color: "#D97706" }]}>
+                {pending?.leaves_count ?? 0}
+              </Text>
+              <Text style={styles.approvalPillLabel}>Leaves</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Live Field Activity Controls */}
+        <View style={styles.activityHeader}>
+          <View style={styles.activityTitleRow}>
+            <Text style={styles.activitySectionTitle}>Live Field Activity</Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countBadgeText}>{filteredMrs.length} MRs</Text>
+            </View>
+          </View>
+
+          <View style={styles.searchBar}>
+            <Feather name="search" size={16} color={colors.grey} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search rep name, code, or territory..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholderTextColor={colors.grey}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <Feather name="x-circle" size={16} color={colors.grey} />
               </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+            )}
+          </View>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll}>
+            {(
+              [
+                { key: "ALL", label: "All MRs" },
+                { key: "VISITING", label: "Visiting" },
+                { key: "CHECKED_IN", label: "Checked In" },
+                { key: "IDLE", label: "Idle" },
+                { key: "NOT_CHECKED_IN", label: "Not Checked In" },
+                { key: "ON_LEAVE", label: "On Leave" },
+              ] as const
+            ).map((filter) => {
+              const isSelected = selectedFilter === filter.key;
+              return (
+                <TouchableOpacity
+                  key={filter.key}
+                  style={[styles.filterChip, isSelected && styles.filterChipActive]}
+                  onPress={() => setSelectedFilter(filter.key)}
+                >
+                  <Text style={[styles.filterChipText, isSelected && styles.filterChipTextActive]}>
+                    {filter.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
       </View>
     </View>
   );
 
   const renderMrCard = ({ item }: { item: MrLiveActivityItem }) => {
     const statusColor = getStatusColor(item.status);
-    const progressPercent = Math.min(100, Math.round((item.calls_count / item.calls_target) * 100));
+    const progressPercent = Math.min(
+      100,
+      Math.round((item.calls_count / Math.max(1, item.calls_target)) * 100)
+    );
+    const timeAgoText = formatTimeAgo(item.last_activity_minutes_ago);
 
     return (
       <View style={styles.mrCard}>
-        {/* Top Card Row */}
         <View style={styles.mrCardHeader}>
-          {/* Avatar with Status Ring */}
           <View style={[styles.avatarRing, { borderColor: statusColor }]}>
             <View style={styles.avatarInner}>
               <Text style={styles.avatarText}>
@@ -450,13 +469,12 @@ export function AdminHomeScreen() {
             </View>
           </View>
 
-          {/* Name & Details */}
           <View style={styles.mrInfoCol}>
             <View style={styles.nameRow}>
               <Text style={styles.mrName} numberOfLines={1}>
                 {item.mr_name}
               </Text>
-              <View style={[styles.statusChip, { backgroundColor: `${statusColor}18` }]}>
+              <View style={[styles.statusChip, { backgroundColor: `${statusColor}1A` }]}>
                 <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
                 <Text style={[styles.statusChipText, { color: statusColor }]}>
                   {getStatusLabel(item.status)}
@@ -466,28 +484,25 @@ export function AdminHomeScreen() {
 
             <View style={styles.subInfoRow}>
               <Text style={styles.employeeCode}>{item.employee_code}</Text>
-              <Text style={styles.bulletDot}>•</Text>
+              <Text style={styles.bulletDot}>·</Text>
               <Text style={styles.territoryName} numberOfLines={1}>
                 {item.territory_name || "Assigned Territory"}
               </Text>
               {item.check_in_time && (
                 <>
-                  <Text style={styles.bulletDot}>•</Text>
-                  <Text style={styles.checkInTime}>
-                    In: {formatTimeIST(item.check_in_time)}
-                  </Text>
+                  <Text style={styles.bulletDot}>·</Text>
+                  <Text style={styles.checkInTime}>In {formatTimeIST(item.check_in_time)}</Text>
                 </>
               )}
             </View>
           </View>
         </View>
 
-        {/* Progress Bar (Calls vs Target) */}
         <View style={styles.progressContainer}>
           <View style={styles.progressLabelRow}>
-            <Text style={styles.progressLabel}>Calls Completed</Text>
+            <Text style={styles.progressLabel}>Daily Call Progress</Text>
             <Text style={styles.progressValue}>
-              {item.calls_count} / {item.calls_target} calls ({progressPercent}%)
+              {item.calls_count}/{item.calls_target} ({progressPercent}%)
             </Text>
           </View>
           <View style={styles.progressBarTrack}>
@@ -496,42 +511,34 @@ export function AdminHomeScreen() {
                 styles.progressBarFill,
                 {
                   width: `${progressPercent}%`,
-                  backgroundColor: progressPercent >= 100 ? "#10B981" : colors.primary,
+                  backgroundColor: progressPercent >= 100 ? "#10B981" : "#0C5D46",
                 },
               ]}
             />
           </View>
         </View>
 
-        {/* Stat Pills */}
         <View style={styles.statPillsRow}>
           <View style={styles.statPill}>
-            <Ionicons name="medkit-outline" size={12} color={colors.navy} />
+            <Feather name="user-plus" size={12} color="#16285A" />
             <Text style={styles.statPillText}>Doctors: {item.doctors_count}</Text>
           </View>
           <View style={styles.statPill}>
-            <Ionicons name="business-outline" size={12} color="#7C3AED" />
+            <Feather name="shopping-bag" size={12} color="#7C3AED" />
             <Text style={styles.statPillText}>Chemists: {item.chemists_count}</Text>
           </View>
           <View style={styles.statPill}>
-            <Ionicons name="gift-outline" size={12} color="#059669" />
+            <Feather name="gift" size={12} color="#059669" />
             <Text style={styles.statPillText}>Samples: {item.samples_count}</Text>
           </View>
         </View>
 
-        {/* Last Activity Line */}
         <View style={styles.lastActivityRow}>
           <View style={styles.activityTextCol}>
             <Text style={styles.lastActivityText} numberOfLines={1}>
               {item.last_activity_text || "No activity logged yet"}
             </Text>
-            {item.last_activity_minutes_ago !== null && (
-              <Text style={styles.timeAgoText}>
-                {item.last_activity_minutes_ago === 0
-                  ? "Just now"
-                  : `${item.last_activity_minutes_ago}m ago`}
-              </Text>
-            )}
+            {!!timeAgoText && <Text style={styles.timeAgoText}>{timeAgoText}</Text>}
           </View>
 
           <View style={styles.activityActions}>
@@ -561,12 +568,14 @@ export function AdminHomeScreen() {
                 style={styles.locationPinBtn}
                 onPress={() =>
                   Alert.alert(
-                    `${item.mr_name} - Field Attendance Details 📍`,
-                    `Status: ${getStatusLabel(item.status)}\nCheck-In Time: ${item.check_in_time ? formatTimeIST(item.check_in_time) : "N/A"}\nLocation: ${item.last_activity_text || "Field Operations"}\nGPS Lat: ${item.latitude?.toFixed(5)}\nGPS Lng: ${item.longitude?.toFixed(5)}\nGPS Status: ${item.is_verified ? "Verified Accurate GPS" : "Unverified"}`
+                    `${item.mr_name} · Field Location`,
+                    `Status: ${getStatusLabel(item.status)}\nCheck-In: ${
+                      item.check_in_time ? formatTimeIST(item.check_in_time) : "N/A"
+                    }\nLocation: ${item.last_activity_text || "Field Operations"}\nGPS: ${item.latitude?.toFixed(5)}, ${item.longitude?.toFixed(5)}`
                   )
                 }
               >
-                <Ionicons name="location" size={16} color={colors.primary} />
+                <Ionicons name="location" size={15} color="#0C5D46" />
               </TouchableOpacity>
             )}
           </View>
@@ -577,7 +586,7 @@ export function AdminHomeScreen() {
 
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="people-outline" size={48} color={colors.grey} />
+      <Feather name="users" size={40} color={colors.grey} />
       <Text style={styles.emptyTitle}>No field representatives match</Text>
       <Text style={styles.emptySubtitle}>
         Try changing the active status filter or search query above.
@@ -587,12 +596,13 @@ export function AdminHomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
+      <View style={styles.bodyContainer}>
 
       {isLoading && !isRefreshing ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Fetching real-time field activity...</Text>
+          <ActivityIndicator size="large" color="#0C5D46" />
+          <Text style={styles.loadingText}>Loading live field activity...</Text>
         </View>
       ) : (
         <FlatList
@@ -606,19 +616,19 @@ export function AdminHomeScreen() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={onRefresh}
-              colors={[colors.primary]}
-              tintColor={colors.primary}
+              colors={["#0C5D46"]}
+              tintColor="#0C5D46"
             />
           }
         />
       )}
 
-      {/* Notifications Modal with Admin / Manager Mode */}
       <NotificationsModal
         visible={isNotifsOpen}
         onClose={() => setIsNotifsOpen(false)}
         roleMode="ADMIN"
       />
+      </View>
     </SafeAreaView>
   );
 }
@@ -626,7 +636,11 @@ export function AdminHomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: "#0F172A",
+  },
+  bodyContainer: {
+    flex: 1,
+    backgroundColor: "#F3F7FA",
   },
   loadingContainer: {
     flex: 1,
@@ -639,236 +653,229 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   listContent: {
-    paddingBottom: 40,
+    paddingBottom: 32,
   },
-  headerSection: {
-    backgroundColor: colors.surface,
-    paddingTop: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E8F0FA",
+  headerWrapper: {
+    marginBottom: spacing.sm,
   },
-  brandBar: {
+  navyHero: {
+    backgroundColor: "#0F172A",
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+  },
+  heroTopBar: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xs,
+    gap: 12,
   },
-  brandGroup: {
+  heroLeft: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  brandLogo: {
-    width: 104,
-    height: 28,
-    marginRight: 8,
-  },
-  adminBadge: {
-    backgroundColor: "#ECFDF5",
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: "#A7F3D0",
-  },
-  adminBadgeText: {
-    fontSize: 9,
-    fontWeight: "700",
-    color: "#047857",
-    letterSpacing: 0.5,
-  },
-  managerBadge: {
-    backgroundColor: "#EEF2FF",
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: "#C7D2FE",
-  },
-  managerBadgeText: {
-    fontSize: 9,
-    fontWeight: "700",
-    color: "#4338CA",
-    letterSpacing: 0.5,
-  },
-  topBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  userCol: {
+    gap: 10,
     flex: 1,
-    marginRight: spacing.sm,
   },
-  greetingTitle: {
-    ...typography.title,
-    fontSize: 20,
-    color: colors.navy,
-  },
-  greetingSubtitle: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  topRightActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  dateChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: `${colors.primary}12`,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
-    borderRadius: radii.full,
-  },
-  dateChipText: {
-    ...typography.caption,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-  bellBtn: {
+  heroIconBtn: {
     width: 38,
     height: 38,
-    borderRadius: radii.full,
-    backgroundColor: colors.background,
-    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
     alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  titleBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  heroTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  rolePill: {
+    backgroundColor: "rgba(16, 185, 129, 0.22)",
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "rgba(52, 211, 153, 0.45)",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  rolePillText: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#6EE7B7",
+    letterSpacing: 0.6,
+  },
+  heroSubtitle: {
+    fontSize: 12,
+    color: "#94A3B8",
+    marginTop: 2,
+  },
+  heroActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   bellBadge: {
     position: "absolute",
-    top: -2,
-    right: -2,
+    top: -4,
+    right: -4,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
     backgroundColor: "#EF4444",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 3,
+    justifyContent: "center",
+    paddingHorizontal: 4,
   },
   bellBadgeText: {
     fontSize: 9,
     fontWeight: "800",
     color: "#FFFFFF",
   },
-  summaryContainer: {
-    marginTop: spacing.xs,
-    paddingBottom: spacing.sm,
+  quickStrip: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: spacing.md,
   },
-  sectionHeaderTitle: {
-    ...typography.caption,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-    color: colors.navy,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.xs,
-  },
-  summaryScroll: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-  },
-  summaryTile: {
-    width: 140,
-    backgroundColor: colors.background,
-    borderRadius: radii.md,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderLeftWidth: 4,
-  },
-  summaryIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: radii.sm,
-    backgroundColor: `${colors.primary}15`,
-    justifyContent: "center",
+  quickChip: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: spacing.xs,
+    gap: 6,
+    backgroundColor: "rgba(16, 185, 129, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(52, 211, 153, 0.3)",
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: radii.full,
   },
-  summaryTileValue: {
-    ...typography.subheading,
-    fontSize: 16,
-    fontWeight: "800",
-    color: colors.navy,
-  },
-  summaryTileLabel: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    fontWeight: "600",
-    marginTop: 2,
-  },
-  summarySubBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: `${colors.primary}12`,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: radii.sm,
-    marginTop: 4,
-  },
-  summarySubBadgeText: {
-    fontSize: 9,
+  quickChipText: {
+    fontSize: 12,
     fontWeight: "700",
-    color: colors.primary,
+    color: "#ECFDF5",
+  },
+  sectionContainer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+  },
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#64748B",
+    letterSpacing: 0.8,
+    marginBottom: spacing.sm,
+  },
+  kpiGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: spacing.md,
+  },
+  kpiCard: {
+    width: "48.5%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.lg,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderTopWidth: 3,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  kpiCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+    gap: 6,
+  },
+  kpiIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  kpiBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    maxWidth: "66%",
+  },
+  kpiBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  kpiValue: {
+    fontSize: 21,
+    fontWeight: "800",
+    color: "#0F172A",
+    marginBottom: 2,
+  },
+  kpiLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#64748B",
   },
   approvalsCard: {
-    marginHorizontal: spacing.md,
-    marginVertical: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: "#000",
-    shadowOpacity: 0.03,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-    elevation: 2,
+    borderColor: "#E2E8F0",
+    marginBottom: spacing.lg,
   },
   approvalsHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: spacing.sm,
   },
   approvalsTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    gap: 8,
+  },
+  approvalsIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: "#ECFDF5",
+    alignItems: "center",
+    justifyContent: "center",
   },
   approvalsTitle: {
-    ...typography.subheading,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
-    color: colors.navy,
+    color: "#0F172A",
   },
   viewAllBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 3,
+    backgroundColor: "#ECFDF5",
+    paddingHorizontal: 10,
     paddingVertical: 5,
-    paddingHorizontal: 9,
     borderRadius: radii.full,
-    backgroundColor: "#EFF6FF",
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
   },
   viewAllBtnText: {
-    ...typography.caption,
-    fontWeight: "700",
-    color: colors.primary,
     fontSize: 12,
+    fontWeight: "700",
+    color: "#0C5D46",
   },
   approvalsPillsRow: {
     flexDirection: "row",
-    gap: spacing.sm,
+    gap: 8,
   },
   approvalPill: {
     flex: 1,
@@ -876,298 +883,294 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 8,
-    borderRadius: radii.sm,
+    paddingVertical: 10,
+    borderRadius: radii.md,
   },
   approvalPillValue: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "800",
   },
   approvalPillLabel: {
-    fontSize: 11,
-    color: colors.textSecondary,
+    fontSize: 12,
     fontWeight: "600",
+    color: "#475569",
   },
   activityHeader: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   activityTitleRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: spacing.xs,
+    justifyContent: "space-between",
+    marginBottom: spacing.sm,
   },
   activitySectionTitle: {
-    ...typography.title,
     fontSize: 16,
-    color: colors.navy,
+    fontWeight: "800",
+    color: "#0F172A",
   },
   countBadge: {
-    backgroundColor: `${colors.navy}10`,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    backgroundColor: "#E2E8F0",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: radii.full,
   },
   countBadgeText: {
     fontSize: 11,
     fontWeight: "700",
-    color: colors.navy,
+    color: "#334155",
   },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.background,
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.md,
-    paddingHorizontal: spacing.sm,
-    height: 40,
     borderWidth: 1,
-    borderColor: colors.border,
-    marginTop: spacing.xs,
+    borderColor: "#CBD5E1",
+    paddingHorizontal: 12,
+    height: 42,
+    gap: 8,
+    marginBottom: spacing.sm,
   },
   searchInput: {
     flex: 1,
-    paddingHorizontal: spacing.xs,
     fontSize: 13,
-    color: colors.textPrimary,
+    color: "#0F172A",
   },
   filterScroll: {
-    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
   },
   filterChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     borderRadius: radii.full,
-    backgroundColor: colors.background,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: colors.border,
-    marginRight: spacing.xs,
+    borderColor: "#CBD5E1",
+    marginRight: 8,
   },
   filterChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: "#0F172A",
+    borderColor: "#0F172A",
   },
   filterChipText: {
-    ...typography.caption,
+    fontSize: 12,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: "#475569",
   },
   filterChipTextActive: {
     color: "#FFFFFF",
-    fontWeight: "700",
   },
   mrCard: {
-    backgroundColor: colors.surface,
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.sm,
-    borderRadius: radii.md,
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.lg,
     padding: spacing.md,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: "#000",
-    shadowOpacity: 0.02,
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 3,
-    elevation: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
   },
   mrCardHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: 12,
+    marginBottom: 12,
   },
   avatarRing: {
     width: 44,
     height: 44,
-    borderRadius: radii.full,
-    borderWidth: 2.5,
-    justifyContent: "center",
-    alignItems: "center",
+    borderRadius: 22,
+    borderWidth: 2,
     padding: 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   avatarInner: {
-    width: 34,
-    height: 34,
-    borderRadius: radii.full,
-    backgroundColor: `${colors.primary}18`,
-    justifyContent: "center",
+    width: "100%",
+    height: "100%",
+    borderRadius: 18,
+    backgroundColor: "#EEF2FF",
     alignItems: "center",
+    justifyContent: "center",
   },
   avatarText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "800",
-    color: colors.primary,
+    color: "#16285A",
   },
   mrInfoCol: {
     flex: 1,
   },
   nameRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 3,
   },
   mrName: {
-    ...typography.subheading,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
-    color: colors.navy,
+    color: "#0F172A",
     flex: 1,
-    marginRight: spacing.xs,
   },
   statusChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: radii.full,
   },
   statusDot: {
     width: 6,
     height: 6,
-    borderRadius: radii.full,
+    borderRadius: 3,
   },
   statusChipText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
   },
   subInfoRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 2,
+    flexWrap: "wrap",
+    gap: 4,
   },
   employeeCode: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
-    color: colors.navy,
+    color: "#334155",
   },
   bulletDot: {
-    fontSize: 10,
-    color: colors.grey,
-    marginHorizontal: 4,
+    fontSize: 12,
+    color: "#94A3B8",
   },
   territoryName: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    maxWidth: 120,
+    fontSize: 12,
+    color: "#64748B",
+    maxWidth: 145,
   },
   checkInTime: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
-    color: "#059669",
+    color: "#0C5D46",
   },
   progressContainer: {
-    marginTop: spacing.sm,
-    paddingTop: spacing.xs,
+    marginBottom: 10,
   },
   progressLabelRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 4,
+    marginBottom: 5,
   },
   progressLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.textSecondary,
+    fontSize: 12,
+    color: "#64748B",
+    fontWeight: "500",
   },
   progressValue: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
-    color: colors.navy,
+    color: "#0F172A",
   },
   progressBarTrack: {
-    height: 5,
-    backgroundColor: `${colors.border}`,
-    borderRadius: radii.full,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#E2E8F0",
     overflow: "hidden",
   },
   progressBarFill: {
     height: "100%",
-    borderRadius: radii.full,
+    borderRadius: 3,
   },
   statPillsRow: {
     flexDirection: "row",
-    gap: spacing.xs,
-    marginTop: spacing.sm,
+    gap: 8,
+    marginBottom: 10,
   },
   statPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: colors.background,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radii.sm,
+    gap: 5,
+    backgroundColor: "#F8FAFC",
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: radii.sm,
   },
   statPillText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "600",
-    color: colors.navy,
+    color: "#334155",
   },
   lastActivityRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginTop: spacing.sm,
-    paddingTop: spacing.xs,
+    justifyContent: "space-between",
     borderTopWidth: 1,
-    borderTopColor: `${colors.border}80`,
+    borderTopColor: "#F1F5F9",
+    paddingTop: 9,
+    gap: 8,
   },
   activityTextCol: {
     flex: 1,
-    marginRight: spacing.sm,
   },
   lastActivityText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
-    color: colors.textPrimary,
+    color: "#334155",
   },
   timeAgoText: {
-    fontSize: 10,
-    color: colors.grey,
+    fontSize: 11,
+    color: "#94A3B8",
     marginTop: 1,
   },
   activityActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    gap: 8,
   },
   verifiedChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: radii.sm,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radii.full,
   },
   verifiedChipText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "700",
   },
   locationPinBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: radii.full,
-    backgroundColor: `${colors.primary}15`,
-    justifyContent: "center",
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#ECFDF5",
     alignItems: "center",
+    justifyContent: "center",
   },
   emptyContainer: {
-    padding: spacing.xl,
     alignItems: "center",
-    justifyContent: "center",
+    paddingVertical: 48,
+    paddingHorizontal: spacing.xl,
   },
   emptyTitle: {
-    ...typography.subheading,
-    color: colors.navy,
-    marginTop: spacing.sm,
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#334155",
+    marginTop: 12,
   },
   emptySubtitle: {
-    ...typography.caption,
-    color: colors.textSecondary,
+    fontSize: 13,
+    color: "#64748B",
     textAlign: "center",
     marginTop: 4,
   },

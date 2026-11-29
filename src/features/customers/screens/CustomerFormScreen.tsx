@@ -22,6 +22,13 @@ import { AutoDetectLocationCard } from "../../../shared/components/AutoDetectLoc
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { customersApi } from "../api/customersApi";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
+import {
+  mobileNumberValidationMessage,
+  normalizeMobileNumber,
+  sanitizeMobileInput,
+  validateEmail,
+  validateLandlineOrPhone,
+} from "../../../shared/utils/validation";
 
 type CustomerFormRouteProp = RouteProp<RootStackParamList, "CustomerForm">;
 
@@ -60,10 +67,33 @@ export function CustomerFormScreen() {
       Alert.alert("Validation Error", "Name is required.");
       return;
     }
-    if (!phone.trim()) {
-      Alert.alert("Validation Error", "Phone number is required.");
+
+    if (customerType === "HOSPITAL") {
+      if (!validateLandlineOrPhone(phone, { required: true })) {
+        Alert.alert(
+          "Validation Error",
+          "Please enter a valid hospital contact number (6-15 digits).",
+        );
+        return;
+      }
+    } else {
+      const mobileErr = mobileNumberValidationMessage(phone, {
+        required: true,
+        label: `${customerTypeName} mobile number`,
+      });
+      if (mobileErr) {
+        Alert.alert("Invalid Mobile Number", mobileErr);
+        return;
+      }
+    }
+
+    if (email.trim() && !validateEmail(email)) {
+      Alert.alert("Invalid Email", "Please enter a valid email address.");
       return;
     }
+
+    const cleanedPhone =
+      customerType === "HOSPITAL" ? phone.trim() : normalizeMobileNumber(phone);
 
     setIsSubmitting(true);
     try {
@@ -73,7 +103,7 @@ export function CustomerFormScreen() {
           qualification: qualification.trim() || undefined,
           specialization: specialization ? String(specialization) : undefined,
           category: category ? String(category) : "A",
-          phone: phone.trim(),
+          phone: cleanedPhone,
           email: email.trim() || undefined,
           clinic_name: clinicName.trim() || undefined,
           address: address.trim() || undefined,
@@ -88,7 +118,7 @@ export function CustomerFormScreen() {
       } else if (customerType === "CHEMIST") {
         const newChemist = await customersApi.createChemist({
           shop_name: fullName.trim(),
-          phone: phone.trim(),
+          phone: cleanedPhone,
           email: email.trim() || undefined,
           address: address.trim() || undefined,
           territory_id: territoryId ? Number(territoryId) : undefined,
@@ -101,7 +131,7 @@ export function CustomerFormScreen() {
       } else if (customerType === "HOSPITAL") {
         const newHospital = await customersApi.createHospital({
           name: fullName.trim(),
-          phone: phone.trim(),
+          phone: cleanedPhone,
           email: email.trim() || undefined,
           address: address.trim() || undefined,
           territory_id: territoryId ? Number(territoryId) : undefined,
@@ -109,6 +139,19 @@ export function CustomerFormScreen() {
           longitude: longitude ?? undefined,
         });
         Alert.alert("Success", `Hospital ${newHospital.name} has been added successfully!`, [
+          { text: "OK", onPress: () => navigation.goBack() },
+        ]);
+      } else if (customerType === "STOCKIST") {
+        const newStockist = await customersApi.createStockist({
+          agency_name: fullName.trim(),
+          phone: cleanedPhone,
+          email: email.trim() || undefined,
+          address: address.trim() || undefined,
+          territory_id: territoryId ? Number(territoryId) : undefined,
+          latitude: latitude ?? undefined,
+          longitude: longitude ?? undefined,
+        });
+        Alert.alert("Success", `Stockist ${newStockist.agency_name} has been added successfully!`, [
           { text: "OK", onPress: () => navigation.goBack() },
         ]);
       }
@@ -265,17 +308,27 @@ export function CustomerFormScreen() {
           <View style={styles.row}>
             <View style={[styles.fieldGroup, { flex: 1, marginRight: spacing.sm }]}>
               <Text style={styles.label}>
-                Phone Number <Text style={styles.required}>*</Text>
+                {customerType === "HOSPITAL" ? "Contact Number" : "Mobile Number"}{" "}
+                <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="Mobile number"
+                placeholder={customerType === "HOSPITAL" ? "Contact number" : "e.g. 9876543210"}
                 placeholderTextColor={colors.textFaint}
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(txt) =>
+                  setPhone(customerType === "HOSPITAL" ? txt : sanitizeMobileInput(txt))
+                }
                 keyboardType="phone-pad"
-                maxLength={15}
+                maxLength={customerType === "HOSPITAL" ? 15 : 10}
               />
+              {customerType !== "HOSPITAL" &&
+                phone.length > 0 &&
+                mobileNumberValidationMessage(phone, { required: true }) && (
+                  <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>
+                    {mobileNumberValidationMessage(phone, { required: true })}
+                  </Text>
+                )}
             </View>
 
             <View style={[styles.fieldGroup, { flex: 1.1 }]}>

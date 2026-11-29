@@ -25,6 +25,13 @@ import { getCurrentGeoLocation, GeoLocationResult } from "../../../shared/utils/
 import { AutoDetectLocationCard } from "../../../shared/components/AutoDetectLocationCard";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
+import {
+  mobileNumberValidationMessage,
+  normalizeMobileNumber,
+  sanitizeMobileInput,
+  validateEmail,
+  validatePincode,
+} from "../../../shared/utils/validation";
 
 interface AreaMapping {
   id: number;
@@ -243,8 +250,27 @@ export function NewDoctorVisitScreen() {
       setCurrentStep(1);
       return;
     }
+    const mobileErr = mobileNumberValidationMessage(phone, {
+      required: true,
+      label: "Doctor mobile number",
+    });
+    if (mobileErr) {
+      Alert.alert("Invalid Mobile Number", `${mobileErr} Please check Step 1.`);
+      setCurrentStep(1);
+      return;
+    }
+    if (email.trim() && !validateEmail(email)) {
+      Alert.alert("Invalid Email", "Please enter a valid email address in Step 1.");
+      setCurrentStep(1);
+      return;
+    }
     if (!areaText.trim()) {
       Alert.alert("Area Required", "Please select doctor area in Step 3.");
+      setCurrentStep(3);
+      return;
+    }
+    if (pincodeText.trim() && !validatePincode(pincodeText)) {
+      Alert.alert("Invalid Pincode", "Please enter a valid 6-digit numeric pincode in Step 3.");
       setCurrentStep(3);
       return;
     }
@@ -255,13 +281,13 @@ export function NewDoctorVisitScreen() {
       const newDoc = await customersApi.createDoctor({
         full_name: doctorName.trim(),
         clinic_name: clinicName.trim() || undefined,
-        phone: phone.trim() || "9876543210",
+        phone: normalizeMobileNumber(phone),
         email: email.trim() || undefined,
         qualification: qualification,
         specialization: speciality,
         category: category === "GYN" ? "A" : category,
         address: `${addressLine1} ${addressLine2} ${addressLine3}`.trim() || areaText,
-        pincode: pincodeText || undefined,
+        pincode: pincodeText.trim() || undefined,
         latitude: gpsLocation.latitude,
         longitude: gpsLocation.longitude,
       });
@@ -430,16 +456,22 @@ export function NewDoctorVisitScreen() {
 
             <View style={styles.fieldBlock}>
               <Text style={styles.fieldLabelPrimary}>
-                Mobile / Phone Number <Text style={styles.required}>*</Text>
+                Mobile Number <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.inputField}
                 placeholder="e.g. 9876543210"
                 placeholderTextColor={colors.textFaint}
                 keyboardType="phone-pad"
+                maxLength={10}
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(txt) => setPhone(sanitizeMobileInput(txt))}
               />
+              {phone.length > 0 && mobileNumberValidationMessage(phone, { required: true }) && (
+                <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>
+                  {mobileNumberValidationMessage(phone, { required: true })}
+                </Text>
+              )}
             </View>
 
             <View style={styles.fieldBlock}>
@@ -607,8 +639,9 @@ export function NewDoctorVisitScreen() {
                     placeholder="380061"
                     placeholderTextColor={colors.textFaint}
                     value={pincodeText}
-                    onChangeText={setPincodeText}
+                    onChangeText={(txt) => setPincodeText(txt.replace(/\D/g, "").slice(0, 6))}
                     keyboardType="numeric"
+                    maxLength={6}
                   />
                 </View>
               </View>

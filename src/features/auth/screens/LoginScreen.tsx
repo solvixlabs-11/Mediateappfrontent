@@ -38,13 +38,19 @@ export const LoginScreen: React.FC = () => {
   const { login, isLoading, errorMessage } = useLogin();
   const showToast = useToastStore((s: { showToast: any }) => s.showToast);
 
-  // Check if an MPIN exists in secure storage
+  // Check if an MPIN exists alongside an active stored session
   useEffect(() => {
-    secureStorage.getMpin().then((storedPin) => {
-      if (storedPin && storedPin.length === 4) {
+    const checkMpinSession = async () => {
+      const [storedPin, accessToken, refreshToken] = await Promise.all([
+        secureStorage.getMpin(),
+        secureStorage.getAccessToken(),
+        secureStorage.getRefreshToken(),
+      ]);
+      if (storedPin && storedPin.length === 4 && (accessToken || refreshToken)) {
         setMode("mpin_unlock");
       }
-    });
+    };
+    void checkMpinSession();
   }, []);
 
   // Load dynamic configuration from backend
@@ -107,23 +113,33 @@ export const LoginScreen: React.FC = () => {
 
   const handleMpinUnlockComplete = async (enteredPin: string): Promise<boolean> => {
     const storedPin = await secureStorage.getMpin();
-    if (storedPin && enteredPin === storedPin) {
-      showToast("MPIN verified successfully!", "success");
-      // Unlock using existing auth session or default login
-      if (email && password) {
-        await login({ email, password });
-      } else {
-        // Fallback demo account login if available
-        const defaultAcc = demoAccounts[0];
-        if (defaultAcc) {
-          await login({ email: defaultAcc.email, password: defaultAcc.password });
-        }
-      }
-      return true;
-    } else {
+    if (!storedPin || enteredPin !== storedPin) {
       showToast("Incorrect MPIN. Please try again or use password.", "error");
       return false;
     }
+
+    const [accessToken, refreshToken] = await Promise.all([
+      secureStorage.getAccessToken(),
+      secureStorage.getRefreshToken(),
+    ]);
+
+    if (!accessToken && !refreshToken) {
+      await secureStorage.clearMpin();
+      showToast("Session expired or account signed out. Please log in with email & password.", "warning");
+      setMode("password_login");
+      return false;
+    }
+
+    await useAuthStore.getState().initializeAuth();
+    if (useAuthStore.getState().isAuthenticated) {
+      showToast("MPIN verified successfully!", "success");
+      return true;
+    }
+
+    await secureStorage.clearMpin();
+    showToast("Session revoked or account deactivated. Please sign in again.", "error");
+    setMode("password_login");
+    return false;
   };
 
   const handleFirstSyncComplete = () => {

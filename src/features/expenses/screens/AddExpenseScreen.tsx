@@ -21,6 +21,7 @@ import { expensesApi } from "../api/expensesApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
+import { validateIsoDate } from "../../../shared/utils/validation";
 
 interface ExpenseTypeOption {
   label: string;
@@ -96,8 +97,8 @@ export function AddExpenseScreen() {
       return;
     }
 
-    if (!expenseDate.trim()) {
-      Alert.alert("Missing Date", "Please enter the date of the expense (YYYY-MM-DD).");
+    if (!validateIsoDate(expenseDate, { required: true })) {
+      Alert.alert("Invalid Date", "Please enter a valid expense date in YYYY-MM-DD format.");
       return;
     }
 

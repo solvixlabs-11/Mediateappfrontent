@@ -20,8 +20,13 @@ import {
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { formatDateIST } from "../../../shared/utils/date";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { useAuthStore } from "../../auth/store";
 
 export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
+  const user = useAuthStore((s) => s.user);
+  const roleUpper = (user?.role || "").toUpperCase();
+  const canApprove = roleUpper === "ADMIN" || roleUpper === "ERP ADMIN" || roleUpper === "MANAGER";
+
   const [requests, setRequests] = useState<ApprovalRequestDto[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -34,15 +39,15 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
 
   const loadInbox = useCallback(async () => {
     try {
-      const data = await approvalsApi.getInbox();
+      const data = canApprove ? await approvalsApi.getInbox() : await approvalsApi.getMyRequests();
       setRequests(data);
     } catch {
-      Alert.alert("Error", "Could not load approvals inbox.");
+      Alert.alert("Error", canApprove ? "Could not load approvals inbox." : "Could not load your requests.");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [canApprove]);
 
   useEffect(() => {
     loadInbox();
@@ -129,7 +134,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* Top Header with ScreenHeader */}
       <ScreenHeader
-        title="Approvals"
+        title={canApprove ? "Approvals" : "My Requests"}
         subtitle={`${pendingList.length} pending request${pendingList.length === 1 ? "" : "s"}`}
         variant="navy"
         onBack={navigation?.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
@@ -262,8 +267,8 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
                     </Text>
                   </View>
 
-                  {/* Actions for Pending Requests */}
-                  {isPending && (
+                  {/* Actions for Pending Requests (Manager / Admin only) */}
+                  {isPending && canApprove && (
                     <View style={styles.actionButtonsRow}>
                       <TouchableOpacity
                         style={styles.rejectBtn}

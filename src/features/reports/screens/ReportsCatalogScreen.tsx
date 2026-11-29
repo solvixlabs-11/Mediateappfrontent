@@ -53,7 +53,7 @@ export function ReportsCatalogScreen() {
   };
 
   const handleSelectReport = (report: ReportCatalogItem) => {
-    if (report.is_ready === false || report.status !== "NOW") {
+    if (report.is_ready === false || (report.status !== "NOW" && report.status !== "AVAILABLE")) {
       navigation.navigate(ROUTES.ComingSoon as any, {
         reportTitle: report.title,
         featureName: report.title,

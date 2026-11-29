@@ -38,6 +38,8 @@ import { UsersListScreen } from "../features/users/screens/UsersListScreen";
 import { MyTeamScreen } from "../features/users/screens/MyTeamScreen";
 import { AdminMastersScreen } from "../features/masters/screens/AdminMastersScreen";
 import { ProfileScreen } from "../features/profile/screens/ProfileScreen";
+import { AdminHomeScreen } from "../features/dashboard/screens/AdminHomeScreen";
+import { MrBuddyHomeScreen } from "../features/dashboard/screens/MrBuddyHomeScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -81,12 +83,15 @@ export function RootNavigator() {
             <Stack.Screen name={"Plan" as any} component={PlanVisitsScreen} />
             <Stack.Screen name={"Tasks" as any} component={TasksListScreen} />
             <Stack.Screen name={"Customers" as any} component={CustomersHomeScreen} />
+            <Stack.Screen name={ROUTES.Nearby as any} component={CustomersHomeScreen} />
+            <Stack.Screen name={"FieldTools" as any} component={MrBuddyHomeScreen} />
             <Stack.Screen name={"Users" as any} component={UsersListScreen} />
             <Stack.Screen name={"Team" as any} component={MyTeamScreen} />
             <Stack.Screen name={"Masters" as any} component={AdminMastersScreen} />
             <Stack.Screen name={"Reports" as any} component={ReportsCatalogScreen} />
             <Stack.Screen name={"More" as any} component={ProfileScreen} />
             <Stack.Screen name={"Profile" as any} component={ProfileScreen} />
+            <Stack.Screen name={ROUTES.AdminHome as any} component={AdminHomeScreen} />
           </>
         ) : (
           <Stack.Screen name={ROUTES.Auth as any} component={LoginScreen} />

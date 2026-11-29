@@ -27,7 +27,22 @@ export function useReportsCatalog() {
     setRecentExports(recents);
   }, []);
 
-  const reports = catalogQuery.data?.reports || [];
+  const reports = useMemo(() => {
+    const raw =
+      catalogQuery.data?.reports && catalogQuery.data.reports.length > 0
+        ? catalogQuery.data.reports
+        : catalogQuery.data?.items || [];
+
+    return raw.map((item) => ({
+      ...item,
+      title: item.title || item.name || item.key,
+      description: item.description || "",
+      is_ready:
+        item.is_ready !== undefined
+          ? item.is_ready
+          : item.status === "AVAILABLE" || item.status === "NOW",
+    }));
+  }, [catalogQuery.data]);
   const scopeLabel = catalogQuery.data?.scope_label || "Your scope";
   const userRole = catalogQuery.data?.role || "";
 

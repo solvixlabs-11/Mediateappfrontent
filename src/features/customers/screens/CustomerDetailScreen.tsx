@@ -16,6 +16,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../../navigation/types";
 import { ROUTES } from "../../../navigation/routes";
 import { customersApi, DoctorDto } from "../api/customersApi";
+import { getVisitRouteTarget } from "../../dcr/utils/visitNavigation";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
 
@@ -91,12 +92,10 @@ export function CustomerDetailScreen() {
         rightElement={
           <TouchableOpacity
             style={styles.headerActionBtn}
-            onPress={() =>
-              navigation.navigate(ROUTES.DcrForm, {
-                initialCustomerType: customerType,
-                initialCustomerId: customerId,
-              })
-            }
+            onPress={() => {
+              const target = getVisitRouteTarget(customerType, { customerId });
+              navigation.navigate(target.screen as any, target.params);
+            }}
             activeOpacity={0.8}
           >
             <Feather name="plus" size={14} color={colors.surface} />
@@ -297,12 +296,10 @@ export function CustomerDetailScreen() {
           {/* Log Visit CTA */}
           <TouchableOpacity
             style={styles.logVisitBtn}
-            onPress={() =>
-              navigation.navigate(ROUTES.DcrForm, {
-                initialCustomerType: customerType,
-                initialCustomerId: customerId,
-              })
-            }
+            onPress={() => {
+              const target = getVisitRouteTarget(customerType, { customerId });
+              navigation.navigate(target.screen as any, target.params);
+            }}
             activeOpacity={0.8}
           >
             <Feather name="file-plus" size={18} color={colors.surface} />
@@ -323,12 +320,10 @@ export function CustomerDetailScreen() {
 
           <TouchableOpacity
             style={styles.logVisitBtn}
-            onPress={() =>
-              navigation.navigate(ROUTES.DcrForm, {
-                initialCustomerType: customerType,
-                initialCustomerId: customerId,
-              })
-            }
+            onPress={() => {
+              const target = getVisitRouteTarget(customerType, { customerId });
+              navigation.navigate(target.screen as any, target.params);
+            }}
             activeOpacity={0.8}
           >
             <Feather name="file-plus" size={18} color={colors.surface} />

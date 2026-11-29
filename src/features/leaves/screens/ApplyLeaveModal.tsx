@@ -14,6 +14,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { LeaveBalanceDto, leavesApi } from "../api/leavesApi";
 import { colors, radii, spacing } from "../../../shared/theme/tokens";
+import { validateDateRange, validateIsoDate } from "../../../shared/utils/validation";
 
 interface ApplyLeaveModalProps {
   visible: boolean;
@@ -73,8 +74,13 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
       return;
     }
 
-    if (!startDate || !endDate) {
-      Alert.alert("Missing Dates", "Please provide valid start and end dates (YYYY-MM-DD).");
+    if (!validateIsoDate(startDate, { required: true }) || !validateIsoDate(endDate, { required: true })) {
+      Alert.alert("Invalid Dates", "Please provide valid start and end dates in YYYY-MM-DD format.");
+      return;
+    }
+
+    if (!validateDateRange(startDate, endDate)) {
+      Alert.alert("Invalid Date Range", "End date cannot be earlier than start date.");
       return;
     }
 

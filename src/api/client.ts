@@ -54,6 +54,16 @@ apiClient.interceptors.response.use(
       originalRequest?.url?.includes("/auth/login") ||
       originalRequest?.url?.includes("/auth/refresh");
 
+    // Immediately terminate session + clear MPIN if account is deactivated/locked on server
+    if (error.response?.status === 403 && !isAuthRoute) {
+      const detail = String((error.response?.data as { detail?: string })?.detail || "").toLowerCase();
+      if (detail.includes("deactivated") || detail.includes("locked")) {
+        await secureStorage.clearMpin();
+        await useAuthStore.getState().logout();
+        return Promise.reject(error);
+      }
+    }
+
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
       if (isRefreshing) {
         return new Promise<string>((resolve, reject) => {

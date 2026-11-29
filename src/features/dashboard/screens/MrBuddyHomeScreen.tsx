@@ -237,6 +237,25 @@ export function MrBuddyHomeScreen() {
 
   const handleDrawerAction = (action: string) => {
     switch (action) {
+      case "admin_dashboard":
+        navigation.navigate(ROUTES.AdminHome as any);
+        break;
+      case "users_mgmt":
+        navigation.navigate("Users" as any);
+        break;
+      case "masters":
+        navigation.navigate("Masters" as any);
+        break;
+      case "my_team":
+        navigation.navigate("Team" as any);
+        break;
+      case "approvals":
+      case "my_requests":
+        navigation.navigate("Approvals" as any);
+        break;
+      case "live_tracking":
+        navigation.navigate(ROUTES.LiveTracking as any);
+        break;
       case "change_territory":
         setIsTerritoryModalOpen(true);
         break;
@@ -256,13 +275,15 @@ export function MrBuddyHomeScreen() {
         setIsDoctorBusinessOpen(true);
         break;
       case "near_by_me":
-        navigation.navigate(ROUTES.ReportsCatalog as any);
+        navigation.navigate(ROUTES.Nearby as any);
         break;
       case "settings":
-        setIsWhatsNewOpen(true);
+        navigation.navigate("Profile" as any);
         break;
       case "employee_route":
-        setIsLiveTrackerOpen(true);
+        if (isManagerOrAdmin) {
+          navigation.navigate(ROUTES.LiveTracking as any);
+        }
         break;
       case "whats_new":
         setIsWhatsNewOpen(true);
@@ -277,6 +298,10 @@ export function MrBuddyHomeScreen() {
   const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const formattedTodayHeader = `${dayNames[todayDate.getDay()]}, ${todayDate.getDate()} ${monthNames[todayDate.getMonth()]}`;
+
+  const userRole = (user?.role || "MR").toUpperCase();
+  const isAdmin = userRole === "ADMIN" || userRole === "ERP ADMIN";
+  const isManagerOrAdmin = isAdmin || userRole === "MANAGER";
 
   const userName = user?.fullName || "Representative";
   const firstName = userName.split(" ")[0];
@@ -583,42 +608,106 @@ export function MrBuddyHomeScreen() {
           </View>
         </View>
 
-        {/* Section: Workspace Hub (Approvals, Team/Customers, Tasks, Plan, Reports, Profile) */}
+        {/* Section: Workspace Hub (Role-Aware) */}
         <Text style={styles.sectionHeaderTitle}>Workspace Hub</Text>
+        {isAdmin && (
+          <View style={styles.workspaceRow}>
+            <TouchableOpacity
+              style={styles.workspaceCard}
+              onPress={() => navigation.navigate(ROUTES.AdminHome as any)}
+              activeOpacity={0.8}
+              accessibilityLabel="Open Admin Live Overview"
+            >
+              <View style={[styles.workspaceIconBox, { backgroundColor: colors.bluePastel }]}>
+                <Feather name="activity" size={22} color={colors.brandBlue} />
+              </View>
+              <Text style={styles.workspaceCardTitle}>Live Overview</Text>
+              <Text style={styles.workspaceCardSubtitle}>Field KPIs & MRs</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.workspaceCard}
+              onPress={() => navigation.navigate("Users" as any)}
+              activeOpacity={0.8}
+              accessibilityLabel="Open Users Management"
+            >
+              <View style={[styles.workspaceIconBox, { backgroundColor: colors.purplePastel }]}>
+                <Feather name="users" size={22} color={colors.purple} />
+              </View>
+              <Text style={styles.workspaceCardTitle}>Users</Text>
+              <Text style={styles.workspaceCardSubtitle}>Manage staff & roles</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {isAdmin && (
+          <View style={styles.workspaceRow}>
+            <TouchableOpacity
+              style={styles.workspaceCard}
+              onPress={() => navigation.navigate("Masters" as any)}
+              activeOpacity={0.8}
+              accessibilityLabel="Open Admin Masters"
+            >
+              <View style={[styles.workspaceIconBox, { backgroundColor: colors.orangePastel }]}>
+                <Feather name="layers" size={22} color={colors.orange} />
+              </View>
+              <Text style={styles.workspaceCardTitle}>Masters</Text>
+              <Text style={styles.workspaceCardSubtitle}>Doctors, products & HQ</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.workspaceCard}
+              onPress={() => navigation.navigate(ROUTES.LiveTracking as any)}
+              activeOpacity={0.8}
+              accessibilityLabel="Open Live Field Tracking"
+            >
+              <View style={[styles.workspaceIconBox, { backgroundColor: colors.tealPastel }]}>
+                <Feather name="navigation" size={22} color={colors.teal} />
+              </View>
+              <Text style={styles.workspaceCardTitle}>Live Tracker</Text>
+              <Text style={styles.workspaceCardSubtitle}>All MR locations</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         <View style={styles.workspaceRow}>
           <TouchableOpacity
             style={styles.workspaceCard}
             onPress={() => navigation.navigate("Approvals" as any)}
             activeOpacity={0.8}
-            accessibilityLabel="Open Approvals"
+            accessibilityLabel={isManagerOrAdmin ? "Open Approvals" : "Open My Requests"}
           >
             <View style={[styles.workspaceIconBox, { backgroundColor: colors.bluePastel }]}>
               <Feather name="check-circle" size={22} color={colors.brandBlue} />
             </View>
-            <Text style={styles.workspaceCardTitle}>Approvals</Text>
-            <Text style={styles.workspaceCardSubtitle}>Pending requests</Text>
+            <Text style={styles.workspaceCardTitle}>
+              {isManagerOrAdmin ? "Approvals" : "My Requests"}
+            </Text>
+            <Text style={styles.workspaceCardSubtitle}>
+              {isManagerOrAdmin ? "Approve & reject" : "Leave & expense status"}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.workspaceCard}
             onPress={() =>
-              navigation.navigate(user?.role === "MR" ? ("Customers" as any) : ("Team" as any))
+              navigation.navigate(!isManagerOrAdmin ? ("Customers" as any) : ("Team" as any))
             }
             activeOpacity={0.8}
-            accessibilityLabel={user?.role === "MR" ? "Open Customers Directory" : "Open My Team"}
+            accessibilityLabel={!isManagerOrAdmin ? "Open Customers Directory" : "Open My Team"}
           >
             <View style={[styles.workspaceIconBox, { backgroundColor: colors.tealPastel }]}>
               <Feather
-                name={user?.role === "MR" ? "users" : "user-check"}
+                name={!isManagerOrAdmin ? "users" : "user-check"}
                 size={22}
                 color={colors.teal}
               />
             </View>
             <Text style={styles.workspaceCardTitle}>
-              {user?.role === "MR" ? "Customers" : "My Team"}
+              {!isManagerOrAdmin ? "Customers" : "My Team"}
             </Text>
             <Text style={styles.workspaceCardSubtitle}>
-              {user?.role === "MR" ? "Doctors & chemists" : "Roster & staff"}
+              {!isManagerOrAdmin ? "Doctors & chemists" : "Roster & staff"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -682,14 +771,16 @@ export function MrBuddyHomeScreen() {
         {/* Section: More */}
         <View style={styles.moreHeaderRow}>
           <Text style={styles.moreSectionTitle}>More</Text>
-          <TouchableOpacity
-            onPress={() => setShowAllModules((prev) => !prev)}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.seeAllText}>
-              {showAllModules ? "Show less" : "See all"}
-            </Text>
-          </TouchableOpacity>
+          {isAdmin && (
+            <TouchableOpacity
+              onPress={() => setShowAllModules((prev) => !prev)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.seeAllText}>
+                {showAllModules ? "Show less" : "See all"}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* 4-Column Grid with Circular/Rounded Line Icon Tiles */}
@@ -751,28 +842,6 @@ export function MrBuddyHomeScreen() {
 
           <TouchableOpacity
             style={styles.iconTileItem}
-            onPress={() => handleCardPress("primary_sales")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="bar-chart-2" size={22} color={colors.navy} />
-            </View>
-            <Text style={styles.iconTileLabel}>Sales</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => handleCardPress("credit_note")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="file-text" size={22} color={colors.orange} />
-            </View>
-            <Text style={styles.iconTileLabel}>Credit Note</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.iconTileItem}
             onPress={() => handleCardPress("standard_route_chart")}
             activeOpacity={0.75}
           >
@@ -781,11 +850,19 @@ export function MrBuddyHomeScreen() {
             </View>
             <Text style={styles.iconTileLabel}>Std Route</Text>
           </TouchableOpacity>
-        </View>
 
-        {/* Collapsible Additional Modules */}
-        {showAllModules && (
-          <View style={styles.moreGrid}>
+          <TouchableOpacity
+            style={styles.iconTileItem}
+            onPress={() => navigation.navigate(ROUTES.ExpenseList as any)}
+            activeOpacity={0.75}
+          >
+            <View style={styles.roundIconPlate}>
+              <Feather name="credit-card" size={22} color={colors.orange} />
+            </View>
+            <Text style={styles.iconTileLabel}>Expenses</Text>
+          </TouchableOpacity>
+
+          {isManagerOrAdmin && (
             <TouchableOpacity
               style={styles.iconTileItem}
               onPress={() => handleCardPress("employee_live_tracker")}
@@ -796,7 +873,23 @@ export function MrBuddyHomeScreen() {
               </View>
               <Text style={styles.iconTileLabel}>Tracker</Text>
             </TouchableOpacity>
+          )}
 
+          <TouchableOpacity
+            style={styles.iconTileItem}
+            onPress={() => handleCardPress("product_comparison")}
+            activeOpacity={0.75}
+          >
+            <View style={styles.roundIconPlate}>
+              <Feather name="layers" size={22} color={colors.navy} />
+            </View>
+            <Text style={styles.iconTileLabel}>Products</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Collapsible Additional Modules (Admin-only extras) */}
+        {showAllModules && isAdmin && (
+          <View style={styles.moreGrid}>
             <TouchableOpacity
               style={styles.iconTileItem}
               onPress={() => handleCardPress("sms")}
@@ -810,13 +903,24 @@ export function MrBuddyHomeScreen() {
 
             <TouchableOpacity
               style={styles.iconTileItem}
-              onPress={() => handleCardPress("product_comparison")}
+              onPress={() => handleCardPress("primary_sales")}
               activeOpacity={0.75}
             >
               <View style={styles.roundIconPlate}>
-                <Feather name="layers" size={22} color={colors.purple} />
+                <Feather name="bar-chart-2" size={22} color={colors.navy} />
               </View>
-              <Text style={styles.iconTileLabel}>Compare</Text>
+              <Text style={styles.iconTileLabel}>Sales</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.iconTileItem}
+              onPress={() => handleCardPress("credit_note")}
+              activeOpacity={0.75}
+            >
+              <View style={styles.roundIconPlate}>
+                <Feather name="file-text" size={22} color={colors.orange} />
+              </View>
+              <Text style={styles.iconTileLabel}>Credit Note</Text>
             </TouchableOpacity>
 
             <TouchableOpacity

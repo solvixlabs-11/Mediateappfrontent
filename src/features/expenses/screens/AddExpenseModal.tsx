@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { expensesApi } from "../api/expensesApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { colors, radii, spacing } from "../../../shared/theme/tokens";
+import { validateIsoDate } from "../../../shared/utils/validation";
 
 interface AddExpenseModalProps {
   visible: boolean;
@@ -79,8 +80,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       return;
     }
 
-    if (!expenseDate.trim()) {
-      Alert.alert("Missing Date", "Please enter the date of the expense (YYYY-MM-DD).");
+    if (!validateIsoDate(expenseDate, { required: true })) {
+      Alert.alert("Invalid Date", "Please enter a valid expense date in YYYY-MM-DD format.");
       return;
     }
 

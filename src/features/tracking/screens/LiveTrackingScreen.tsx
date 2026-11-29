@@ -439,6 +439,84 @@ export function LiveTrackingScreen() {
               </TouchableOpacity>
             </View>
           </View>
+        ) : usersList.length > 0 ? (
+          <FlatList
+            data={usersList}
+            keyExtractor={(u) => String(u.id)}
+            contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+            ListHeaderComponent={
+              <Text style={{ fontSize: 12, fontWeight: "700", color: "#64748B", marginBottom: 10 }}>
+                ACTIVE FIELD STAFF ({usersList.length}) · TAP TO TRACK ON MAP
+              </Text>
+            }
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  setSelectedUser(item);
+                  setTempSelectedUser(item);
+                  setIsMapLoaded(true);
+                  setIsOptionsExpanded(false);
+                }}
+                style={{
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: 14,
+                  padding: 14,
+                  marginBottom: 10,
+                  borderWidth: 1,
+                  borderColor: "#E2E8F0",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                    <Text style={{ fontSize: 15, fontWeight: "700", color: "#0F172A" }} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <View
+                      style={{
+                        backgroundColor: item.status === "PUNCHED OUT HERE" ? "#F1F5F9" : "#ECFDF5",
+                        paddingHorizontal: 7,
+                        paddingVertical: 2,
+                        borderRadius: 6,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 10,
+                          fontWeight: "700",
+                          color: item.status === "PUNCHED OUT HERE" ? "#64748B" : "#0C5D46",
+                        }}
+                      >
+                        {item.status}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={{ fontSize: 12, color: "#475569" }} numberOfLines={1}>
+                    {item.hq} · {item.address}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: "#94A3B8", marginTop: 2 }}>
+                    Updated: {item.lastUpdated}
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    backgroundColor: "#ECFDF5",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="navigate" size={18} color="#0C5D46" />
+                </View>
+              </TouchableOpacity>
+            )}
+          />
         ) : (
           <View style={styles.emptyStateContainer}>
             <Text style={styles.emptyStateText}>Please Select User</Text>

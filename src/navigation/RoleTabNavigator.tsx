@@ -22,7 +22,7 @@ const Tab = createBottomTabNavigator();
 
 export function RoleTabNavigator() {
   const user = useAuthStore((s) => s.user);
-  const role = user?.role || "MR";
+  const role = (user?.role || "MR").toUpperCase();
 
   const screenOptions = () => ({
     headerShown: false,
@@ -60,7 +60,7 @@ export function RoleTabNavigator() {
     );
   }
 
-  // ADMIN: Home (MR Buddy Grid) | Users | Masters | Reports | More
+  // ADMIN / ERP ADMIN: Home (MR Buddy Main Hub) | Users | Masters | Reports | More
   return (
     <Tab.Navigator tabBar={() => null} screenOptions={screenOptions}>
       <Tab.Screen name="Home" component={MrBuddyHomeScreen} />

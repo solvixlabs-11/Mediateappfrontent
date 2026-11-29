@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
 import { usersApi } from "../api/usersApi";
 import { ManagerSummary, UserDetail } from "../types";
 import { Button } from "../../../shared/components/Button";
@@ -22,8 +23,14 @@ import { Input } from "../../../shared/components/Input";
 import { ScreenContainer } from "../../../shared/components/ScreenContainer";
 import { StatusChip } from "../../../shared/components/StatusChip";
 import { colors, radii, spacing, typography } from "../../../theme";
+import {
+  mobileNumberValidationMessage,
+  normalizeMobileNumber,
+  validateEmail,
+} from "../../../shared/utils/validation";
 
 export function UsersListScreen() {
+  const navigation = useNavigation();
   const [users, setUsers] = useState<UserDetail[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -107,6 +114,20 @@ export function UsersListScreen() {
       return;
     }
 
+    if (!validateEmail(newEmail, { required: true })) {
+      Alert.alert("Validation", "Please enter a valid email address.");
+      return;
+    }
+
+    const phoneError = mobileNumberValidationMessage(newPhone, {
+      required: false,
+      label: "Mobile number",
+    });
+    if (phoneError) {
+      Alert.alert("Invalid Mobile Number", phoneError);
+      return;
+    }
+
     if (!isPasswordValid) {
       Alert.alert(
         "Password Criteria Not Met",
@@ -120,7 +141,7 @@ export function UsersListScreen() {
       await usersApi.createUser({
         full_name: newName.trim(),
         email: newEmail.trim().toLowerCase(),
-        phone: newPhone.trim() || null,
+        phone: normalizeMobileNumber(newPhone) || null,
         role_code: newRole,
         password: newPassword.trim(),
         manager_id: newRole === "MR" ? selectedManagerId : null,
@@ -269,6 +290,7 @@ export function UsersListScreen() {
         title="User Management"
         subtitle={`System Accounts (${totalCount} Total)`}
         variant="navy"
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
       />
 
       {/* Search and Action Bar */}
@@ -365,10 +387,15 @@ export function UsersListScreen() {
               />
               <Input
                 label="Phone Number"
-                placeholder="+91..."
+                placeholder="e.g. 9876543210"
+                isMobile
                 value={newPhone}
                 onChangeText={setNewPhone}
-                keyboardType="phone-pad"
+                error={
+                  newPhone.length > 0
+                    ? mobileNumberValidationMessage(newPhone, { required: false }) || undefined
+                    : undefined
+                }
               />
               <View style={styles.passwordFieldWrapper}>
                 <Input

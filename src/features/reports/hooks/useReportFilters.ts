@@ -36,7 +36,8 @@ export function useReportFilters(
   initialFilters?: Partial<ReportFilterState>
 ) {
   const currentUser = useAuthStore((s) => s.user);
-  const role = currentUser?.role || "MR";
+  const rawRole = (currentUser?.role || "MR").toUpperCase();
+  const role = rawRole === "ERP ADMIN" ? "ADMIN" : rawRole;
 
   // Initial preset
   const defaultRange = getPresetDateRange("This month");

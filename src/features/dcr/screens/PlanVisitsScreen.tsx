@@ -23,6 +23,7 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../../navigation/types";
 import { ROUTES } from "../../../navigation/routes";
+import { getVisitRouteTarget } from "../utils/visitNavigation";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 
@@ -88,16 +89,16 @@ export function PlanVisitsScreen() {
       );
       return;
     }
-    navigation.navigate(ROUTES.DcrForm, {
-      initialPlannedVisitId: plan.id,
-      initialCustomerType: plan.customer_type,
-      initialCustomerId:
+    const target = getVisitRouteTarget(plan.customer_type, {
+      plannedVisitId: plan.id,
+      customerId:
         plan.doctor_id ||
         plan.chemist_id ||
         plan.hospital_id ||
         plan.stockist_id ||
         undefined,
     });
+    navigation.navigate(target.screen as any, target.params);
   };
 
   const handleCompleteFollowUp = async (id: number) => {

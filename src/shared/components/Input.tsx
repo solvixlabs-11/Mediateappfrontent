@@ -8,18 +8,26 @@ import {
   View,
 } from "react-native";
 import { colors, radii, spacing, typography } from "../theme/tokens";
+import { sanitizeMobileInput } from "../utils/validation";
 
 export interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
   isPassword?: boolean;
+  isMobile?: boolean;
 }
 
 export const Input: React.FC<InputProps> = ({
   label,
   error,
   isPassword = false,
+  isMobile = false,
   style,
+  onFocus,
+  onBlur,
+  onChangeText,
+  keyboardType,
+  maxLength,
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
@@ -39,8 +47,19 @@ export const Input: React.FC<InputProps> = ({
           style={[styles.input, style]}
           placeholderTextColor={colors.grey}
           secureTextEntry={isPassword && !showPassword}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          keyboardType={isMobile ? "phone-pad" : keyboardType}
+          maxLength={isMobile ? 10 : maxLength}
+          onChangeText={(text) => {
+            onChangeText?.(isMobile ? sanitizeMobileInput(text) : text);
+          }}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           {...props}
         />
         {isPassword ? (

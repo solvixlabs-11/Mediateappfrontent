@@ -9,6 +9,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { colors, radii, spacing, typography } from "../../theme";
+import { sanitizeMobileInput } from "../utils/validation";
 
 export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   label?: string;
@@ -16,6 +17,7 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   leadingIcon?: React.ReactNode;
   containerStyle?: ViewStyle;
   isPassword?: boolean;
+  isMobile?: boolean;
 }
 
 export const TextField: React.FC<TextFieldProps> = ({
@@ -24,10 +26,15 @@ export const TextField: React.FC<TextFieldProps> = ({
   leadingIcon,
   containerStyle,
   isPassword = false,
+  isMobile = false,
   secureTextEntry,
   value,
   onChangeText,
+  onFocus,
+  onBlur,
   placeholder,
+  keyboardType,
+  maxLength,
   ...rest
 }) => {
   const [isFocused, setIsFocused] = useState(false);
@@ -51,12 +58,22 @@ export const TextField: React.FC<TextFieldProps> = ({
         <TextInput
           style={styles.input}
           value={value}
-          onChangeText={onChangeText}
+          onChangeText={(text) => {
+            onChangeText?.(isMobile ? sanitizeMobileInput(text) : text);
+          }}
           placeholder={placeholder}
           placeholderTextColor={colors.textFaint}
           secureTextEntry={isSecure}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          keyboardType={isMobile ? "phone-pad" : keyboardType}
+          maxLength={isMobile ? 10 : maxLength}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           autoCapitalize="none"
           {...rest}
         />

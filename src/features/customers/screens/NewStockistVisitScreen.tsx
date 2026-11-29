@@ -25,6 +25,13 @@ import { getCurrentGeoLocation, GeoLocationResult } from "../../../shared/utils/
 import { AutoDetectLocationCard } from "../../../shared/components/AutoDetectLocationCard";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
+import {
+  mobileNumberValidationMessage,
+  normalizeMobileNumber,
+  sanitizeMobileInput,
+  validateEmail,
+  validatePincode,
+} from "../../../shared/utils/validation";
 
 interface AreaMapping {
   id: number;
@@ -222,8 +229,27 @@ export function NewStockistVisitScreen() {
       setCurrentStep(1);
       return;
     }
+    const mobileErr = mobileNumberValidationMessage(phone, {
+      required: true,
+      label: "Stockist mobile number",
+    });
+    if (mobileErr) {
+      Alert.alert("Invalid Mobile Number", `${mobileErr} Please check Step 1.`);
+      setCurrentStep(1);
+      return;
+    }
+    if (email.trim() && !validateEmail(email)) {
+      Alert.alert("Invalid Email", "Please enter a valid email address in Step 1.");
+      setCurrentStep(1);
+      return;
+    }
     if (!areaText.trim()) {
       Alert.alert("Area Required", "Please select stockist area in Step 3.");
+      setCurrentStep(3);
+      return;
+    }
+    if (pincodeText.trim() && !validatePincode(pincodeText)) {
+      Alert.alert("Invalid Pincode", "Please enter a valid 6-digit numeric pincode in Step 3.");
       setCurrentStep(3);
       return;
     }
@@ -233,12 +259,12 @@ export function NewStockistVisitScreen() {
       const newStk = await customersApi.createStockist({
         agency_name: agencyName.trim(),
         contact_person: contactPerson.trim() || undefined,
-        phone: phone.trim() || "9876543210",
+        phone: normalizeMobileNumber(phone),
         email: email.trim() || undefined,
         dl_number: dlNumber.trim() || undefined,
         gstin: gstin.trim() || undefined,
         address: `${addressLine1} ${addressLine2} ${addressLine3}`.trim() || areaText,
-        pincode: pincodeText || undefined,
+        pincode: pincodeText.trim() || undefined,
         latitude: gpsLocation.latitude,
         longitude: gpsLocation.longitude,
         credit_days: creditTerms.includes("15") ? 15 : creditTerms.includes("30") ? 30 : creditTerms.includes("45") ? 45 : 21,
@@ -407,16 +433,22 @@ export function NewStockistVisitScreen() {
 
             <View style={styles.fieldBlock}>
               <Text style={styles.fieldLabelPrimary}>
-                Phone Number <Text style={styles.required}>*</Text>
+                Mobile Number <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.inputField}
                 placeholder="e.g. 9876543210"
                 placeholderTextColor={colors.textFaint}
                 keyboardType="phone-pad"
+                maxLength={10}
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(txt) => setPhone(sanitizeMobileInput(txt))}
               />
+              {phone.length > 0 && mobileNumberValidationMessage(phone, { required: true }) && (
+                <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>
+                  {mobileNumberValidationMessage(phone, { required: true })}
+                </Text>
+              )}
             </View>
 
             <View style={styles.twoColRow}>
