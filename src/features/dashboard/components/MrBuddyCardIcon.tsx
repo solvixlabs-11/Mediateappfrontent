@@ -10,20 +10,13 @@ export type MrBuddyCardType =
   | "new_chemist_visit"
   | "stockist_visit"
   | "new_stockist_visit"
-  | "new_order"
   | "manage_leave"
   | "employee_live_tracker"
   | "route_map"
   | "tour_plan"
-  | "primary_sales"
-  | "credit_note"
-  | "secondary_sales"
   | "meeting"
   | "standard_route_chart"
   | "sms"
-  | "product_comparison"
-  | "credit_note_new"
-  | "primary_sales_new"
   | "dashboard"
   | "induction";
 
@@ -125,19 +118,6 @@ export function MrBuddyCardIcon({ type, size = 64 }: MrBuddyCardIconProps) {
         </View>
       );
 
-    case "new_order":
-      // Order booking store & shopping cart
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.illustrationSquare, { backgroundColor: "#FFF1F2" }]}>
-            <MaterialCommunityIcons name="office-building" size={size * 0.5} color="#475569" />
-            <View style={styles.redBadgeCart}>
-              <Ionicons name="cart" size={size * 0.24} color="#FFFFFF" />
-            </View>
-          </View>
-        </View>
-      );
-
     case "manage_leave":
       // Calendar planner with leave request person
       return (
@@ -190,45 +170,6 @@ export function MrBuddyCardIcon({ type, size = 64 }: MrBuddyCardIconProps) {
         </View>
       );
 
-    case "primary_sales":
-      // Sales whiteboard analytics graph with executive
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.illustrationSquare, { backgroundColor: "#F8FAFC" }]}>
-            <MaterialCommunityIcons name="chart-bar" size={size * 0.54} color="#DC2626" />
-            <View style={styles.personBesideChart}>
-              <Ionicons name="person" size={size * 0.24} color="#1E293B" />
-            </View>
-          </View>
-        </View>
-      );
-
-    case "credit_note":
-      // Credit note return invoice document
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.illustrationSquare, { backgroundColor: "#F1F5F9" }]}>
-            <MaterialCommunityIcons name="file-document-outline" size={size * 0.54} color="#64748B" />
-            <View style={styles.swapArrows}>
-              <Ionicons name="swap-horizontal" size={size * 0.26} color="#DC2626" />
-            </View>
-          </View>
-        </View>
-      );
-
-    case "secondary_sales":
-      // Secondary sales chemist chart
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.illustrationSquare, { backgroundColor: "#FEF2F2" }]}>
-            <MaterialIcons name="trending-up" size={size * 0.52} color="#E11D48" />
-            <View style={styles.smallBadgeBottomRight}>
-              <MaterialCommunityIcons name="storefront" size={size * 0.24} color="#1E293B" />
-            </View>
-          </View>
-        </View>
-      );
-
     case "meeting":
       // Meeting conference table with delegates
       return (
@@ -266,45 +207,6 @@ export function MrBuddyCardIcon({ type, size = 64 }: MrBuddyCardIconProps) {
             </View>
             <View style={styles.smallBadgeBottomRight}>
               <Ionicons name="person" size={size * 0.22} color="#1E293B" />
-            </View>
-          </View>
-        </View>
-      );
-
-    case "product_comparison":
-      // Dual product comparison visual
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.illustrationSquare, { backgroundColor: "#EFF6FF" }]}>
-            <Ionicons name="layers-outline" size={size * 0.52} color="#2563EB" />
-            <View style={styles.personBesideChart}>
-              <Ionicons name="person" size={size * 0.24} color="#DC2626" />
-            </View>
-          </View>
-        </View>
-      );
-
-    case "credit_note_new":
-      // New credit note form
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.illustrationSquare, { backgroundColor: "#F8FAFC" }]}>
-            <MaterialCommunityIcons name="file-chart" size={size * 0.52} color="#64748B" />
-            <View style={styles.plusBadge}>
-              <Ionicons name="add-circle" size={size * 0.3} color="#DC2626" />
-            </View>
-          </View>
-        </View>
-      );
-
-    case "primary_sales_new":
-      // New primary sales booking
-      return (
-        <View style={[styles.container, { width: size, height: size }]}>
-          <View style={[styles.illustrationSquare, { backgroundColor: "#FEF2F2" }]}>
-            <MaterialCommunityIcons name="chart-box-plus-outline" size={size * 0.54} color="#DC2626" />
-            <View style={styles.personBesideChart}>
-              <Ionicons name="person" size={size * 0.24} color="#1E293B" />
             </View>
           </View>
         </View>

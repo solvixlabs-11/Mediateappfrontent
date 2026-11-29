@@ -27,19 +27,12 @@ import { MrBuddyDrawer } from "../components/MrBuddyDrawer";
 import { BiometricAttendanceModal } from "../components/BiometricAttendanceModal";
 import { ChangeTerritoryModal } from "../components/ChangeTerritoryModal";
 import {
-  CreditNoteModal,
-  DoctorBusinessModal,
   EmployeeLiveTrackerModal,
   InductionModal,
-  PrimarySalesModal,
-  SampleReceiveModal,
-  SecondarySalesModal,
   SMSBroadcastModal,
   WhatsNewModal,
 } from "../components/QuickActionModals";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
-import { ProductsCatalogScreen } from "../../products/screens/ProductsCatalogScreen";
-import { OrdersScreen } from "../../orders/screens/OrdersScreen";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 
 export function MrBuddyHomeScreen() {
@@ -52,8 +45,6 @@ export function MrBuddyHomeScreen() {
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [isTerritoryModalOpen, setIsTerritoryModalOpen] = useState(false);
   const [isNotifsOpen, setIsNotifsOpen] = useState(false);
-  const [isProductsOpen, setIsProductsOpen] = useState(false);
-  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showAllModules, setShowAllModules] = useState(false);
 
@@ -107,11 +98,6 @@ export function MrBuddyHomeScreen() {
   };
 
   // Quick Action Sub-Modals
-  const [isCreditNoteOpen, setIsCreditNoteOpen] = useState(false);
-  const [isPrimarySalesOpen, setIsPrimarySalesOpen] = useState(false);
-  const [isSecondarySalesOpen, setIsSecondarySalesOpen] = useState(false);
-  const [isSampleReceiveOpen, setIsSampleReceiveOpen] = useState(false);
-  const [isDoctorBusinessOpen, setIsDoctorBusinessOpen] = useState(false);
   const [isInductionOpen, setIsInductionOpen] = useState(false);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [isSMSOpen, setIsSMSOpen] = useState(false);
@@ -137,13 +123,7 @@ export function MrBuddyHomeScreen() {
       "new_chemist_visit",
       "stockist_visit",
       "new_stockist_visit",
-      "new_order",
-      "primary_sales",
-      "credit_note",
-      "secondary_sales",
       "meeting",
-      "primary_sales_new",
-      "credit_note_new",
       "induction",
     ];
 
@@ -179,9 +159,6 @@ export function MrBuddyHomeScreen() {
       case "new_stockist_visit":
         navigation.navigate(ROUTES.NewStockistVisit as any);
         break;
-      case "new_order":
-        setIsOrdersOpen(true);
-        break;
       case "manage_leave":
         navigation.navigate(ROUTES.LeaveList as any);
         break;
@@ -194,15 +171,6 @@ export function MrBuddyHomeScreen() {
       case "tour_plan":
         navigation.navigate(ROUTES.TourPlanner as any);
         break;
-      case "primary_sales":
-        setIsPrimarySalesOpen(true);
-        break;
-      case "credit_note":
-        setIsCreditNoteOpen(true);
-        break;
-      case "secondary_sales":
-        setIsSecondarySalesOpen(true);
-        break;
       case "meeting":
         navigation.navigate(ROUTES.DcrForm as any, { isMeeting: true });
         break;
@@ -214,15 +182,6 @@ export function MrBuddyHomeScreen() {
         break;
       case "sms":
         setIsSMSOpen(true);
-        break;
-      case "product_comparison":
-        setIsProductsOpen(true);
-        break;
-      case "credit_note_new":
-        setIsCreditNoteOpen(true);
-        break;
-      case "primary_sales_new":
-        setIsPrimarySalesOpen(true);
         break;
       case "dashboard":
         navigation.navigate(ROUTES.ReportsCatalog as any);
@@ -265,14 +224,8 @@ export function MrBuddyHomeScreen() {
       case "reports":
         navigation.navigate(ROUTES.ReportsCatalog as any);
         break;
-      case "sample_receive":
-        setIsSampleReceiveOpen(true);
-        break;
-      case "reimbursement":
+      case "expenses":
         navigation.navigate(ROUTES.ExpenseList as any);
-        break;
-      case "dr_monthly_business":
-        setIsDoctorBusinessOpen(true);
         break;
       case "near_by_me":
         navigation.navigate(ROUTES.Nearby as any);
@@ -550,15 +503,6 @@ export function MrBuddyHomeScreen() {
             <Feather name="plus" size={15} color={colors.accentRed} />
             <Text style={styles.chipText}>New Stockist</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.chipPill}
-            onPress={() => handleCardPress("new_order")}
-            activeOpacity={0.7}
-          >
-            <Feather name="plus" size={15} color={colors.accentRed} />
-            <Text style={styles.chipText}>New Order</Text>
-          </TouchableOpacity>
         </ScrollView>
 
         {/* Section: Start a visit (Bento Style) */}
@@ -652,7 +596,7 @@ export function MrBuddyHomeScreen() {
                 <Feather name="layers" size={22} color={colors.orange} />
               </View>
               <Text style={styles.workspaceCardTitle}>Masters</Text>
-              <Text style={styles.workspaceCardSubtitle}>Doctors, products & HQ</Text>
+              <Text style={styles.workspaceCardSubtitle}>Doctors, customers & HQ</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -874,17 +818,6 @@ export function MrBuddyHomeScreen() {
               <Text style={styles.iconTileLabel}>Tracker</Text>
             </TouchableOpacity>
           )}
-
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => handleCardPress("product_comparison")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="layers" size={22} color={colors.navy} />
-            </View>
-            <Text style={styles.iconTileLabel}>Products</Text>
-          </TouchableOpacity>
         </View>
 
         {/* Collapsible Additional Modules (Admin-only extras) */}
@@ -899,28 +832,6 @@ export function MrBuddyHomeScreen() {
                 <Feather name="message-square" size={22} color={colors.navy} />
               </View>
               <Text style={styles.iconTileLabel}>SMS</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.iconTileItem}
-              onPress={() => handleCardPress("primary_sales")}
-              activeOpacity={0.75}
-            >
-              <View style={styles.roundIconPlate}>
-                <Feather name="bar-chart-2" size={22} color={colors.navy} />
-              </View>
-              <Text style={styles.iconTileLabel}>Sales</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.iconTileItem}
-              onPress={() => handleCardPress("credit_note")}
-              activeOpacity={0.75}
-            >
-              <View style={styles.roundIconPlate}>
-                <Feather name="file-text" size={22} color={colors.orange} />
-              </View>
-              <Text style={styles.iconTileLabel}>Credit Note</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -962,21 +873,10 @@ export function MrBuddyHomeScreen() {
       />
 
       {/* Quick Action Sub-Modals */}
-      <CreditNoteModal visible={isCreditNoteOpen} onClose={() => setIsCreditNoteOpen(false)} />
-      <PrimarySalesModal visible={isPrimarySalesOpen} onClose={() => setIsPrimarySalesOpen(false)} />
-      <SecondarySalesModal visible={isSecondarySalesOpen} onClose={() => setIsSecondarySalesOpen(false)} />
-      <SampleReceiveModal visible={isSampleReceiveOpen} onClose={() => setIsSampleReceiveOpen(false)} />
-      <DoctorBusinessModal visible={isDoctorBusinessOpen} onClose={() => setIsDoctorBusinessOpen(false)} />
       <InductionModal visible={isInductionOpen} onClose={() => setIsInductionOpen(false)} />
       <WhatsNewModal visible={isWhatsNewOpen} onClose={() => setIsWhatsNewOpen(false)} />
       <SMSBroadcastModal visible={isSMSOpen} onClose={() => setIsSMSOpen(false)} />
       <EmployeeLiveTrackerModal visible={isLiveTrackerOpen} onClose={() => setIsLiveTrackerOpen(false)} />
-
-      {/* Products Catalog Modal */}
-      <ProductsCatalogScreen visible={isProductsOpen} onClose={() => setIsProductsOpen(false)} />
-
-      {/* Orders Screen Modal */}
-      <OrdersScreen visible={isOrdersOpen} onClose={() => setIsOrdersOpen(false)} />
 
       {/* Notifications Modal */}
       <NotificationsModal visible={isNotifsOpen} onClose={() => setIsNotifsOpen(false)} />

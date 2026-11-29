@@ -66,7 +66,7 @@ export function ExpenseListScreen() {
       {/* Header */}
       <ScreenHeader
         title="Expense Claims"
-        subtitle="Track DA, TA & reimbursements"
+        subtitle="Track DA, TA & field expenses"
         variant="navy"
         onBack={() => navigation.goBack()}
       />

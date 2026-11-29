@@ -32,8 +32,6 @@ import {
   normalizeMobileNumber,
   sanitizeMobileInput,
 } from "../../../shared/utils/validation";
-import { ProductsCatalogScreen } from "../../products/screens/ProductsCatalogScreen";
-import { OrdersScreen } from "../../orders/screens/OrdersScreen";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import appConfig from "../../../../app.json";
 
@@ -70,8 +68,6 @@ export function ProfileScreen() {
   const [isSavingMpin, setIsSavingMpin] = useState(false);
 
   // Enterprise Feature Modals State
-  const [isProductsVisible, setIsProductsVisible] = useState(false);
-  const [isOrdersVisible, setIsOrdersVisible] = useState(false);
   const [isNotifsVisible, setIsNotifsVisible] = useState(false);
 
   const appVersion = appConfig?.expo?.version || "1.0.0";
@@ -502,36 +498,6 @@ export function ProfileScreen() {
           <View style={styles.menuCard}>
             <TouchableOpacity
               style={styles.menuItem}
-              onPress={() => setIsProductsVisible(true)}
-              activeOpacity={0.7}
-              accessibilityLabel="Open Products and E-Detailing"
-            >
-              <View style={[styles.menuIconBox, { backgroundColor: colors.bluePastel }]}>
-                <Feather name="tablet" size={17} color={colors.brandBlue} />
-              </View>
-              <Text style={styles.menuLabel}>Products & E-Detailing</Text>
-              <Feather name="chevron-right" size={18} color={colors.textFaint} />
-            </TouchableOpacity>
-
-            <View style={styles.cardDivider} />
-
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => setIsOrdersVisible(true)}
-              activeOpacity={0.7}
-              accessibilityLabel="Open Commercial Orders and POB"
-            >
-              <View style={[styles.menuIconBox, { backgroundColor: colors.tealPastel }]}>
-                <Feather name="shopping-bag" size={17} color={colors.teal} />
-              </View>
-              <Text style={styles.menuLabel}>Commercial Orders & POB</Text>
-              <Feather name="chevron-right" size={18} color={colors.textFaint} />
-            </TouchableOpacity>
-
-            <View style={styles.cardDivider} />
-
-            <TouchableOpacity
-              style={styles.menuItem}
               onPress={() => navigation.navigate(ROUTES.ReportsCatalog as any)}
               activeOpacity={0.7}
               accessibilityLabel="Open Performance and Reports"
@@ -814,21 +780,7 @@ export function ProfileScreen() {
         </View>
       </Modal>
 
-      {/* ENTERPRISE CATALOG & NOTIFICATION MODALS */}
-      <ProductsCatalogScreen
-        visible={isProductsVisible}
-        onClose={() => setIsProductsVisible(false)}
-        onSelectProductForOrder={() => {
-          setIsProductsVisible(false);
-          setIsOrdersVisible(true);
-        }}
-      />
-
-      <OrdersScreen
-        visible={isOrdersVisible}
-        onClose={() => setIsOrdersVisible(false)}
-      />
-
+      {/* NOTIFICATION MODAL */}
       <NotificationsModal
         visible={isNotifsVisible}
         onClose={() => setIsNotifsVisible(false)}

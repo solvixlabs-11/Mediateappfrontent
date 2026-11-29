@@ -78,10 +78,10 @@ describe("Role-based Catalog Grouping & MR Picker Visibility", () => {
       is_ready: true,
     },
     {
-      key: "order_register",
-      title: "Order Register",
-      group: "Stock and Orders",
-      description: "Commercial orders register",
+      key: "tour_plan_report",
+      title: "Tour Plan Report",
+      group: "Plans & HR",
+      description: "Planned territory tour schedules",
       filter_schema: {
         date_range: true,
         mr_picker: true,
@@ -109,7 +109,7 @@ describe("Role-based Catalog Grouping & MR Picker Visibility", () => {
       "Master Lists",
       "Attendance and Daily Work",
       "Visits",
-      "Stock and Orders",
+      "Plans & HR",
     ];
     const groupedMap = new Map<string, ReportCatalogItem[]>();
     groups.forEach((g) => groupedMap.set(g, []));
@@ -121,7 +121,7 @@ describe("Role-based Catalog Grouping & MR Picker Visibility", () => {
     expect(groupedMap.get("Master Lists")?.length).toBe(1);
     expect(groupedMap.get("Attendance and Daily Work")?.length).toBe(1);
     expect(groupedMap.get("Visits")?.length).toBe(1);
-    expect(groupedMap.get("Stock and Orders")?.length).toBe(1);
+    expect(groupedMap.get("Plans & HR")?.length).toBe(1);
   });
 
   test("MR role has NO MR picker", () => {

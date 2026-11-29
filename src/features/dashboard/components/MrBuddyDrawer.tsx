@@ -40,9 +40,7 @@ const DEFAULT_DRAWER_ITEMS: DrawerMenuItem[] = [
   { key: "change_territory", label: "Change Territory", icon: "map" },
   { key: "my_visits", label: "My Visits", icon: "user" },
   { key: "reports", label: "Reports", icon: "bar-chart-2" },
-  { key: "sample_receive", label: "Sample Receive", icon: "box" },
-  { key: "reimbursement", label: "Reimbursement", icon: "file-text" },
-  { key: "dr_monthly_business", label: "Dr. Monthly Business", icon: "bar-chart" },
+  { key: "expenses", label: "Expenses", icon: "file-text" },
   { key: "near_by_me", label: "Near By Me", icon: "map-pin" },
   { key: "employee_route", label: "Employee Route", icon: "share-2" },
   { key: "settings", label: "Settings", icon: "sliders" },
@@ -50,9 +48,9 @@ const DEFAULT_DRAWER_ITEMS: DrawerMenuItem[] = [
 ];
 
 const ROLE_FALLBACK_KEYS: Record<string, string[]> = {
-  MR: ["change_territory", "my_visits", "my_requests", "reports", "sample_receive", "reimbursement", "near_by_me", "settings", "whats_new"],
-  MANAGER: ["my_team", "approvals", "live_tracking", "change_territory", "my_visits", "reports", "reimbursement", "near_by_me", "employee_route", "settings", "whats_new"],
-  ADMIN: ["admin_dashboard", "users_mgmt", "masters", "approvals", "live_tracking", "reports", "change_territory", "my_visits", "reimbursement", "settings", "whats_new"],
+  MR: ["change_territory", "my_visits", "my_requests", "reports", "expenses", "near_by_me", "settings", "whats_new"],
+  MANAGER: ["my_team", "approvals", "live_tracking", "change_territory", "my_visits", "reports", "expenses", "near_by_me", "employee_route", "settings", "whats_new"],
+  ADMIN: ["admin_dashboard", "users_mgmt", "masters", "approvals", "live_tracking", "reports", "change_territory", "my_visits", "expenses", "settings", "whats_new"],
 };
 
 export function MrBuddyDrawer({

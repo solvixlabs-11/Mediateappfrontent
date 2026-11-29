@@ -26,8 +26,6 @@ import { formatDateIST, formatTimeIST } from "../../../shared/utils/date";
 import { useHealthCheck } from "../../../shared/hooks/useHealthCheck";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
-import { ProductsCatalogScreen } from "../../products/screens/ProductsCatalogScreen";
-import { OrdersScreen } from "../../orders/screens/OrdersScreen";
 import { MrWelcomeHeroCard } from "../components/MrWelcomeHeroCard";
 import { MrAttendancePunchCard } from "../components/MrAttendancePunchCard";
 import { MrDailyVisitTargetCard } from "../components/MrDailyVisitTargetCard";
@@ -49,8 +47,6 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
   const [isPunchLoading, setIsPunchLoading] = useState(false);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [isNotifsOpen, setIsNotifsOpen] = useState(false);
-  const [isProductsOpen, setIsProductsOpen] = useState(false);
-  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
 
   // Load Dashboard Data
   const loadDashboardData = useCallback(async () => {
@@ -313,8 +309,6 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
           isCheckedIn={isCheckedIn}
           onRequirePunchIn={requirePunchIn}
           navigation={navigation}
-          onOpenProducts={() => setIsProductsOpen(true)}
-          onOpenOrders={() => setIsOrdersOpen(true)}
         />
 
         {/* Footer Sync Status */}
@@ -325,27 +319,13 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
 
       </ScrollView>
 
-      {/* Modals for Notifications, Products & Detailing, Orders */}
+      {/* Modals for Notifications */}
       <NotificationsModal
         visible={isNotifsOpen}
         onClose={() => {
           setIsNotifsOpen(false);
           loadDashboardData();
         }}
-      />
-
-      <ProductsCatalogScreen
-        visible={isProductsOpen}
-        onClose={() => setIsProductsOpen(false)}
-        onSelectProductForOrder={() => {
-          setIsProductsOpen(false);
-          setIsOrdersOpen(true);
-        }}
-      />
-
-      <OrdersScreen
-        visible={isOrdersOpen}
-        onClose={() => setIsOrdersOpen(false)}
       />
     </SafeAreaView>
   );

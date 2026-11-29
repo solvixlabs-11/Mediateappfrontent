@@ -7,16 +7,12 @@ interface MrQuickActionsGridProps {
   isCheckedIn: boolean;
   onRequirePunchIn: (action: () => void) => void;
   navigation?: any;
-  onOpenProducts: () => void;
-  onOpenOrders: () => void;
 }
 
 export function MrQuickActionsGrid({
   isCheckedIn,
   onRequirePunchIn,
   navigation,
-  onOpenProducts,
-  onOpenOrders,
 }: MrQuickActionsGridProps) {
   return (
     <View style={styles.quickActionsSection}>
@@ -130,59 +126,7 @@ export function MrQuickActionsGrid({
           )}
         </TouchableOpacity>
 
-        {/* Tile 5: Products & E-Detailing */}
-        <TouchableOpacity
-          style={[styles.actionTile, !isCheckedIn && styles.actionTileLocked]}
-          activeOpacity={0.8}
-          onPress={() => {
-            onRequirePunchIn(() => {
-              onOpenProducts();
-            });
-          }}
-        >
-          <View style={styles.tileLeft}>
-            <View style={[styles.tileIconCircle, { backgroundColor: "#E0E7FF" }]}>
-              <Ionicons name="tablet-landscape-outline" size={20} color="#4F46E5" />
-            </View>
-            <Text style={styles.tileTitle}>Products & E-Detailing</Text>
-          </View>
-          {!isCheckedIn ? (
-            <View style={styles.lockTag}>
-              <Ionicons name="lock-closed" size={12} color="#DC2626" />
-              <Text style={styles.lockTagText}>Locked</Text>
-            </View>
-          ) : (
-            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
-          )}
-        </TouchableOpacity>
-
-        {/* Tile 6: My Orders / POB */}
-        <TouchableOpacity
-          style={[styles.actionTile, !isCheckedIn && styles.actionTileLocked]}
-          activeOpacity={0.8}
-          onPress={() => {
-            onRequirePunchIn(() => {
-              onOpenOrders();
-            });
-          }}
-        >
-          <View style={styles.tileLeft}>
-            <View style={[styles.tileIconCircle, { backgroundColor: "#CCFBF1" }]}>
-              <Ionicons name="bag-handle-outline" size={20} color="#0D9488" />
-            </View>
-            <Text style={styles.tileTitle}>My Orders / POB</Text>
-          </View>
-          {!isCheckedIn ? (
-            <View style={styles.lockTag}>
-              <Ionicons name="lock-closed" size={12} color="#DC2626" />
-              <Text style={styles.lockTagText}>Locked</Text>
-            </View>
-          ) : (
-            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
-          )}
-        </TouchableOpacity>
-
-        {/* Tile 7: Tasks & Reminders */}
+        {/* Tile 5: Tasks & Reminders */}
         <TouchableOpacity
           style={[styles.actionTile, !isCheckedIn && styles.actionTileLocked]}
           activeOpacity={0.8}

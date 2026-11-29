@@ -107,8 +107,6 @@ export function ReportsCatalogScreen() {
         return "navigation";
       case "Doctor Analysis":
         return "activity";
-      case "Stock and Orders":
-        return "package";
       case "Sales and Finance":
         return "dollar-sign";
       default:

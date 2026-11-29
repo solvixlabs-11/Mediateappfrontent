@@ -29,9 +29,9 @@ export const FirstSyncScreen: React.FC<FirstSyncScreenProps> = ({ onComplete }) 
   const [steps, setSteps] = useState<SyncStepItem[]>([
     { id: "1", title: "Profile and territory", status: "syncing" },
     { id: "2", title: "Doctors and chemists", status: "waiting" },
-    { id: "3", title: "Products and stock", status: "waiting" },
+    { id: "3", title: "Attendance and visits", status: "waiting" },
     { id: "4", title: "Tour plan and routes", status: "waiting" },
-    { id: "5", title: "Reports and targets", status: "waiting" },
+    { id: "5", title: "Reports and approvals", status: "waiting" },
   ]);
 
   const [hasError, setHasError] = useState(false);

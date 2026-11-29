@@ -46,8 +46,8 @@ export function useReportsCatalog() {
   const scopeLabel = catalogQuery.data?.scope_label || "Your scope";
   const userRole = catalogQuery.data?.role || "";
 
-  // Group names ordering per v2 specification:
-  // Master Lists, Attendance and Daily Work, Visits, Doctor Analysis, Stock and Orders, Sales and Finance, Other
+  // Group names ordering:
+  // Master Lists, Attendance and Daily Work, Visits, Doctor Analysis, Plans & HR, Specialty & Corporate, Other
   const groupedReports = useMemo(() => {
     const filtered = reports.filter((item) => {
       if (!searchQuery.trim()) return true;
@@ -65,8 +65,8 @@ export function useReportsCatalog() {
       "Attendance and Daily Work",
       "Visits",
       "Doctor Analysis",
-      "Stock and Orders",
-      "Sales and Finance",
+      "Plans & HR",
+      "Specialty & Corporate",
       "Other",
     ];
 
