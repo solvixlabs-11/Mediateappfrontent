@@ -74,32 +74,6 @@ export function MrQuickActionsGrid({
           )}
         </TouchableOpacity>
 
-        {/* Tile 3: Add Expense */}
-        <TouchableOpacity
-          style={[styles.actionTile, !isCheckedIn && styles.actionTileLocked]}
-          activeOpacity={0.8}
-          onPress={() => {
-            onRequirePunchIn(() => {
-              if (navigation) navigation.navigate(ROUTES.ExpenseList);
-            });
-          }}
-        >
-          <View style={styles.tileLeft}>
-            <View style={[styles.tileIconCircle, { backgroundColor: "#FEF3C7" }]}>
-              <Ionicons name="receipt-outline" size={20} color="#D97706" />
-            </View>
-            <Text style={styles.tileTitle}>Add Expense</Text>
-          </View>
-          {!isCheckedIn ? (
-            <View style={styles.lockTag}>
-              <Ionicons name="lock-closed" size={12} color="#DC2626" />
-              <Text style={styles.lockTagText}>Locked</Text>
-            </View>
-          ) : (
-            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
-          )}
-        </TouchableOpacity>
-
         {/* Tile 4: Apply Leave */}
         <TouchableOpacity
           style={[styles.actionTile, !isCheckedIn && styles.actionTileLocked]}

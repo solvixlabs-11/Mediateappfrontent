@@ -6,17 +6,12 @@ export type TourProgramCreatePayload = components["schemas"]["TourProgramCreateR
 
 export const toursApi = {
   create: async (payload: TourProgramCreatePayload): Promise<TourProgramDto> => {
-    const res = await apiClient.post<TourProgramDto>("/api/v1/tours/", payload);
+    const res = await apiClient.post<TourProgramDto>("/api/v1/tours", payload);
     return res.data;
   },
 
   list: async (params?: { user_id?: number; status?: string }): Promise<TourProgramDto[]> => {
-    const res = await apiClient.get<TourProgramDto[]>("/api/v1/tours/", { params });
-    return res.data;
-  },
-
-  getUpcoming: async (): Promise<TourProgramDto[]> => {
-    const res = await apiClient.get<TourProgramDto[]>("/api/v1/tours/upcoming");
+    const res = await apiClient.get<TourProgramDto[]>("/api/v1/tours", { params });
     return res.data;
   },
 };

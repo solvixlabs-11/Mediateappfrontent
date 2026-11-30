@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Linking,
   RefreshControl,
@@ -29,6 +30,7 @@ import { RootStackParamList } from "../../../navigation/types";
 import { ROUTES } from "../../../navigation/routes";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { getCurrentGeoLocation, LocationUnavailableError } from "../../../shared/utils/location";
 
 type TabType = "DOCTORS" | "CHEMISTS" | "HOSPITALS" | "STOCKISTS" | "NEARBY";
 
@@ -80,14 +82,20 @@ export function CustomersHomeScreen() {
         });
         setStockists(data);
       } else if (activeTab === "NEARBY") {
+        // Use the device's real position; never search around an assumed city.
+        const geo = await getCurrentGeoLocation();
         const data = await customersApi.getNearbyCustomers({
-          latitude: 19.076,
-          longitude: 72.8777,
+          latitude: geo.latitude,
+          longitude: geo.longitude,
         });
         setNearby(data);
       }
     } catch (err) {
       console.error("Failed to load customer list:", err);
+      if (err instanceof LocationUnavailableError) {
+        setNearby([]);
+        Alert.alert("Location needed", err.message);
+      }
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);

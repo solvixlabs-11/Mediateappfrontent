@@ -32,7 +32,7 @@ export interface NotificationsScreenProps {
   roleMode?: "MR" | "ADMIN" | "MANAGER";
 }
 
-type MainTabType = "Approval" | "Expenses" | "SMS";
+type MainTabType = "Approval" | "SMS";
 type StatusChipType = "Received" | "Applied" | "Resolved";
 
 export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
@@ -189,12 +189,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
       // Tab filtering
       if (activeTab === "Approval") {
         if (!type.includes("APPROVAL") && !text.includes("approval") && !text.includes("request") && !text.includes("leave")) {
-          // Allow general notifications if not strictly SMS/Expense
-          if (type.includes("SMS") || type.includes("EXPENSE")) return false;
-        }
-      } else if (activeTab === "Expenses") {
-        if (!type.includes("EXPENSE") && !text.includes("expense")) {
-          return false;
+          // Allow general notifications unless they are SMS
+          if (type.includes("SMS")) return false;
         }
       } else if (activeTab === "SMS") {
         if (!type.includes("SMS") && !text.includes("sms") && !text.includes("message")) {
@@ -219,7 +215,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
     });
   }, [notifications, activeTab, activeStatusChip, searchQuery]);
 
-  const mainTabs: MainTabType[] = ["Approval", "Expenses", "SMS"];
+  const mainTabs: MainTabType[] = ["Approval", "SMS"];
   const statusChips: StatusChipType[] = ["Received", "Applied", "Resolved"];
 
   const content = (
@@ -247,7 +243,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
             <View style={styles.backPlaceholder} />
           </View>
 
-          {/* Top Tabs: Approval / Expenses / SMS */}
+          {/* Top Tabs: Approval / SMS */}
           <View style={styles.tabsRow}>
             {mainTabs.map((tab) => {
               const isActive = activeTab === tab;

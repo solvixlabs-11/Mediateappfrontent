@@ -1,3 +1,4 @@
+import { getApiErrorMessage, isStaleRequestError } from "../../../shared/utils/apiError";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -39,8 +40,16 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
 
   const loadInbox = useCallback(async () => {
     try {
-      const data = canApprove ? await approvalsApi.getInbox() : await approvalsApi.getMyRequests();
-      setRequests(data);
+      if (canApprove) {
+        // Pending items and decided history come from separate scopes so history is never empty
+        const [pending, history] = await Promise.all([
+          approvalsApi.getInbox("PENDING"),
+          approvalsApi.getInbox("HISTORY"),
+        ]);
+        setRequests([...pending, ...history]);
+      } else {
+        setRequests(await approvalsApi.getMyRequests());
+      }
     } catch {
       Alert.alert("Error", canApprove ? "Could not load approvals inbox." : "Could not load your requests.");
     } finally {
@@ -77,8 +86,8 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
               Alert.alert("Success", "Request approved successfully.");
               loadInbox();
             } catch (err: any) {
-              const msg = err?.response?.data?.detail || "Failed to approve request.";
-              Alert.alert("Approval Failed", msg);
+              Alert.alert("Approval Failed", getApiErrorMessage(err, "Failed to approve request."));
+              if (isStaleRequestError(err)) loadInbox();
             } finally {
               setIsProcessing(false);
             }
@@ -106,8 +115,11 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
       setRejectionComment("");
       loadInbox();
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || "Failed to reject request.";
-      Alert.alert("Rejection Failed", msg);
+      Alert.alert("Rejection Failed", getApiErrorMessage(err, "Failed to reject request."));
+      if (isStaleRequestError(err)) {
+        setRejectingItem(null);
+        loadInbox();
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -122,7 +134,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
       case "EXPENSE":
         return { name: "credit-card" as const, color: colors.orange, bg: colors.orangePastel };
       case "LEAVE":
-        return { name: "calendar" as const, color: colors.accentRed, bg: "#FEE2E2" };
+        return { name: "calendar" as const, color: colors.accentRed, bg: colors.dangerPastel };
       case "TOUR_PROGRAM":
         return { name: "map-pin" as const, color: colors.brandBlue, bg: colors.bluePastel };
       default:
@@ -201,7 +213,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
               </Text>
               <Text style={styles.emptySubtitle}>
                 {activeTab === "PENDING"
-                  ? "You have reviewed all pending tour, expense, and leave requests."
+                  ? "You have reviewed all pending tour and leave requests."
                   : "Processed approvals will appear here."}
               </Text>
             </View>
@@ -227,6 +239,8 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
                           ? styles.statusApproved
                           : item.status === "REJECTED"
                           ? styles.statusRejected
+                          : item.status === "CANCELLED"
+                          ? styles.statusCancelled
                           : styles.statusPending,
                       ]}
                     >
@@ -237,6 +251,8 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
                             ? styles.statusApprovedText
                             : item.status === "REJECTED"
                             ? styles.statusRejectedText
+                            : item.status === "CANCELLED"
+                            ? styles.statusCancelledText
                             : styles.statusPendingText,
                         ]}
                       >
@@ -513,16 +529,22 @@ const styles = StyleSheet.create({
     color: colors.orange,
   },
   statusApproved: {
-    backgroundColor: "#DDF3EF",
+    backgroundColor: colors.tealPastel,
   },
   statusApprovedText: {
     color: colors.teal,
   },
   statusRejected: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: colors.dangerPastel,
   },
   statusRejectedText: {
     color: colors.accentRed,
+  },
+  statusCancelled: {
+    backgroundColor: colors.inputBackground,
+  },
+  statusCancelledText: {
+    color: colors.textMuted,
   },
   cardTitle: {
     fontSize: 16,

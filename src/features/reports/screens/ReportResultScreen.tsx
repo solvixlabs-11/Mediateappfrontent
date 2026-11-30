@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   offlineBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEF3C7",
+    backgroundColor: colors.warningPastel,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
@@ -501,10 +501,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#DCFCE7",
   },
   statusPillWarning: {
-    backgroundColor: "#FEF3C7",
+    backgroundColor: colors.warningPastel,
   },
   statusPillDanger: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: colors.dangerPastel,
   },
   statusPillText: {
     fontSize: 10,

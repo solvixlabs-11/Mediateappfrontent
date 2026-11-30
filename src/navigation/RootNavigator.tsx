@@ -9,8 +9,8 @@ import { RootStackParamList } from "./types";
 
 // Registered stack screens
 import { TourPlannerScreen } from "../features/tours/screens/TourPlannerScreen";
-import { ExpenseListScreen } from "../features/expenses/screens/ExpenseListScreen";
-import { AddExpenseScreen } from "../features/expenses/screens/AddExpenseScreen";
+import { MeetingsScreen } from "../features/meetings/screens/MeetingsScreen";
+import { RouteMapScreen } from "../features/routemap/screens/RouteMapScreen";
 import { LeaveListScreen } from "../features/leaves/screens/LeaveListScreen";
 import { ApplyLeaveScreen } from "../features/leaves/screens/ApplyLeaveScreen";
 import { DcrFormScreen } from "../features/dcr/screens/DcrFormScreen";
@@ -56,8 +56,8 @@ export function RootNavigator() {
 
             {/* Core Feature Modals & Push Screens */}
             <Stack.Screen name={ROUTES.TourPlanner as any} component={TourPlannerScreen} />
-            <Stack.Screen name={ROUTES.ExpenseList as any} component={ExpenseListScreen} />
-            <Stack.Screen name={ROUTES.ExpenseAdd as any} component={AddExpenseScreen} />
+            <Stack.Screen name={ROUTES.Meetings as any} component={MeetingsScreen} />
+            <Stack.Screen name={ROUTES.RouteMap as any} component={RouteMapScreen} />
             <Stack.Screen name={ROUTES.LeaveList as any} component={LeaveListScreen} />
             <Stack.Screen name={ROUTES.LeaveApply as any} component={ApplyLeaveScreen} />
             <Stack.Screen name={ROUTES.DcrForm as any} component={DcrFormScreen} />

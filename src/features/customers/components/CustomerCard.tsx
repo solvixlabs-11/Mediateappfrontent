@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tealPastel,
   },
   geofenceOut: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: colors.dangerPastel,
   },
   geofenceText: {
     fontSize: 11,

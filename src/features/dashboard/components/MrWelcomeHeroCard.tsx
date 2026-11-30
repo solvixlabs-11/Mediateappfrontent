@@ -43,19 +43,6 @@ export function MrWelcomeHeroCard({
 
         <View style={styles.alertsContainer}>
           <TouchableOpacity
-            style={styles.expenseAlertPill}
-            activeOpacity={0.8}
-            onPress={() => {
-              onRequirePunchIn(() => {
-                if (navigation) navigation.navigate(ROUTES.ExpenseList);
-              });
-            }}
-          >
-            <Ionicons name="alert-circle-outline" size={12} color="#B91C1C" />
-            <Text style={styles.expenseAlertText}>Expense Claims</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
             style={styles.followupAlertPill}
             activeOpacity={0.8}
             onPress={() => {
@@ -145,22 +132,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  expenseAlertPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "#FEF2F2",
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radii.sm,
-  },
-  expenseAlertText: {
-    fontSize: 11,
-    color: "#B91C1C",
-    fontWeight: "700",
   },
   followupAlertPill: {
     flexDirection: "row",

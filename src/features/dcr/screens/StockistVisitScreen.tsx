@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -21,7 +21,8 @@ import { StockistDto, customersApi } from "../../customers/api/customersApi";
 import { usersApi } from "../../users/api/usersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../api/dcrApi";
-import { getCurrentGeoLocation } from "../../../shared/utils/location";
+import { useCurrentLocation } from "../../../shared/hooks/useCurrentLocation";
+import { describeGeofenceResult } from "../../../shared/utils/location";
 import { RootStackParamList } from "../../../navigation/types";
 import { CompanionSearchModal } from "../components/CompanionSearchModal";
 import { StockistSearchModal } from "../components/StockistSearchModal";
@@ -116,18 +117,9 @@ export function StockistVisitScreen() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // GPS Location State
-  const [gpsLocation, setGpsLocation] = useState<{
-    latitude: number;
-    longitude: number;
-    address: string;
-    distanceMeters: number | null;
-  }>({
-    latitude: 23.075341,
-    longitude: 72.531375,
-    address: "Auto-detecting current location...",
-    distanceMeters: null,
-  });
+  // Real GPS location (never a made-up default; see useCurrentLocation)
+  const gps = useCurrentLocation();
+  const submitUuid = useRef(`dcr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
   useEffect(() => {
     customersApi
@@ -174,16 +166,6 @@ export function StockistVisitScreen() {
         setAvailableCompanions([]);
       });
 
-    getCurrentGeoLocation().then((loc) => {
-      if (loc) {
-        setGpsLocation({
-          latitude: loc.latitude,
-          longitude: loc.longitude,
-          address: loc.address || "Field Location",
-          distanceMeters: 10,
-        });
-      }
-    });
   }, []);
 
   useEffect(() => {
@@ -224,6 +206,18 @@ export function StockistVisitScreen() {
       return;
     }
 
+    if (!gps.location) {
+      Alert.alert(
+        gps.status === "loading" ? "Getting Location" : "Location Required",
+        gps.status === "loading"
+          ? "Still detecting your location. Please wait a moment and try again."
+          : (gps.message ?? "Turn on GPS and allow location access to submit a visit."),
+        gps.status === "loading" ? [{ text: "OK" }] : [{ text: "Cancel", style: "cancel" }, { text: "Retry", onPress: () => void gps.refresh() }],
+      );
+      return;
+    }
+    const geo = gps.location;
+
     setIsSubmitting(true);
     try {
       const payload = {
@@ -235,10 +229,13 @@ export function StockistVisitScreen() {
         joint_manager_id: workingWith ? workingWith.id : null,
         call_time: new Date().toISOString(),
         call_duration_minutes: 20,
-        latitude: gpsLocation.latitude,
-        longitude: gpsLocation.longitude,
-        location_accuracy: 10,
-        is_mock_location: false,
+        latitude: geo.latitude,
+        longitude: geo.longitude,
+        location_accuracy: geo.accuracy,
+        is_mock_location: geo.mock_location_flag,
+        pob_amount: 0,
+        // Stable per screen visit: a retry or double tap cannot create a duplicate visit
+        client_uuid: submitUuid.current,
         remarks: remarks || `Stockist visit recorded with ${rating} star rating.`,
         post_call_analysis: {
           doctor_feedback: remarks,
@@ -248,10 +245,10 @@ export function StockistVisitScreen() {
         },
       };
 
-      await dcrApi.submitDcr(payload as any);
+      const saved = await dcrApi.submitDcr(payload);
       Alert.alert(
         "Stockist Visit Submitted 🎉",
-        `Visit for ${selectedStockist.agency_name} has been recorded with GPS geotag verification.`,
+        `Visit for ${selectedStockist.agency_name} has been recorded. ${describeGeofenceResult(saved)}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
@@ -530,12 +527,16 @@ export function StockistVisitScreen() {
                   <Feather name="chevron-down" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
 
-                {/* Distance Geofence Pill */}
+                {/* Location status (distance to the customer is verified by the server on submit) */}
                 {selectedStockist && (
                   <View style={styles.geofencePill}>
-                    <Feather name="navigation" size={12} color={colors.successGreen} />
+                    <Feather name="navigation" size={12} color={gps.location ? colors.successGreen : colors.textMuted} />
                     <Text style={styles.geofenceText}>
-                      Geofence Verified • Approx. {gpsLocation.distanceMeters || 10}m away
+                      {gps.location
+                        ? `Location captured • ±${Math.round(gps.location.accuracy)} m accuracy`
+                        : gps.status === "loading"
+                          ? "Detecting your location..."
+                          : "Location unavailable — enable GPS to submit"}
                     </Text>
                   </View>
                 )}

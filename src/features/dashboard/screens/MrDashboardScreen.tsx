@@ -131,7 +131,7 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
       } else {
         Alert.alert(
           "Punch Check-in",
-          err?.response?.data?.detail || "Could not record check-in. Please try again."
+          err?.response?.data?.detail || err?.message || "Could not record check-in. Please try again."
         );
       }
     } finally {

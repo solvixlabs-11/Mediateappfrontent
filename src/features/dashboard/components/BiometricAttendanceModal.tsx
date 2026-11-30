@@ -38,7 +38,7 @@ export function BiometricAttendanceModal({
   const [attendance, setAttendance] = useState<AttendanceDto | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [locationName, setLocationName] = useState<string>("Ahmedabad");
+  const [locationName, setLocationName] = useState<string>("Detecting location…");
   const [punchOutRemarks, setPunchOutRemarks] = useState<string>("");
 
   // Live calculation states
@@ -97,7 +97,7 @@ export function BiometricAttendanceModal({
       getCurrentGeoLocation()
         .then((loc) => {
           if (loc?.address) {
-            const shortLoc = loc.address.split(",")[0] || "Ahmedabad";
+            const shortLoc = loc.address.split(",")[0] || "Current location";
             setLocationName(shortLoc);
           }
         })
@@ -138,11 +138,11 @@ export function BiometricAttendanceModal({
     try {
       const loc = await getCurrentGeoLocation();
       await attendanceApi.checkIn({
-        latitude: loc?.latitude || 23.075341,
-        longitude: loc?.longitude || 72.531375,
-        accuracy: loc?.accuracy || 10,
-        address: loc?.address || "Ahmedabad, Gujarat",
-        mock_location_flag: loc?.mock_location_flag || false,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        accuracy: loc.accuracy,
+        address: loc.address,
+        mock_location_flag: loc.mock_location_flag,
         remarks: "MR Daily Attendance Punch In",
         client_uuid: `att-in-${Date.now()}`,
       });
@@ -163,11 +163,11 @@ export function BiometricAttendanceModal({
     try {
       const loc = await getCurrentGeoLocation();
       await attendanceApi.checkOut({
-        latitude: loc?.latitude || 23.075341,
-        longitude: loc?.longitude || 72.531375,
-        accuracy: loc?.accuracy || 10,
-        address: loc?.address || "Ahmedabad, Gujarat",
-        mock_location_flag: loc?.mock_location_flag || false,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        accuracy: loc.accuracy,
+        address: loc.address,
+        mock_location_flag: loc.mock_location_flag,
         remarks: punchOutRemarks.trim() || "MR Daily Attendance Punch Out",
       });
 
@@ -221,7 +221,7 @@ export function BiometricAttendanceModal({
               <View style={styles.locationPill}>
                 <Feather name="map" size={16} color={colors.brandBlue} />
                 <Text style={styles.locationPillText}>
-                  Location: {locationName} · GPS on
+                  Location: {locationName}
                 </Text>
               </View>
 
@@ -298,7 +298,7 @@ export function BiometricAttendanceModal({
               <View style={styles.locationPill}>
                 <Feather name="map" size={16} color={colors.brandBlue} />
                 <Text style={styles.locationPillText}>
-                  Location: {locationName} · GPS on
+                  Location: {locationName}
                 </Text>
               </View>
 

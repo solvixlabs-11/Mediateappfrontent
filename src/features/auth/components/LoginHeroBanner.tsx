@@ -15,7 +15,7 @@ export const LoginHeroBanner: React.FC<LoginHeroBannerProps> = () => {
 
   return (
     <LinearGradient
-      colors={["#27339A", "#1B2470"]}
+      colors={["#27339A", colors.navy]}
       start={{ x: 0.15, y: 0 }}
       end={{ x: 0.85, y: 1 }}
       style={[styles.heroContainer, { paddingTop: topPadding }]}

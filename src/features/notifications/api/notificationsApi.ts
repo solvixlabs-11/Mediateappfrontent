@@ -6,6 +6,15 @@ export type NotificationSummaryDto = components["schemas"]["NotificationSummaryR
 export type DeviceTokenRegisterPayload = components["schemas"]["DeviceTokenRegisterRequest"];
 export type DeviceTokenDto = components["schemas"]["DeviceTokenResponse"];
 
+export type BroadcastTargetRole = "ALL" | "MR" | "MANAGER";
+
+export interface BroadcastPayload {
+  title: string;
+  body: string;
+  target_role: BroadcastTargetRole;
+  notification_type?: string;
+}
+
 export interface NotificationFilterParams {
   unread_only?: boolean;
   notification_type?: string;
@@ -36,6 +45,15 @@ export const notificationsApi = {
 
   delete: async (id: number): Promise<void> => {
     await apiClient.delete(`/api/v1/notifications/${id}`);
+  },
+
+  /** Manager/Admin only (enforced by the backend). Returns how many people were notified. */
+  broadcast: async (payload: BroadcastPayload): Promise<Record<string, string | number>> => {
+    const res = await apiClient.post<Record<string, string | number>>("/api/v1/notifications/broadcast", {
+      notification_type: "ANNOUNCEMENT",
+      ...payload,
+    });
+    return res.data;
   },
 
   registerDeviceToken: async (payload: DeviceTokenRegisterPayload): Promise<DeviceTokenDto> => {

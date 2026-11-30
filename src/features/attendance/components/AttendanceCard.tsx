@@ -63,7 +63,7 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
         setAttendance(today);
         if (onStatusChanged) onStatusChanged(today);
       } else {
-        Alert.alert("Error", err?.response?.data?.detail || "Check-in failed.");
+        Alert.alert("Error", err?.response?.data?.detail || err?.message || "Check-in failed.");
       }
     } finally {
       setIsActionLoading(false);
@@ -94,7 +94,7 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
               if (onStatusChanged) onStatusChanged(record);
               Alert.alert("Day Completed", "Check-out recorded successfully.");
             } catch (err: any) {
-              Alert.alert("Error", err?.response?.data?.detail || "Check-out failed.");
+              Alert.alert("Error", err?.response?.data?.detail || err?.message || "Check-out failed.");
             } finally {
               setIsActionLoading(false);
             }

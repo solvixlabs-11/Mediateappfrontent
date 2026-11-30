@@ -37,7 +37,7 @@ export function MrAttendancePunchCard({
             </View>
           </View>
           <Text style={styles.mandatoryPunchDesc}>
-            Field visits, doctor calls, tour planning, commercial orders, and expense entries are locked
+            Field visits, doctor calls, tour planning, and other field activities are locked
             until your daily attendance is recorded. Punch in now with GPS location to unlock operations.
           </Text>
           <TouchableOpacity

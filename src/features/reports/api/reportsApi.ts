@@ -1,11 +1,13 @@
-import { apiClient, API_BASE_URL } from "../../../api/client";
+import { apiClient } from "../../../api/client";
 import { components } from "../../../api/schema";
+import { buildReportFilters, type ReportSchemaField } from "../utils/reportFilters";
 
 export type ReportColumn = components["schemas"]["ReportColumn"];
 
 export interface ReportFilterSchema {
   date_range?: boolean;
   mr_picker?: boolean;
+  mr_required?: boolean;
   manager_picker?: boolean;
   territory_picker?: boolean;
   customer_type_picker?: boolean;
@@ -111,19 +113,67 @@ export const reportsApi = {
     return res.data;
   },
 
-  /** Fetch paged report data with summary and items */
-  getReport: async (key: string, params?: ReportQueryParams): Promise<ReportResponse> => {
-    const cleanParams: Record<string, any> = {};
-    if (params) {
-      Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== "") {
-          cleanParams[k] = v;
-        }
-      });
-    }
-    const res = await apiClient.get<ReportResponse>(`/api/v1/reports/${encodeURIComponent(key)}`, {
-      params: cleanParams,
-    });
+  /** Report definition (including its schema-driven filter fields). */
+  getDefinition: async (key: string): Promise<{ filter_schema?: { fields?: ReportSchemaField[] } }> => {
+    const res = await apiClient.get(`/api/v1/reports/${encodeURIComponent(key)}`);
+    return res.data;
+  },
+
+  /**
+   * Run a report through the schema-driven endpoint. The legacy GET /reports/{key} now only returns the
+   * report *definition*, so rows must come from POST /reports/{key}/run.
+   */
+  getReport: async (key: string, params: ReportQueryParams = {}): Promise<ReportResponse> => {
+    const definition = await reportsApi.getDefinition(key);
+    const filters = buildReportFilters(definition.filter_schema?.fields ?? [], params);
+    const page = params.page ?? 1;
+    const pageSize = params.page_size ?? 25;
+    const res = await apiClient.post<{
+      meta: ReportMeta;
+      summary: Record<string, unknown>;
+      columns: ReportColumn[];
+      rows: Record<string, unknown>[];
+      total: number;
+      page: number;
+      page_size: number;
+    }>(`/api/v1/reports/${encodeURIComponent(key)}/run`, { filters, page, page_size: pageSize });
+    const d = res.data;
+    return {
+      meta: d.meta,
+      columns: d.columns,
+      summary: d.summary,
+      items: d.rows,
+      rows: d.rows,
+      total: d.total,
+      total_records: d.total,
+      page: d.page,
+      page_size: d.page_size,
+      total_pages: Math.max(1, Math.ceil(d.total / Math.max(1, d.page_size))),
+    };
+  },
+
+  /** Download an export (xlsx/pdf) as bytes via the POST endpoint, which accepts structured filters. */
+  exportReport: async (
+    key: string,
+    format: "xlsx" | "pdf",
+    params: ReportQueryParams = {},
+    options?: { signal?: AbortSignal; onProgress?: (fraction: number) => void },
+  ): Promise<ArrayBuffer> => {
+    const definition = await reportsApi.getDefinition(key);
+    const filters = buildReportFilters(definition.filter_schema?.fields ?? [], params);
+    const res = await apiClient.post<ArrayBuffer>(
+      `/api/v1/reports/${encodeURIComponent(key)}/export`,
+      { filters },
+      {
+        params: { format },
+        responseType: "arraybuffer",
+        timeout: 120000,
+        signal: options?.signal,
+        onDownloadProgress: (e) => {
+          if (e.total && options?.onProgress) options.onProgress(e.loaded / e.total);
+        },
+      },
+    );
     return res.data;
   },
 
@@ -134,19 +184,5 @@ export const reportsApi = {
   }): Promise<ReportsDashboardDto> => {
     const res = await apiClient.get<ReportsDashboardDto>("/api/v1/reports/dashboard", { params });
     return res.data;
-  },
-
-  /** Build absolute download URL for report export */
-  getExportUrl: (key: string, format: "xlsx" | "pdf", params?: ReportQueryParams): string => {
-    const url = new URL(`${API_BASE_URL}/api/v1/reports/${encodeURIComponent(key)}/export`);
-    url.searchParams.set("format", format);
-    if (params) {
-      Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== "" && k !== "page" && k !== "page_size") {
-          url.searchParams.set(k, String(v));
-        }
-      });
-    }
-    return url.toString();
   },
 };

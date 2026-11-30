@@ -96,7 +96,7 @@ export const TasksListScreen: React.FC = () => {
     let bg: string = colors.border;
     let text: string = colors.textMuted;
     if (priority === "URGENT") {
-      bg = "#FEE2E2";
+      bg = colors.dangerPastel;
       text = colors.accentRed;
     } else if (priority === "HIGH") {
       bg = colors.orangePastel;
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bluePastel,
   },
   tabPillOverdue: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: colors.dangerPastel,
   },
   tabLabel: {
     fontSize: 12,

@@ -13,6 +13,10 @@ import {
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { usersApi } from "../../users/api/usersApi";
+import { notificationsApi, type BroadcastTargetRole } from "../../notifications/api/notificationsApi";
+import { useAuthStore } from "../../auth/store";
+import { getApiErrorMessage } from "../../../shared/utils/apiError";
+import { colors } from "../../../theme";
 
 interface GenericModalProps {
   visible: boolean;
@@ -101,18 +105,51 @@ export function WhatsNewModal({ visible, onClose }: GenericModalProps) {
   );
 }
 
-// 8. SMS Broadcast Modal
-export function SMSBroadcastModal({ visible, onClose }: GenericModalProps) {
-  const [recipient, setRecipient] = useState("All Active MRs");
-  const [msg, setMsg] = useState("");
+// 8. Broadcast Message Modal (real in-app announcement via /notifications/broadcast)
+const BROADCAST_TARGETS: { key: BroadcastTargetRole; label: string }[] = [
+  { key: "ALL", label: "Everyone" },
+  { key: "MR", label: "All MRs" },
+  { key: "MANAGER", label: "Managers" },
+];
 
-  const handleSend = () => {
-    if (!msg.trim()) {
-      Alert.alert("Empty Message", "Please type an SMS message to broadcast.");
+export function SMSBroadcastModal({ visible, onClose }: GenericModalProps) {
+  const role = (useAuthStore((s) => s.user?.role) || "").toUpperCase();
+  const canBroadcast = role === "ADMIN" || role === "ERP ADMIN" || role === "MANAGER";
+  const [target, setTarget] = useState<BroadcastTargetRole>("ALL");
+  const [title, setTitle] = useState("");
+  const [msg, setMsg] = useState("");
+  const [isSending, setIsSending] = useState(false);
+
+  const reset = () => {
+    setTitle("");
+    setMsg("");
+    setTarget("ALL");
+  };
+
+  const handleSend = async () => {
+    if (title.trim().length < 2 || msg.trim().length < 2) {
+      Alert.alert("Missing details", "Please enter a title and a message.");
       return;
     }
-    Alert.alert("Broadcast Queued", `SMS broadcast successfully sent to ${recipient}.`);
-    onClose();
+    setIsSending(true);
+    try {
+      const res = await notificationsApi.broadcast({
+        title: title.trim(),
+        body: msg.trim(),
+        target_role: target,
+      });
+      const count = typeof res?.sent_count === "number" ? res.sent_count : undefined;
+      Alert.alert(
+        "Message sent",
+        count !== undefined ? `Delivered to ${count} ${count === 1 ? "person" : "people"}.` : "Your message was sent.",
+      );
+      reset();
+      onClose();
+    } catch (err) {
+      Alert.alert("Could not send", getApiErrorMessage(err, "The message could not be sent. Please try again."));
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -121,41 +158,66 @@ export function SMSBroadcastModal({ visible, onClose }: GenericModalProps) {
         <View style={styles.modalCard}>
           <View style={styles.header}>
             <View style={styles.titleRow}>
-              <Ionicons name="chatbox-ellipses" size={22} color="#DC2626" />
-              <Text style={styles.title}>SMS Broadcast & Alerts</Text>
+              <Ionicons name="megaphone-outline" size={22} color={colors.navy} />
+              <Text style={styles.title}>Broadcast Message</Text>
             </View>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={22} color="#64748B" />
+            <TouchableOpacity onPress={onClose} accessibilityLabel="Close">
+              <Ionicons name="close" size={22} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.body}>
-            <Text style={styles.label}>Recipient Group</Text>
-            <View style={styles.pillsRow}>
-              {["All Active MRs", "Doctors (Cardio)", "Chemists (Pune)", "Area Managers"].map((g) => (
-                <TouchableOpacity
-                  key={g}
-                  style={[styles.pill, recipient === g && styles.pillActive]}
-                  onPress={() => setRecipient(g)}
-                >
-                  <Text style={[styles.pillText, recipient === g && styles.pillTextActive]}>{g}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+          {!canBroadcast ? (
+            <Text style={{ color: colors.textMuted, paddingVertical: 16 }}>
+              Only managers and administrators can send broadcast messages.
+            </Text>
+          ) : (
+            <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+              <Text style={styles.label}>Send to</Text>
+              <View style={styles.pillsRow}>
+                {BROADCAST_TARGETS.map((t) => (
+                  <TouchableOpacity
+                    key={t.key}
+                    style={[styles.pill, target === t.key && styles.pillActive]}
+                    onPress={() => setTarget(t.key)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: target === t.key }}
+                  >
+                    <Text style={[styles.pillText, target === t.key && styles.pillTextActive]}>{t.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
 
-            <Text style={styles.label}>Message Text</Text>
-            <TextInput
-              style={[styles.input, { height: 80, textAlignVertical: "top" }]}
-              placeholder="Type announcement or notification here..."
-              multiline
-              value={msg}
-              onChangeText={setMsg}
-            />
+              <Text style={styles.label}>Title</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. Monthly review meeting"
+                value={title}
+                onChangeText={setTitle}
+                maxLength={150}
+              />
 
-            <TouchableOpacity style={styles.submitBtn} onPress={handleSend}>
-              <Text style={styles.submitBtnText}>Send Broadcast SMS</Text>
-            </TouchableOpacity>
-          </ScrollView>
+              <Text style={styles.label}>Message</Text>
+              <TextInput
+                style={[styles.input, { height: 90, textAlignVertical: "top" }]}
+                placeholder="Type the announcement…"
+                multiline
+                value={msg}
+                onChangeText={setMsg}
+              />
+
+              <TouchableOpacity
+                style={[styles.submitBtn, isSending && { opacity: 0.6 }]}
+                onPress={() => void handleSend()}
+                disabled={isSending}
+              >
+                {isSending ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitBtnText}>Send Message</Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          )}
         </View>
       </View>
     </Modal>

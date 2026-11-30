@@ -176,13 +176,17 @@ export function useReportFilters(
   }, [role, myTeamQuery.data, allMrsQuery.data, selectedManagerId]);
 
   // Validation
+  const mrRequired = Boolean(filterSchema?.mr_required) && role !== "MR";
   const isValid = useMemo(() => {
+    if (mrRequired && !selectedMrId) {
+      return false;
+    }
     if (filterSchema?.date_range === false) {
       return true;
     }
     const rangeCheck = validateDateRange(normalizeDateInput(fromDate), normalizeDateInput(toDate));
     return rangeCheck.valid;
-  }, [filterSchema?.date_range, fromDate, toDate]);
+  }, [filterSchema?.date_range, fromDate, toDate, mrRequired, selectedMrId]);
 
   const filterState: ReportFilterState = {
     preset,
@@ -205,6 +209,7 @@ export function useReportFilters(
 
   return {
     role,
+    mrRequired,
     preset,
     fromDate,
     toDate,

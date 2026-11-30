@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, spacing, typography } from "../../../shared/theme/tokens";
 import { getCurrentGeoLocation, GeoLocationResult } from "../../../shared/utils/location";
@@ -37,14 +37,11 @@ export function LocationCard({
       if (onAddressDetected) {
         onAddressDetected(geo);
       }
-    } catch {
-      const capturedLat = latitude || 19.0760;
-      const capturedLon = longitude || 72.8777;
-      onLocationCaptured({
-        latitude: Number(capturedLat.toFixed(6)),
-        longitude: Number(capturedLon.toFixed(6)),
-        accuracy: 12.5,
-      });
+    } catch (err) {
+      Alert.alert(
+        "Location unavailable",
+        err instanceof Error ? err.message : "Could not read your location. Turn on GPS and try again.",
+      );
     } finally {
       setIsCapturing(false);
     }

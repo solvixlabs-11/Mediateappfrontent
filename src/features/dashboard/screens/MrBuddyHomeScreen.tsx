@@ -25,6 +25,7 @@ import { RootStackParamList } from "../../../navigation/types";
 import { MrBuddyCardType } from "../components/MrBuddyCardIcon";
 import { MrBuddyDrawer } from "../components/MrBuddyDrawer";
 import { BiometricAttendanceModal } from "../components/BiometricAttendanceModal";
+import { territoriesApi } from "../../territories/api/territoriesApi";
 import { ChangeTerritoryModal } from "../components/ChangeTerritoryModal";
 import {
   EmployeeLiveTrackerModal,
@@ -40,7 +41,21 @@ export function MrBuddyHomeScreen() {
   const user = useAuthStore((s) => s.user);
 
   // States
-  const [activeTerritory, setActiveTerritory] = useState("AHMEDABAD");
+  const [activeTerritory, setActiveTerritory] = useState("");
+
+  // Default to the user's real assigned territory instead of a hard-coded city
+  useEffect(() => {
+    let cancelled = false;
+    territoriesApi
+      .getMyTerritories()
+      .then((list) => {
+        if (!cancelled && list && list.length > 0) setActiveTerritory(list[0].name);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [isTerritoryModalOpen, setIsTerritoryModalOpen] = useState(false);
@@ -166,18 +181,18 @@ export function MrBuddyHomeScreen() {
         navigation.navigate(ROUTES.LiveTracking as any);
         break;
       case "route_map":
-        navigation.navigate(ROUTES.ReportsCatalog as any);
+        navigation.navigate(ROUTES.RouteMap as any);
         break;
       case "tour_plan":
         navigation.navigate(ROUTES.TourPlanner as any);
         break;
       case "meeting":
-        navigation.navigate(ROUTES.DcrForm as any, { isMeeting: true });
+        navigation.navigate(ROUTES.Meetings as any);
         break;
       case "standard_route_chart":
         navigation.navigate(ROUTES.ReportFilters as any, {
-          reportKey: "mr_wise_route_master",
-          reportTitle: "MR Wise Route Master",
+          reportKey: "route_master",
+          reportTitle: "Route Master",
         });
         break;
       case "sms":
@@ -219,19 +234,16 @@ export function MrBuddyHomeScreen() {
         setIsTerritoryModalOpen(true);
         break;
       case "my_visits":
-        navigation.navigate("Visits" as any);
+        navigation.navigate("Plan" as any);
         break;
       case "reports":
         navigation.navigate(ROUTES.ReportsCatalog as any);
-        break;
-      case "expenses":
-        navigation.navigate(ROUTES.ExpenseList as any);
         break;
       case "near_by_me":
         navigation.navigate(ROUTES.Nearby as any);
         break;
       case "settings":
-        navigation.navigate("Profile" as any);
+        navigation.navigate("More" as any);
         break;
       case "employee_route":
         if (isManagerOrAdmin) {
@@ -386,7 +398,7 @@ export function MrBuddyHomeScreen() {
           <View style={styles.heroTopRow}>
             <View style={styles.heroLeftCol}>
               <Text style={styles.heroTerritoryLabel}>
-                TODAY · {activeTerritory.toUpperCase()}
+                TODAY · {(activeTerritory || "All territories").toUpperCase()}
               </Text>
               <View style={styles.callsRow}>
                 <Text style={styles.callsBigNumber}>{callsDone}</Text>
@@ -628,7 +640,7 @@ export function MrBuddyHomeScreen() {
               {isManagerOrAdmin ? "Approvals" : "My Requests"}
             </Text>
             <Text style={styles.workspaceCardSubtitle}>
-              {isManagerOrAdmin ? "Approve & reject" : "Leave & expense status"}
+              {isManagerOrAdmin ? "Approve & reject" : "Leave & tour status"}
             </Text>
           </TouchableOpacity>
 
@@ -700,7 +712,7 @@ export function MrBuddyHomeScreen() {
 
           <TouchableOpacity
             style={styles.workspaceCard}
-            onPress={() => navigation.navigate("Profile" as any)}
+            onPress={() => navigation.navigate("More" as any)}
             activeOpacity={0.8}
             accessibilityLabel="Open Profile and Settings"
           >
@@ -795,17 +807,6 @@ export function MrBuddyHomeScreen() {
             <Text style={styles.iconTileLabel}>Std Route</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => navigation.navigate(ROUTES.ExpenseList as any)}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="credit-card" size={22} color={colors.orange} />
-            </View>
-            <Text style={styles.iconTileLabel}>Expenses</Text>
-          </TouchableOpacity>
-
           {isManagerOrAdmin && (
             <TouchableOpacity
               style={styles.iconTileItem}
@@ -861,7 +862,6 @@ export function MrBuddyHomeScreen() {
         visible={isAttendanceModalOpen}
         onClose={() => setIsAttendanceModalOpen(false)}
         onAttendanceUpdated={loadAttendanceAndStats}
-        onPunchOutSuccess={() => navigation.navigate(ROUTES.ExpenseAdd as any)}
       />
 
       {/* Change Territory Modal */}

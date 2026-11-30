@@ -5,7 +5,6 @@ export type LoginRequest = components["schemas"]["LoginRequest"];
 export type TokenResponse = components["schemas"]["TokenResponse"];
 export type UserSummary = components["schemas"]["UserSummary"];
 export type ChangePasswordRequest = components["schemas"]["ChangePasswordRequest"];
-export type RegisterRequest = components["schemas"]["RegisterRequest"];
 export type MessageResponse = components["schemas"]["MessageResponse"];
 export type AuthConfigResponse = components["schemas"]["AuthConfigResponse"];
 export type DemoAccount = components["schemas"]["DemoAccount"];
@@ -40,11 +39,6 @@ export const authApi = {
 
   changePassword: async (payload: ChangePasswordRequest): Promise<MessageResponse> => {
     const res = await apiClient.post<MessageResponse>("/api/v1/auth/change-password", payload);
-    return res.data;
-  },
-
-  register: async (payload: RegisterRequest): Promise<UserSummary> => {
-    const res = await apiClient.post<UserSummary>("/api/v1/auth/register", payload);
     return res.data;
   },
 };

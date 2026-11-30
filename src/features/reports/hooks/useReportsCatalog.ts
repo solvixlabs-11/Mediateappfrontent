@@ -3,6 +3,7 @@ import { useState, useMemo, useCallback } from "react";
 import { reportsApi, ReportCatalogItem } from "../api/reportsApi";
 import { reportsStorage, RecentExportItem } from "../services/reportsStorage";
 import { getReportErrorMessage } from "../utils/reportErrors";
+import { sortGroupNames } from "../utils/reportStatus";
 
 export interface GroupedReports {
   groupName: string;
@@ -60,18 +61,7 @@ export function useReportsCatalog() {
       );
     });
 
-    const standardGroups = [
-      "Master Lists",
-      "Attendance and Daily Work",
-      "Visits",
-      "Doctor Analysis",
-      "Plans & HR",
-      "Specialty & Corporate",
-      "Other",
-    ];
-
     const groupsMap = new Map<string, ReportCatalogItem[]>();
-    standardGroups.forEach((g) => groupsMap.set(g, []));
 
     filtered.forEach((report) => {
       const g = report.group || "Other";
@@ -82,9 +72,16 @@ export function useReportsCatalog() {
     });
 
     const result: GroupedReports[] = [];
-    groupsMap.forEach((items, groupName) => {
+    sortGroupNames([...groupsMap.keys()]).forEach((groupName) => {
+      const items = groupsMap.get(groupName) ?? [];
       if (items.length > 0) {
-        result.push({ groupName, items });
+        // Ready reports first, then "coming soon", each in the server's sort order
+        const ordered = [...items].sort((a, b) => {
+          const ra = a.is_ready === false || a.status === "COMING_SOON" ? 1 : 0;
+          const rb = b.is_ready === false || b.status === "COMING_SOON" ? 1 : 0;
+          return ra - rb || (a.sort_order ?? 0) - (b.sort_order ?? 0);
+        });
+        result.push({ groupName, items: ordered });
       }
     });
 

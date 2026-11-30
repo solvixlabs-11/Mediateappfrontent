@@ -10,8 +10,11 @@ export const approvalsApi = {
     return res.data.pending_count;
   },
 
-  getInbox: async (): Promise<ApprovalRequestDto[]> => {
-    const res = await apiClient.get<ApprovalRequestDto[]>("/api/v1/approvals/inbox");
+  /** PENDING = awaiting a decision; HISTORY = recently decided (within the caller's visibility). */
+  getInbox: async (scope: "PENDING" | "HISTORY" = "PENDING"): Promise<ApprovalRequestDto[]> => {
+    const res = await apiClient.get<ApprovalRequestDto[]>("/api/v1/approvals/inbox", {
+      params: { scope },
+    });
     return res.data;
   },
 
