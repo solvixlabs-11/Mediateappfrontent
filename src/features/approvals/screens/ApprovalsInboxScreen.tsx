@@ -151,9 +151,21 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
         variant="navy"
         onBack={navigation?.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
         rightElement={
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {canApprove && (
+              <TouchableOpacity
+                style={styles.refreshBtn}
+                onPress={() => navigation.navigate("TeamReview")}
+                activeOpacity={0.7}
+                accessibilityLabel="Review team visits and attendance"
+              >
+                <Feather name="check-square" size={18} color={colors.surface} />
+              </TouchableOpacity>
+            )}
           <TouchableOpacity style={styles.refreshBtn} onPress={onRefresh} activeOpacity={0.7} accessibilityLabel="Refresh list">
             <Feather name="refresh-cw" size={18} color={colors.surface} />
           </TouchableOpacity>
+          </View>
         }
       />
 

@@ -14,6 +14,7 @@ import { useAuthStore } from "./src/features/auth/store";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { ErrorBoundary } from "./src/shared/components/ErrorBoundary";
 import { Toast } from "./src/shared/components/Toast";
+import { DeviceSecurityGate } from "./src/features/security/components/DeviceSecurityGate";
 import { getDatabase } from "./src/shared/services/sqlite";
 import { SplashScreen } from "./src/features/auth/screens/SplashScreen";
 
@@ -28,6 +29,7 @@ const queryClient = new QueryClient({
 
 export default function App() {
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [showSplash, setShowSplash] = useState(true);
 
   const [fontsLoaded] = useFonts({
@@ -65,6 +67,7 @@ export default function App() {
         <QueryClientProvider client={queryClient}>
           <StatusBar style="dark" />
           <RootNavigator />
+          {isAuthenticated ? <DeviceSecurityGate /> : null}
           <Toast />
         </QueryClientProvider>
       </ErrorBoundary>

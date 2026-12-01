@@ -26,6 +26,7 @@ import { CustomerDetailScreen } from "../features/customers/screens/CustomerDeta
 import { CustomerFormScreen } from "../features/customers/screens/CustomerFormScreen";
 import { ComingSoonScreen } from "../features/coming_soon/screens/ComingSoonScreen";
 import { ApprovalsInboxScreen } from "../features/approvals/screens/ApprovalsInboxScreen";
+import { TeamReviewScreen } from "../features/approvals/screens/TeamReviewScreen";
 import { ReportsCatalogScreen } from "../features/reports/screens/ReportsCatalogScreen";
 import { ReportFiltersScreen } from "../features/reports/screens/ReportFiltersScreen";
 import { ReportResultScreen } from "../features/reports/screens/ReportResultScreen";
@@ -73,6 +74,7 @@ export function RootNavigator() {
             <Stack.Screen name={ROUTES.CustomerForm as any} component={CustomerFormScreen} />
             <Stack.Screen name={ROUTES.ComingSoon as any} component={ComingSoonScreen} />
             <Stack.Screen name={ROUTES.ApprovalsInbox as any} component={ApprovalsInboxScreen} />
+            <Stack.Screen name={ROUTES.TeamReview as any} component={TeamReviewScreen} />
             <Stack.Screen name={ROUTES.ReportsCatalog as any} component={ReportsCatalogScreen} />
             <Stack.Screen name={ROUTES.ReportFilters as any} component={ReportFiltersScreen} />
             <Stack.Screen name={ROUTES.ReportResult as any} component={ReportResultScreen} />

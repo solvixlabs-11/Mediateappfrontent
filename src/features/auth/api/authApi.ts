@@ -1,7 +1,15 @@
 import { apiClient } from "../../../api/client";
 import { components } from "../../../api/schema";
 
-export type LoginRequest = components["schemas"]["LoginRequest"];
+export type LoginRequest = components["schemas"]["LoginRequest"] & {
+  device?: {
+    device_id: string;
+    platform?: string;
+    model?: string;
+    os_version?: string;
+    app_version?: string;
+  };
+};
 export type TokenResponse = components["schemas"]["TokenResponse"];
 export type UserSummary = components["schemas"]["UserSummary"];
 export type ChangePasswordRequest = components["schemas"]["ChangePasswordRequest"];

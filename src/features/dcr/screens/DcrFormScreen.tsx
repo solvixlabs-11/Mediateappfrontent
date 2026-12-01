@@ -203,7 +203,7 @@ export function DcrFormScreen() {
         {/* Customer Type Segment */}
         <Text style={styles.sectionLabel}>Customer Category</Text>
         <View style={styles.typeRow}>
-          {(["DOCTOR", "CHEMIST", "HOSPITAL", "STOCKIST"] as const).map((t) => {
+          {(["DOCTOR", "CHEMIST", "STOCKIST"] as const).map((t) => {
             const active = customerType === t;
             return (
               <TouchableOpacity
@@ -219,8 +219,6 @@ export function DcrFormScreen() {
                     ? "Doctor"
                     : t === "CHEMIST"
                     ? "Chemist"
-                    : t === "HOSPITAL"
-                    ? "Hospital"
                     : "Stockist"}
                 </Text>
               </TouchableOpacity>

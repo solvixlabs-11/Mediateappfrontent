@@ -48,6 +48,7 @@ export type RootStackParamList = {
 
   // Additional registered stack screens
   ApprovalsInbox: undefined;
+  TeamReview: undefined;
   AttendanceHistory: undefined;
   Nearby: undefined;
   DcrList: undefined;

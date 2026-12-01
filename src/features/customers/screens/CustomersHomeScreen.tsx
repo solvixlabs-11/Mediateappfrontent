@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useCan } from "../../../shared/utils/permissions";
 import {
   ActivityIndicator,
   Alert,
@@ -35,6 +36,7 @@ import { getCurrentGeoLocation, LocationUnavailableError } from "../../../shared
 type TabType = "DOCTORS" | "CHEMISTS" | "HOSPITALS" | "STOCKISTS" | "NEARBY";
 
 export function CustomersHomeScreen() {
+  const canAddCustomer = useCan("customers:write");
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { fetchMasters, territories } = useMasterStore();
 
@@ -293,6 +295,7 @@ export function CustomersHomeScreen() {
         variant="navy"
         onBack={navigation?.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
         rightElement={
+          !canAddCustomer ? undefined : (
           <TouchableOpacity
             style={styles.addButton}
             onPress={() =>
@@ -306,6 +309,7 @@ export function CustomersHomeScreen() {
             <Feather name="plus" size={14} color={colors.surface} />
             <Text style={styles.addButtonText}>Add Doctor</Text>
           </TouchableOpacity>
+          )
         }
       />
 
@@ -439,7 +443,7 @@ export function CustomersHomeScreen() {
                   ? "Try adjusting your search keywords."
                   : `No ${activeTab.toLowerCase()} registered in this territory.`}
               </Text>
-              {activeTab === "DOCTORS" && (
+              {activeTab === "DOCTORS" && canAddCustomer && (
                 <TouchableOpacity
                   style={styles.addDoctorEmptyBtn}
                   onPress={() =>

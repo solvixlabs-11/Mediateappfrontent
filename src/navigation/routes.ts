@@ -47,6 +47,7 @@ export const ROUTES = {
   TeamList: "TeamList",
   TeamAttendance: "TeamAttendance",
   ApprovalsInbox: "ApprovalsInbox",
+  TeamReview: "TeamReview",
   ApprovalDetail: "ApprovalDetail",
 
   // Admin Role Stacks & Screens

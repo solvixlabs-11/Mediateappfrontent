@@ -23,6 +23,7 @@ import {
   NotificationItemExtended,
 } from "../components/NotificationCard";
 import { NotificationRejectionModal } from "../components/NotificationRejectionModal";
+import { NotificationDetailModal } from "../components/NotificationDetailModal";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { Chip } from "../../../shared/components/Chip";
 
@@ -53,6 +54,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [hasError, setHasError] = useState<boolean>(false);
+
+  // Full-message detail sheet
+  const [detailItem, setDetailItem] = useState<NotificationItemExtended | null>(null);
 
   // Rejection Bottom Sheet Modal State
   const [rejectionItem, setRejectionItem] = useState<NotificationItemExtended | null>(null);
@@ -87,6 +91,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   };
 
   const handleItemPress = async (item: NotificationItemExtended) => {
+    // Always show the complete message first; marking it read happens in the background
+    setDetailItem(item);
     if (!item.is_read) {
       try {
         await notificationsApi.markRead(item.id).catch(() => {});
@@ -362,6 +368,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
           )}
         </ScrollView>
       </View>
+
+      {/* Full message */}
+      <NotificationDetailModal item={detailItem} onClose={() => setDetailItem(null)} />
 
       {/* Rejection Sheet */}
       <NotificationRejectionModal

@@ -26,42 +26,13 @@ import { describeGeofenceResult } from "../../../shared/utils/location";
 import { RootStackParamList } from "../../../navigation/types";
 import { CompanionSearchModal } from "../components/CompanionSearchModal";
 import { ChemistSearchModal } from "../components/ChemistSearchModal";
+import { CallPurposePicker } from "../components/CallPurposePicker";
+import {
+  DEFAULT_CALL_PURPOSE,
+  type CallPurposeKey,
+} from "../utils/callPurposes";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
-
-interface VisitTypeDef {
-  key: string;
-  letter: string;
-  title: string;
-  icon: keyof typeof Feather.glyphMap;
-}
-
-const VISIT_TYPES: VisitTypeDef[] = [
-  {
-    key: "POB_ORDER",
-    letter: "P",
-    title: "POB / Order Booking Call",
-    icon: "shopping-cart",
-  },
-  {
-    key: "REGULAR_RETAIL",
-    letter: "R",
-    title: "Regular Retail Store Visit",
-    icon: "shopping-bag",
-  },
-  {
-    key: "STOCK_AUDIT",
-    letter: "S",
-    title: "Stock & Expiry Audit",
-    icon: "clipboard",
-  },
-  {
-    key: "PAYMENT_REMINDER",
-    letter: "R",
-    title: "Payment & Supply Reminder",
-    icon: "credit-card",
-  },
-];
 
 const STEPS = [
   { id: 1, title: "Visit Type", icon: "check-circle" as const },
@@ -84,7 +55,7 @@ export function ChemistVisitScreen() {
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Step 1: Visit Type
-  const [selectedVisitType, setSelectedVisitType] = useState<string>("POB_ORDER");
+  const [selectedVisitType, setSelectedVisitType] = useState<CallPurposeKey>(DEFAULT_CALL_PURPOSE);
 
   // Step 2: Visiting Details
   const [visitingDate] = useState<string>(
@@ -226,6 +197,7 @@ export function ChemistVisitScreen() {
         chemist_id: selectedChemist.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
         visit_type: workingWith ? "JOINT_WITH_MANAGER" : "INDEPENDENT",
+        call_purpose: selectedVisitType,
         joint_manager_id: workingWith ? workingWith.id : null,
         call_time: new Date().toISOString(),
         call_duration_minutes: 15,
@@ -365,58 +337,16 @@ export function ChemistVisitScreen() {
                   <Feather name="check-circle" size={16} color={colors.teal} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Select Chemist Visit Type</Text>
-                  <Text style={styles.cardSubtitle}>Choose order booking, retail or audit call</Text>
+                  <Text style={styles.cardTitle}>Select Call Purpose</Text>
+                  <Text style={styles.cardSubtitle}>Group, regular or reminder call</Text>
                 </View>
               </View>
 
-              <View style={styles.visitTypeList}>
-                {VISIT_TYPES.map((vt) => {
-                  const isSelected = selectedVisitType === vt.key;
-                  return (
-                    <TouchableOpacity
-                      key={vt.key}
-                      style={[
-                        styles.visitTypeCard,
-                        isSelected && styles.visitTypeCardSelected,
-                      ]}
-                      onPress={() => setSelectedVisitType(vt.key)}
-                      activeOpacity={0.8}
-                    >
-                      <View
-                        style={[
-                          styles.visitTypeIconBox,
-                          isSelected && styles.visitTypeIconBoxSelected,
-                        ]}
-                      >
-                        <Feather
-                          name={vt.icon}
-                          size={18}
-                          color={isSelected ? colors.surface : colors.teal}
-                        />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[
-                            styles.visitTypeTitle,
-                            isSelected && styles.visitTypeTitleSelected,
-                          ]}
-                        >
-                          {vt.title}
-                        </Text>
-                        <Text style={styles.visitTypeSub}>Code: {vt.letter}</Text>
-                      </View>
-                      {isSelected ? (
-                        <View style={styles.checkCircle}>
-                          <Feather name="check" size={14} color={colors.surface} />
-                        </View>
-                      ) : (
-                        <View style={styles.radioEmpty} />
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <CallPurposePicker
+                customerType="CHEMIST"
+                value={selectedVisitType}
+                onChange={setSelectedVisitType}
+              />
             </View>
           </View>
         )}

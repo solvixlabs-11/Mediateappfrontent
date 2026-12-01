@@ -35,6 +35,11 @@
       "expo-sharing",
       "expo-font",
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c044c777-e053-43b0-9c69-ca5229d8c4d4"
+      }
+    }
   }
 }

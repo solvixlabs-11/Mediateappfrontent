@@ -3983,6 +3983,7 @@ export interface components {
              * @default INDEPENDENT
              */
             visit_type: string;
+            call_purpose?: "GROUP" | "REGULAR" | "REMINDER" | null;
             /** Joint Manager Id */
             joint_manager_id?: number | null;
             /** Call Time */
@@ -4054,6 +4055,7 @@ export interface components {
             planned_visit_id?: number | null;
             /** Visit Type */
             visit_type: string;
+            call_purpose?: string | null;
             /** Joint Manager Id */
             joint_manager_id?: number | null;
             /**
