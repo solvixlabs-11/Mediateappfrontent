@@ -22,6 +22,7 @@ import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../../dcr/api/dcrApi";
 import { tryGetCurrentGeoLocation, GeoLocationResult } from "../../../shared/utils/location";
+import { getTodayDateIST } from "../../../shared/utils/date";
 import { AutoDetectLocationCard } from "../../../shared/components/AutoDetectLocationCard";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
@@ -275,7 +276,7 @@ export function NewStockistVisitScreen() {
 
       try {
         await dcrApi.submitDcr({
-          dcr_date: new Date().toISOString().split("T")[0],
+          dcr_date: getTodayDateIST(),
           customer_type: "STOCKIST",
           stockist_id: newStk.id,
           visit_type: "INDEPENDENT",
@@ -285,7 +286,6 @@ export function NewStockistVisitScreen() {
           longitude: gpsLocation?.longitude,
           location_accuracy: gpsLocation?.accuracy,
           is_mock_location: gpsLocation?.mock ?? false,
-          pob_amount: 0,
           remarks: remarks || `New Stockist ${newStk.agency_name} registered and first business review visit recorded.`,
           post_call_analysis: {
             call_outcome: "HIGHLY_INTERESTED",

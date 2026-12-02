@@ -14,6 +14,7 @@ export const ROUTES = {
 
   // MR Role Stacks & Screens
   MrHome: "MrHome",
+  MrActivityDetail: "MrActivityDetail",
   CheckIn: "CheckIn",
   AttendanceHistory: "AttendanceHistory",
   TodayPlan: "TodayPlan",

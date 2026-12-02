@@ -169,14 +169,6 @@ export function AdminHomeScreen() {
       bg: colors.purplePastel,
     },
     {
-      label: "POB booked",
-      value: `₹${(summary?.total_pob_today ?? 0).toLocaleString("en-IN")}`,
-      hint: "Order value",
-      icon: "trending-up" as const,
-      tint: colors.orange,
-      bg: colors.orangePastel,
-    },
-    {
       label: "Not checked in",
       value: String(summary?.not_checked_in_count ?? 0),
       hint: "Yet to start",

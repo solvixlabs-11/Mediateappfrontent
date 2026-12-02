@@ -184,6 +184,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my active sessions
+         * @description Active login sessions (devices) of the authenticated user; the current one is flagged.
+         */
+        get: operations["list_sessions_api_v1_auth_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign out one of my sessions
+         * @description Revokes a single session (device) belonging to the authenticated user.
+         */
+        delete: operations["revoke_session_api_v1_auth_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me": {
         parameters: {
             query?: never;
@@ -493,7 +533,7 @@ export interface paths {
         };
         /**
          * Get manager assignment history for MR
-         * @description Retrieve full manager assignment audit history for an MR.
+         * @description Retrieve full manager assignment audit history for an MR (own team only for managers).
          */
         get: operations["get_assignment_history_api_v1_users__user_id__assignments_get"];
         put?: never;
@@ -573,7 +613,7 @@ export interface paths {
         };
         /**
          * Download or stream file content
-         * @description Serve binary file bytes.
+         * @description Serve binary file bytes: public for company branding, otherwise only to people allowed to see the file.
          */
         get: operations["download_file_api_v1_files__file_id__download_get"];
         put?: never;
@@ -1427,7 +1467,7 @@ export interface paths {
         };
         /**
          * Get current MR's personal performance KPIs
-         * @description Fetch personal visits, POB, attendance state, and follow-ups for the authenticated MR.
+         * @description Fetch personal visits, attendance state, and follow-ups for the authenticated MR.
          */
         get: operations["get_mr_dashboard_api_v1_dashboard_mr_get"];
         put?: never;
@@ -1644,6 +1684,57 @@ export interface paths {
          * @description Close completed follow-up.
          */
         post: operations["complete_follow_up_api_v1_dcr_follow_ups__follow_up_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/reviews/{entity_type}/{entity_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject a submission */
+        post: operations["decide_api_v1_approvals_reviews__entity_type___entity_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/reviews/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest review decision per record */
+        get: operations["review_status_api_v1_approvals_reviews_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/reviews/history/{entity_type}/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review history of a record */
+        get: operations["review_history_api_v1_approvals_reviews_history__entity_type___entity_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2318,6 +2409,66 @@ export interface paths {
          * @description Compute and return operational field KPIs, leaderboard, and customer coverage.
          */
         get: operations["get_reports_dashboard_api_v1_reports_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/mr-activity/mrs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List authorized MRs for the Individual MR Activity Report
+         * @description Return all MRs for Admin, or strictly assigned MRs for Manager.
+         */
+        get: operations["list_mr_activity_employees_api_v1_reports_mr_activity_mrs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/mr-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get complete Individual MR Activity Report for a selected MR and date range
+         * @description Return full Individual MR Activity Report with strict Admin/Manager/MR scoping.
+         */
+        get: operations["get_individual_mr_activity_report_api_v1_reports_mr_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/mr-activity/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Individual MR Activity Report as multi-sheet Excel (XLSX) or PDF
+         * @description Export Individual MR Activity Report for the selected MR and date range.
+         */
+        get: operations["export_individual_mr_activity_report_api_v1_reports_mr_activity_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3036,6 +3187,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Security overview for the last N hours */
+        get: operations["summary_api_v1_security_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search security events */
+        get: operations["list_events_api_v1_security_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/events/verify-chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verify audit chain integrity */
+        get: operations["verify_chain_api_v1_security_events_verify_chain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/gps-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GPS evidence and server decisions */
+        get: operations["list_gps_evidence_api_v1_security_gps_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registered devices */
+        get: operations["list_devices_api_v1_security_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/devices/{device_pk}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block a device */
+        post: operations["block_device_api_v1_security_devices__device_pk__block_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/devices/{device_pk}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unblock a device */
+        post: operations["unblock_device_api_v1_security_devices__device_pk__unblock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/users/{user_id}/revoke-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign a user out of every device */
+        post: operations["revoke_user_sessions_api_v1_security_users__user_id__revoke_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/device-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report device security posture
+         * @description Store the posture the app observed and return what that posture means under the current policy.
+         */
+        post: operations["report_device_status_api_v1_security_device_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Security policy applying to this device */
+        get: operations["get_policy_api_v1_security_policy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3349,6 +3673,13 @@ export interface components {
              * @default false
              */
             mock_location_flag: boolean;
+            /**
+             * Location Timestamp
+             * @description Time the GPS fix was taken on the device (used for staleness checks)
+             */
+            location_timestamp?: string | null;
+            /** Location Provider */
+            location_provider?: string | null;
             /** Remarks */
             remarks?: string | null;
             /** Client Uuid */
@@ -3381,6 +3712,10 @@ export interface components {
              * @default false
              */
             mock_location_flag: boolean;
+            /** Location Timestamp */
+            location_timestamp?: string | null;
+            /** Location Provider */
+            location_provider?: string | null;
             /** Remarks */
             remarks?: string | null;
         };
@@ -3556,6 +3891,11 @@ export interface components {
              */
             demo_accounts: components["schemas"]["DemoAccount"][];
         };
+        /** BlockDeviceRequest */
+        BlockDeviceRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** Body_import_customers_api_v1_customers_import_post */
         Body_import_customers_api_v1_customers_import_post: {
             /** File */
@@ -3565,6 +3905,17 @@ export interface components {
         Body_upload_file_api_v1_files_upload_post: {
             /** File */
             file: string;
+        };
+        /** ChainVerification */
+        ChainVerification: {
+            /** Valid */
+            valid: boolean;
+            /** Checked */
+            checked: number;
+            /** First Invalid Id */
+            first_invalid_id?: number | null;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * ChangePasswordRequest
@@ -3854,8 +4205,6 @@ export interface components {
             stockist_calls: number;
             /** Geofence Verified Count */
             geofence_verified_count: number;
-            /** Total Pob Amount */
-            total_pob_amount: number;
             /** Planned Calls Count */
             planned_calls_count: number;
             /** Missed Calls Count */
@@ -3983,7 +4332,11 @@ export interface components {
              * @default INDEPENDENT
              */
             visit_type: string;
-            call_purpose?: "GROUP" | "REGULAR" | "REMINDER" | null;
+            /**
+             * Call Purpose
+             * @description Why the call was made: GROUP, REGULAR or REMINDER
+             */
+            call_purpose?: ("GROUP" | "REGULAR" | "REMINDER") | null;
             /** Joint Manager Id */
             joint_manager_id?: number | null;
             /** Call Time */
@@ -4004,13 +4357,15 @@ export interface components {
              * @default false
              */
             is_mock_location: boolean;
+            /**
+             * Location Timestamp
+             * @description Time the GPS fix was taken on the device
+             */
+            location_timestamp?: string | null;
+            /** Location Provider */
+            location_provider?: string | null;
             /** Remarks */
             remarks?: string | null;
-            /**
-             * Pob Amount
-             * @default 0
-             */
-            pob_amount: number;
             post_call_analysis?: components["schemas"]["DcrPostCallAnalysisCreate"] | null;
             /** Product Details */
             product_details?: components["schemas"]["DcrProductDetailCreate"][];
@@ -4055,6 +4410,7 @@ export interface components {
             planned_visit_id?: number | null;
             /** Visit Type */
             visit_type: string;
+            /** Call Purpose */
             call_purpose?: string | null;
             /** Joint Manager Id */
             joint_manager_id?: number | null;
@@ -4081,8 +4437,6 @@ export interface components {
             is_mock_location: boolean;
             /** Remarks */
             remarks?: string | null;
-            /** Pob Amount */
-            pob_amount: number;
             /** Status */
             status: string;
             /** Client Uuid */
@@ -4218,6 +4572,146 @@ export interface components {
             label: string;
             /** Description */
             description?: string | null;
+        };
+        /**
+         * DeviceInfo
+         * @description Client-reported device identity and posture (a risk signal only; never trusted on its own).
+         */
+        DeviceInfo: {
+            /** Device Id */
+            device_id: string;
+            /** Platform */
+            platform?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Os Version */
+            os_version?: string | null;
+            /** App Version */
+            app_version?: string | null;
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** User Name */
+            user_name?: string | null;
+            /** Device Id */
+            device_id: string;
+            /** Platform */
+            platform?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Os Version */
+            os_version?: string | null;
+            /** App Version */
+            app_version?: string | null;
+            /** Status */
+            status: string;
+            /** Blocked Reason */
+            blocked_reason?: string | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Last Ip */
+            last_ip?: string | null;
+            /** Developer Options */
+            developer_options: boolean;
+            /** Is Rooted */
+            is_rooted: boolean;
+            /** Is Emulator */
+            is_emulator: boolean;
+            /** Debugger Attached */
+            debugger_attached: boolean;
+            /** Mock Location Enabled */
+            mock_location_enabled: boolean;
+            /** Integrity Verdict */
+            integrity_verdict?: string | null;
+            /** Security Reported At */
+            security_reported_at?: string | null;
+        };
+        /** DevicePage */
+        DevicePage: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["DeviceOut"][];
+        };
+        /**
+         * DevicePolicy
+         * @description Policy the mobile app should apply before allowing sensitive actions.
+         */
+        DevicePolicy: {
+            /** Developer Options Policy */
+            developer_options_policy: string;
+            /** Root Policy */
+            root_policy: string;
+            /** Emulator Policy */
+            emulator_policy: string;
+            /** Gps Enforcement Mode */
+            gps_enforcement_mode: string;
+            /** Gps Max Accuracy M */
+            gps_max_accuracy_m: number;
+            /** Max Active Devices */
+            max_active_devices: number;
+            /**
+             * Device Blocked
+             * @default false
+             */
+            device_blocked: boolean;
+            /**
+             * Submissions Allowed
+             * @default true
+             */
+            submissions_allowed: boolean;
+            /**
+             * Blocking Reasons
+             * @default []
+             */
+            blocking_reasons: string[];
+        };
+        /**
+         * DeviceStatusReport
+         * @description Posture reported by the mobile app. A modified app can lie, so this is a signal, not proof.
+         */
+        DeviceStatusReport: {
+            /**
+             * Developer Options
+             * @default false
+             */
+            developer_options: boolean;
+            /**
+             * Is Rooted
+             * @default false
+             */
+            is_rooted: boolean;
+            /**
+             * Is Emulator
+             * @default false
+             */
+            is_emulator: boolean;
+            /**
+             * Debugger Attached
+             * @default false
+             */
+            debugger_attached: boolean;
+            /**
+             * Mock Location Enabled
+             * @default false
+             */
+            mock_location_enabled: boolean;
+            /** App Version */
+            app_version?: string | null;
+            /** Os Version */
+            os_version?: string | null;
         };
         /**
          * DeviceTokenRegisterRequest
@@ -4424,6 +4918,15 @@ export interface components {
             new_stockist_visits?: number | null;
             /** Doctor Call Average */
             doctor_call_average?: number | null;
+            /** Chemist Call Average */
+            chemist_call_average?: number | null;
+            /** Stockist Call Average */
+            stockist_call_average?: number | null;
+            /**
+             * Call Average Target
+             * @default 8
+             */
+            call_average_target: number;
             /** Missing Doctor */
             missing_doctor?: number | null;
             /** Punch In Time */
@@ -4440,8 +4943,6 @@ export interface components {
             evening_calls?: number | null;
             /** Work Duration Minutes */
             work_duration_minutes?: number | null;
-            /** Total Pob */
-            total_pob?: number | null;
             /** Metrics */
             metrics?: components["schemas"]["MetricCardRowItem"][];
         };
@@ -4703,6 +5204,66 @@ export interface components {
             min_accuracy_m: number;
             /** Is Provisional */
             is_provisional?: boolean | null;
+        };
+        /** GpsEvidenceOut */
+        GpsEvidenceOut: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** User Name */
+            user_name?: string | null;
+            /** Device Id */
+            device_id?: string | null;
+            /** Kind */
+            kind: string;
+            /** Entity Type */
+            entity_type?: string | null;
+            /** Entity Id */
+            entity_id?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Accuracy M */
+            accuracy_m?: number | null;
+            /** Client Timestamp */
+            client_timestamp?: string | null;
+            /**
+             * Server Timestamp
+             * Format: date-time
+             */
+            server_timestamp: string;
+            /** Mock Flag */
+            mock_flag: boolean;
+            /** Provider */
+            provider?: string | null;
+            /** Speed Kmh */
+            speed_kmh?: number | null;
+            /** Distance Km */
+            distance_km?: number | null;
+            /** Decision */
+            decision: string;
+            /** Risk Level */
+            risk_level: string;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /** Ip Address */
+            ip_address?: string | null;
+        };
+        /** GpsEvidencePage */
+        GpsEvidencePage: {
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Items */
+            items: components["schemas"]["GpsEvidenceOut"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -5020,8 +5581,6 @@ export interface components {
             doctors_visited: number;
             /** Chemists Visited */
             chemists_visited: number;
-            /** Total Pob Today */
-            total_pob_today: number;
             /** Attendance Pct */
             attendance_pct: number;
             /** Not Checked In Count */
@@ -5078,6 +5637,7 @@ export interface components {
              * @description Plaintext login password
              */
             password: string;
+            device?: components["schemas"]["DeviceInfo"] | null;
         };
         /**
          * LogoutRequest
@@ -5102,11 +5662,6 @@ export interface components {
              * @default 0
              */
             total_calls: number;
-            /**
-             * Total Pob
-             * @default 0
-             */
-            total_pob: number;
             /**
              * Call Average
              * @default 0
@@ -5148,11 +5703,6 @@ export interface components {
              * @default 0
              */
             calls_today: number;
-            /**
-             * Total Pob Today
-             * @default 0
-             */
-            total_pob_today: number;
             /**
              * Pending Approvals Count
              * @default 0
@@ -5698,6 +6248,8 @@ export interface components {
              * @default -
              */
             formatted_value: string;
+            /** Target */
+            target?: number | null;
             /**
              * Kind
              * @default TABLE
@@ -5912,6 +6464,471 @@ export interface components {
             claim_count: number;
         };
         /**
+         * MrActivityAttendanceItem
+         * @description Detailed daily attendance row for the selected MR.
+         */
+        MrActivityAttendanceItem: {
+            /** Id */
+            id: number;
+            /**
+             * Attendance Date
+             * Format: date
+             */
+            attendance_date: string;
+            /**
+             * Punch In Time
+             * @default Not Available
+             */
+            punch_in_time: string;
+            /**
+             * Punch In Location
+             * @default Not Available
+             */
+            punch_in_location: string;
+            /**
+             * Punch In Gps
+             * @default Not Available
+             */
+            punch_in_gps: string;
+            /** Punch In Latitude */
+            punch_in_latitude?: number | null;
+            /** Punch In Longitude */
+            punch_in_longitude?: number | null;
+            /**
+             * Punch Out Time
+             * @default Not Available
+             */
+            punch_out_time: string;
+            /**
+             * Punch Out Location
+             * @default Not Available
+             */
+            punch_out_location: string;
+            /**
+             * Punch Out Gps
+             * @default Not Available
+             */
+            punch_out_gps: string;
+            /** Punch Out Latitude */
+            punch_out_latitude?: number | null;
+            /** Punch Out Longitude */
+            punch_out_longitude?: number | null;
+            /** Working Duration Minutes */
+            working_duration_minutes?: number | null;
+            /**
+             * Working Duration
+             * @default Not Available
+             */
+            working_duration: string;
+            /**
+             * Attendance Status
+             * @default PRESENT
+             */
+            attendance_status: string;
+            /**
+             * Verification Status
+             * @default Verified GPS
+             */
+            verification_status: string;
+            /**
+             * Review Status
+             * @default Not Reviewed
+             */
+            review_status: string;
+        };
+        /**
+         * MrActivityDailySummaryItem
+         * @description Date-wise rollup row across visits and attendance.
+         */
+        MrActivityDailySummaryItem: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Punch In Time
+             * @default Not Available
+             */
+            punch_in_time: string;
+            /**
+             * First Call Time
+             * @default Not Available
+             */
+            first_call_time: string;
+            /**
+             * Doctor Visits
+             * @default 0
+             */
+            doctor_visits: number;
+            /**
+             * Chemist Visits
+             * @default 0
+             */
+            chemist_visits: number;
+            /**
+             * Stockist Visits
+             * @default 0
+             */
+            stockist_visits: number;
+            /**
+             * Total Visits
+             * @default 0
+             */
+            total_visits: number;
+            /**
+             * Last Call Time
+             * @default Not Available
+             */
+            last_call_time: string;
+            /**
+             * Punch Out Time
+             * @default Not Available
+             */
+            punch_out_time: string;
+            /**
+             * Working Duration
+             * @default Not Available
+             */
+            working_duration: string;
+        };
+        /**
+         * MrActivityEmployeeOption
+         * @description Scoped MR option for the Individual MR Activity Report selector.
+         */
+        MrActivityEmployeeOption: {
+            /** Id */
+            id: number;
+            /** Full Name */
+            full_name: string;
+            /** Employee Code */
+            employee_code: string;
+            /**
+             * Territory Name
+             * @default Not Assigned
+             */
+            territory_name: string;
+            /**
+             * Role Code
+             * @default MR
+             */
+            role_code: string;
+        };
+        /**
+         * MrActivityMissingDoctorItem
+         * @description Uncovered doctor in the MR's assigned territories during the date range.
+         */
+        MrActivityMissingDoctorItem: {
+            /** Id */
+            id: number;
+            /**
+             * Code
+             * @default Not Available
+             */
+            code: string;
+            /** Doctor Name */
+            doctor_name: string;
+            /**
+             * Speciality
+             * @default Not Available
+             */
+            speciality: string;
+            /**
+             * Category
+             * @default Not Available
+             */
+            category: string;
+            /**
+             * Area Name
+             * @default Not Available
+             */
+            area_name: string;
+            /**
+             * Last Visit Date
+             * @default Never Visited
+             */
+            last_visit_date: string;
+            /** Days Since Last Visit */
+            days_since_last_visit?: number | null;
+            /**
+             * Status
+             * @default UNCOVERED
+             */
+            status: string;
+        };
+        /**
+         * MrActivityNewCustomerItem
+         * @description Newly enrolled customer created by the MR within the selected date range.
+         */
+        MrActivityNewCustomerItem: {
+            /** Id */
+            id: number;
+            /**
+             * Code
+             * @default Not Available
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /** Customer Type */
+            customer_type: string;
+            /**
+             * Created Date
+             * Format: date
+             */
+            created_date: string;
+            /**
+             * Area Name
+             * @default Not Available
+             */
+            area_name: string;
+            /**
+             * City Name
+             * @default Not Available
+             */
+            city_name: string;
+            /**
+             * Approval Status
+             * @default APPROVED
+             */
+            approval_status: string;
+            /**
+             * Address
+             * @default Not Available
+             */
+            address: string;
+        };
+        /**
+         * MrActivityReportHeader
+         * @description Report metadata header identifying the MR and selected window.
+         */
+        MrActivityReportHeader: {
+            /** Employee Id */
+            employee_id: number;
+            /** Mr Name */
+            mr_name: string;
+            /** Employee Code */
+            employee_code: string;
+            /** Territory Name */
+            territory_name: string;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Generated At */
+            generated_at: string;
+        };
+        /**
+         * MrActivityReportResponse
+         * @description Full Individual MR Activity Report payload.
+         */
+        MrActivityReportResponse: {
+            header: components["schemas"]["MrActivityReportHeader"];
+            summary: components["schemas"]["MrActivitySummaryCards"];
+            /** Doctor Visits */
+            doctor_visits?: components["schemas"]["MrActivityVisitItem"][];
+            /** New Doctors */
+            new_doctors?: components["schemas"]["MrActivityNewCustomerItem"][];
+            /** Chemist Visits */
+            chemist_visits?: components["schemas"]["MrActivityVisitItem"][];
+            /** New Chemists */
+            new_chemists?: components["schemas"]["MrActivityNewCustomerItem"][];
+            /** Stockist Visits */
+            stockist_visits?: components["schemas"]["MrActivityVisitItem"][];
+            /** New Stockists */
+            new_stockists?: components["schemas"]["MrActivityNewCustomerItem"][];
+            /** Attendance Records */
+            attendance_records?: components["schemas"]["MrActivityAttendanceItem"][];
+            /** Daily Summary */
+            daily_summary?: components["schemas"]["MrActivityDailySummaryItem"][];
+            /** Missing Doctors */
+            missing_doctors?: components["schemas"]["MrActivityMissingDoctorItem"][];
+        };
+        /**
+         * MrActivitySummaryCards
+         * @description All 15 authoritative KPIs for the Individual MR Activity Report.
+         */
+        MrActivitySummaryCards: {
+            /**
+             * Total Doctor Visits
+             * @default 0
+             */
+            total_doctor_visits: number;
+            /**
+             * New Doctor Visits
+             * @default 0
+             */
+            new_doctor_visits: number;
+            /**
+             * Doctor Call Average
+             * @default 0
+             */
+            doctor_call_average: number;
+            /**
+             * Doctor Call Average Target
+             * @default 8
+             */
+            doctor_call_average_target: number;
+            /**
+             * Total Chemist Visits
+             * @default 0
+             */
+            total_chemist_visits: number;
+            /**
+             * New Chemist Visits
+             * @default 0
+             */
+            new_chemist_visits: number;
+            /**
+             * Chemist Call Average
+             * @default 0
+             */
+            chemist_call_average: number;
+            /**
+             * Chemist Call Average Target
+             * @default 8
+             */
+            chemist_call_average_target: number;
+            /**
+             * Total Stockist Visits
+             * @default 0
+             */
+            total_stockist_visits: number;
+            /**
+             * New Stockist Visits
+             * @default 0
+             */
+            new_stockist_visits: number;
+            /**
+             * Stockist Call Average
+             * @default 0
+             */
+            stockist_call_average: number;
+            /**
+             * Stockist Call Average Target
+             * @default 8
+             */
+            stockist_call_average_target: number;
+            /**
+             * Missing Doctor Count
+             * @default 0
+             */
+            missing_doctor_count: number;
+            /**
+             * Punch In Time
+             * @default Not Available
+             */
+            punch_in_time: string;
+            /**
+             * First Call Time
+             * @default Not Available
+             */
+            first_call_time: string;
+            /**
+             * Last Call Time
+             * @default Not Available
+             */
+            last_call_time: string;
+            /**
+             * Punch Out Time
+             * @default Not Available
+             */
+            punch_out_time: string;
+            /** Total Working Duration Minutes */
+            total_working_duration_minutes?: number | null;
+            /**
+             * Total Working Duration
+             * @default Not Available
+             */
+            total_working_duration: string;
+        };
+        /**
+         * MrActivityVisitItem
+         * @description Detailed individual visit row for Doctor, Chemist, or Stockist sections.
+         */
+        MrActivityVisitItem: {
+            /** Id */
+            id: number;
+            /** Customer Id */
+            customer_id?: number | null;
+            /**
+             * Customer Code
+             * @default Not Available
+             */
+            customer_code: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Type */
+            customer_type: string;
+            /**
+             * Speciality Or Contact
+             * @default Not Available
+             */
+            speciality_or_contact: string;
+            /**
+             * Visit Date
+             * Format: date
+             */
+            visit_date: string;
+            /** Visit Time */
+            visit_time: string;
+            /**
+             * Call Purpose
+             * @default Not Available
+             */
+            call_purpose: string;
+            /**
+             * Visit Type
+             * @default INDEPENDENT
+             */
+            visit_type: string;
+            /**
+             * Remarks
+             * @default Not Available
+             */
+            remarks: string;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Gps Coordinates
+             * @default Not Available
+             */
+            gps_coordinates: string;
+            /**
+             * Gps Address
+             * @default Not Available
+             */
+            gps_address: string;
+            /**
+             * Is Geofence Verified
+             * @default false
+             */
+            is_geofence_verified: boolean;
+            /**
+             * Geofence Status
+             * @default UNVERIFIED
+             */
+            geofence_status: string;
+            /**
+             * Visit Status
+             * @default SUBMITTED
+             */
+            visit_status: string;
+            /**
+             * Review Status
+             * @default Not Reviewed
+             */
+            review_status: string;
+        };
+        /**
          * MrDashboardResponse
          * @description MR daily KPI & performance metrics.
          */
@@ -5950,10 +6967,30 @@ export interface components {
              */
             chemists_visited: number;
             /**
-             * Pob Today
+             * Stockists Visited
              * @default 0
              */
-            pob_today: number;
+            stockists_visited: number;
+            /**
+             * Doctor Call Average
+             * @default 0
+             */
+            doctor_call_average: number;
+            /**
+             * Chemist Call Average
+             * @default 0
+             */
+            chemist_call_average: number;
+            /**
+             * Stockist Call Average
+             * @default 0
+             */
+            stockist_call_average: number;
+            /**
+             * Call Average Target
+             * @default 8
+             */
+            call_average_target: number;
             /**
              * Monthly Visits
              * @default 0
@@ -5964,11 +7001,6 @@ export interface components {
              * @default 240
              */
             monthly_target: number;
-            /**
-             * Monthly Pob
-             * @default 0
-             */
-            monthly_pob: number;
             /**
              * Pending Followups Count
              * @default 0
@@ -6647,11 +7679,6 @@ export interface components {
              */
             stockist_calls: number;
             /**
-             * Total Pob
-             * @default 0
-             */
-            total_pob: number;
-            /**
              * Average Calls Per Day
              * @default 0
              */
@@ -6712,6 +7739,42 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ReviewDecisionRequest */
+        ReviewDecisionRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "APPROVED" | "REJECTED";
+            /** Comments */
+            comments?: string | null;
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /** Id */
+            id: number;
+            /** Entity Type */
+            entity_type: string;
+            /** Entity Id */
+            entity_id: number;
+            /** Owner Id */
+            owner_id: number;
+            /** Reviewer Id */
+            reviewer_id: number;
+            /** Decision */
+            decision: string;
+            /** Comments */
+            comments?: string | null;
+            /** Created At */
+            created_at: string;
+        };
+        /** ReviewStatusOut */
+        ReviewStatusOut: {
+            /** Entity Id */
+            entity_id: number;
+            /** Decision */
+            decision?: string | null;
+        };
         /**
          * RoleCreate
          * @description Payload to create a new role.
@@ -6749,6 +7812,101 @@ export interface components {
             description?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** SecurityEventOut */
+        SecurityEventOut: {
+            /** Id */
+            id: number;
+            /** Event Id */
+            event_id: string;
+            /** Event Type */
+            event_type: string;
+            /** Risk Level */
+            risk_level: string;
+            /** User Id */
+            user_id?: number | null;
+            /** User Name */
+            user_name?: string | null;
+            /** Device Id */
+            device_id?: string | null;
+            /** Ip Address */
+            ip_address?: string | null;
+            /** Request Id */
+            request_id?: string | null;
+            /** Description */
+            description: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SecurityEventPage */
+        SecurityEventPage: {
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Items */
+            items: components["schemas"]["SecurityEventOut"][];
+        };
+        /** SecuritySummary */
+        SecuritySummary: {
+            /** Window Hours */
+            window_hours: number;
+            /** Total Events */
+            total_events: number;
+            /** By Risk */
+            by_risk: {
+                [key: string]: number;
+            };
+            /** By Type */
+            by_type: {
+                [key: string]: number;
+            };
+            /** Blocked Devices */
+            blocked_devices: number;
+            /** Devices With Developer Options */
+            devices_with_developer_options: number;
+            /** Gps Blocked */
+            gps_blocked: number;
+            /** Gps Flagged */
+            gps_flagged: number;
+            /** Active Sessions */
+            active_sessions: number;
+            /** Recent Critical */
+            recent_critical: components["schemas"]["SecurityEventOut"][];
+        };
+        /**
+         * SessionInfo
+         * @description An active login session (one refresh-token family).
+         */
+        SessionInfo: {
+            /** Session Id */
+            session_id: string;
+            /** Device Id */
+            device_id?: string | null;
+            /** Ip Address */
+            ip_address?: string | null;
+            /** User Agent */
+            user_agent?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Current
+             * @default false
+             */
+            current: boolean;
         };
         /**
          * SettingBulkItem
@@ -7963,11 +9121,6 @@ export interface components {
             employee_name?: string | null;
             /** City */
             city?: string | null;
-            /**
-             * Pob Amount
-             * @default 0
-             */
-            pob_amount: number;
         };
         /**
          * VisitsSummaryResponse
@@ -8292,6 +9445,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_auth_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"][];
+                };
+            };
+        };
+    };
+    revoke_session_api_v1_auth_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -11089,6 +12293,8 @@ export interface operations {
                 user_id?: number | null;
                 dcr_date?: string | null;
                 customer_type?: string | null;
+                /** @description Filter by call purpose */
+                call_purpose?: ("GROUP" | "REGULAR" | "REMINDER") | null;
                 skip?: number;
                 limit?: number;
             };
@@ -11365,6 +12571,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FollowUpResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_api_v1_approvals_reviews__entity_type___entity_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_type: "ATTENDANCE" | "VISIT";
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_status_api_v1_approvals_reviews_status_get: {
+        parameters: {
+            query: {
+                entity_type: "ATTENDANCE" | "VISIT";
+                /** @description Comma separated record ids */
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStatusOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_history_api_v1_approvals_reviews_history__entity_type___entity_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_type: "ATTENDANCE" | "VISIT";
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"][];
                 };
             };
             /** @description Validation Error */
@@ -12632,6 +13939,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportsDashboardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mr_activity_employees_api_v1_reports_mr_activity_mrs_get: {
+        parameters: {
+            query?: {
+                /** @description Search MR by name or employee code */
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrActivityEmployeeOption"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_individual_mr_activity_report_api_v1_reports_mr_activity_get: {
+        parameters: {
+            query: {
+                /** @description Target MR employee ID */
+                employee_id: number;
+                /** @description Start date (inclusive) */
+                from_date?: string;
+                /** @description End date (inclusive) */
+                to_date?: string;
+                /** @description Optional search term for detail tables */
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrActivityReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_individual_mr_activity_report_api_v1_reports_mr_activity_export_get: {
+        parameters: {
+            query: {
+                /** @description Target MR employee ID */
+                employee_id: number;
+                /** @description Start date (inclusive) */
+                from_date?: string;
+                /** @description End date (inclusive) */
+                to_date?: string;
+                format?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -13957,6 +15371,327 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_security_summary_get: {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_v1_security_events_get: {
+        parameters: {
+            query?: {
+                event_type?: string | null;
+                risk_level?: string | null;
+                min_risk?: string | null;
+                user_id?: number | null;
+                device_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityEventPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_chain_api_v1_security_events_verify_chain_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainVerification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_gps_evidence_api_v1_security_gps_evidence_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                decision?: string | null;
+                kind?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GpsEvidencePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_devices_api_v1_security_devices_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                status?: string | null;
+                risky_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    block_device_api_v1_security_devices__device_pk__block_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_pk: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unblock_device_api_v1_security_devices__device_pk__unblock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_pk: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_user_sessions_api_v1_security_users__user_id__revoke_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_device_status_api_v1_security_device_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceStatusReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePolicy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_api_v1_security_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePolicy"];
                 };
             };
         };

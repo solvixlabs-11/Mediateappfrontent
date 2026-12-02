@@ -280,6 +280,85 @@
         ]
       }
     },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "List my active sessions",
+        "description": "Active login sessions (devices) of the authenticated user; the current one is flagged.",
+        "operationId": "list_sessions_api_v1_auth_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Sessions Api V1 Auth Sessions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/sessions/{session_id}": {
+      "delete": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Sign out one of my sessions",
+        "description": "Revokes a single session (device) belonging to the authenticated user.",
+        "operationId": "revoke_session_api_v1_auth_sessions__session_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/me": {
       "get": {
         "tags": [
@@ -1168,7 +1247,7 @@
           "Users"
         ],
         "summary": "Get manager assignment history for MR",
-        "description": "Retrieve full manager assignment audit history for an MR.",
+        "description": "Retrieve full manager assignment audit history for an MR (own team only for managers).",
         "operationId": "get_assignment_history_api_v1_users__user_id__assignments_get",
         "security": [
           {
@@ -1363,8 +1442,13 @@
           "Files"
         ],
         "summary": "Download or stream file content",
-        "description": "Serve binary file bytes.",
+        "description": "Serve binary file bytes: public for company branding, otherwise only to people allowed to see the file.",
         "operationId": "download_file_api_v1_files__file_id__download_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "file_id",
@@ -5186,7 +5270,7 @@
           "Dashboard"
         ],
         "summary": "Get current MR's personal performance KPIs",
-        "description": "Fetch personal visits, POB, attendance state, and follow-ups for the authenticated MR.",
+        "description": "Fetch personal visits, attendance state, and follow-ups for the authenticated MR.",
         "operationId": "get_mr_dashboard_api_v1_dashboard_mr_get",
         "responses": {
           "200": {
@@ -5432,6 +5516,29 @@
               ],
               "title": "Customer Type"
             }
+          },
+          {
+            "name": "call_purpose",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "GROUP",
+                    "REGULAR",
+                    "REMINDER"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by call purpose",
+              "title": "Call Purpose"
+            },
+            "description": "Filter by call purpose"
           },
           {
             "name": "skip",
@@ -5894,6 +6001,207 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FollowUpResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/approvals/reviews/{entity_type}/{entity_id}/decision": {
+      "post": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Approve or reject a submission",
+        "operationId": "decide_api_v1_approvals_reviews__entity_type___entity_id__decision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entity_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ATTENDANCE",
+                "VISIT"
+              ],
+              "type": "string",
+              "title": "Entity Type"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entity Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/approvals/reviews/status": {
+      "get": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Latest review decision per record",
+        "operationId": "review_status_api_v1_approvals_reviews_status_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entity_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ATTENDANCE",
+                "VISIT"
+              ],
+              "type": "string",
+              "title": "Entity Type"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "Comma separated record ids",
+              "title": "Ids"
+            },
+            "description": "Comma separated record ids"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewStatusOut"
+                  },
+                  "title": "Response Review Status Api V1 Approvals Reviews Status Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/approvals/reviews/history/{entity_type}/{entity_id}": {
+      "get": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Review history of a record",
+        "operationId": "review_history_api_v1_approvals_reviews_history__entity_type___entity_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entity_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ATTENDANCE",
+                "VISIT"
+              ],
+              "type": "string",
+              "title": "Entity Type"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewOut"
+                  },
+                  "title": "Response Review History Api V1 Approvals Reviews History  Entity Type   Entity Id  Get"
                 }
               }
             }
@@ -8249,6 +8557,242 @@
         }
       }
     },
+    "/api/v1/reports/mr-activity/mrs": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "List authorized MRs for the Individual MR Activity Report",
+        "description": "Return all MRs for Admin, or strictly assigned MRs for Manager.",
+        "operationId": "list_mr_activity_employees_api_v1_reports_mr_activity_mrs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search MR by name or employee code",
+              "title": "Search"
+            },
+            "description": "Search MR by name or employee code"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MrActivityEmployeeOption"
+                  },
+                  "title": "Response List Mr Activity Employees Api V1 Reports Mr Activity Mrs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/mr-activity": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get complete Individual MR Activity Report for a selected MR and date range",
+        "description": "Return full Individual MR Activity Report with strict Admin/Manager/MR scoping.",
+        "operationId": "get_individual_mr_activity_report_api_v1_reports_mr_activity_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Target MR employee ID",
+              "title": "Employee Id"
+            },
+            "description": "Target MR employee ID"
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Start date (inclusive)",
+              "title": "From Date"
+            },
+            "description": "Start date (inclusive)"
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "End date (inclusive)",
+              "title": "To Date"
+            },
+            "description": "End date (inclusive)"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional search term for detail tables",
+              "title": "Search"
+            },
+            "description": "Optional search term for detail tables"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MrActivityReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/mr-activity/export": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Export Individual MR Activity Report as multi-sheet Excel (XLSX) or PDF",
+        "description": "Export Individual MR Activity Report for the selected MR and date range.",
+        "operationId": "export_individual_mr_activity_report_api_v1_reports_mr_activity_export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Target MR employee ID",
+              "title": "Employee Id"
+            },
+            "description": "Target MR employee ID"
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Start date (inclusive)",
+              "title": "From Date"
+            },
+            "description": "Start date (inclusive)"
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "End date (inclusive)",
+              "title": "To Date"
+            },
+            "description": "End date (inclusive)"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(xlsx|pdf)$",
+              "default": "xlsx",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/{key}": {
       "get": {
         "tags": [
@@ -9544,7 +10088,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/mappings/preview": {
@@ -10800,6 +11349,734 @@
           }
         }
       }
+    },
+    "/api/v1/security/summary": {
+      "get": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Security overview for the last N hours",
+        "operationId": "summary_api_v1_security_summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 720,
+              "minimum": 1,
+              "default": 24,
+              "title": "Hours"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecuritySummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/events": {
+      "get": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Search security events",
+        "operationId": "list_events_api_v1_security_events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "name": "risk_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(LOW|MEDIUM|HIGH|CRITICAL)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Risk Level"
+            }
+          },
+          {
+            "name": "min_risk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(LOW|MEDIUM|HIGH|CRITICAL)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Risk"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityEventPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/events/verify-chain": {
+      "get": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Verify audit chain integrity",
+        "operationId": "verify_chain_api_v1_security_events_verify_chain_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50000,
+              "minimum": 1,
+              "default": 5000,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainVerification"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/gps-evidence": {
+      "get": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "GPS evidence and server decisions",
+        "operationId": "list_gps_evidence_api_v1_security_gps_evidence_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "decision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(ALLOW|FLAG|BLOCK)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Decision"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(ATTENDANCE_IN|ATTENDANCE_OUT|VISIT)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GpsEvidencePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/devices": {
+      "get": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Registered devices",
+        "operationId": "list_devices_api_v1_security_devices_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(ACTIVE|BLOCKED)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "risky_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Risky Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/devices/{device_pk}/block": {
+      "post": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Block a device",
+        "operationId": "block_device_api_v1_security_devices__device_pk__block_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_pk",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Device Pk"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockDeviceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/devices/{device_pk}/unblock": {
+      "post": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Unblock a device",
+        "operationId": "unblock_device_api_v1_security_devices__device_pk__unblock_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_pk",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Device Pk"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/users/{user_id}/revoke-sessions": {
+      "post": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Sign a user out of every device",
+        "operationId": "revoke_user_sessions_api_v1_security_users__user_id__revoke_sessions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/device-status": {
+      "post": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Report device security posture",
+        "description": "Store the posture the app observed and return what that posture means under the current policy.",
+        "operationId": "report_device_status_api_v1_security_device_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceStatusReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePolicy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/security/policy": {
+      "get": {
+        "tags": [
+          "Security"
+        ],
+        "summary": "Security policy applying to this device",
+        "operationId": "get_policy_api_v1_security_policy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePolicy"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -11543,6 +12820,31 @@
             "title": "Mock Location Flag",
             "default": false
           },
+          "location_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Timestamp",
+            "description": "Time the GPS fix was taken on the device (used for staleness checks)"
+          },
+          "location_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Provider"
+          },
           "remarks": {
             "anyOf": [
               {
@@ -11615,6 +12917,30 @@
             "type": "boolean",
             "title": "Mock Location Flag",
             "default": false
+          },
+          "location_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Timestamp"
+          },
+          "location_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Provider"
           },
           "remarks": {
             "anyOf": [
@@ -12193,6 +13519,21 @@
         "title": "AuthConfigResponse",
         "description": "Dynamic auth configuration and available roles provided by backend."
       },
+      "BlockDeviceRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "BlockDeviceRequest"
+      },
       "Body_import_customers_api_v1_customers_import_post": {
         "properties": {
           "file": {
@@ -12221,6 +13562,46 @@
         ],
         "title": "Body_upload_file_api_v1_files_upload_post"
       },
+      "ChainVerification": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "first_invalid_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Invalid Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valid",
+          "checked"
+        ],
+        "title": "ChainVerification"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "old_password": {
@@ -12230,6 +13611,7 @@
           },
           "new_password": {
             "type": "string",
+            "maxLength": 256,
             "minLength": 8,
             "title": "New Password",
             "description": "Minimum 8 characters"
@@ -13243,10 +14625,6 @@
             "type": "integer",
             "title": "Geofence Verified Count"
           },
-          "total_pob_amount": {
-            "type": "number",
-            "title": "Total Pob Amount"
-          },
           "planned_calls_count": {
             "type": "integer",
             "title": "Planned Calls Count"
@@ -13265,7 +14643,6 @@
           "hospital_calls",
           "stockist_calls",
           "geofence_verified_count",
-          "total_pob_amount",
           "planned_calls_count",
           "missed_calls_count"
         ],
@@ -13551,6 +14928,23 @@
             "description": "INDEPENDENT, JOINT_WITH_MANAGER, HOSPITAL_OPD",
             "default": "INDEPENDENT"
           },
+          "call_purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "GROUP",
+                  "REGULAR",
+                  "REMINDER"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Purpose",
+            "description": "Why the call was made: GROUP, REGULAR or REMINDER"
+          },
           "joint_manager_id": {
             "anyOf": [
               {
@@ -13619,6 +15013,31 @@
             "title": "Is Mock Location",
             "default": false
           },
+          "location_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Timestamp",
+            "description": "Time the GPS fix was taken on the device"
+          },
+          "location_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Provider"
+          },
           "remarks": {
             "anyOf": [
               {
@@ -13629,12 +15048,6 @@
               }
             ],
             "title": "Remarks"
-          },
-          "pob_amount": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Pob Amount",
-            "default": 0.0
           },
           "post_call_analysis": {
             "anyOf": [
@@ -13807,6 +15220,17 @@
             "type": "string",
             "title": "Visit Type"
           },
+          "call_purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Purpose"
+          },
           "joint_manager_id": {
             "anyOf": [
               {
@@ -13894,10 +15318,6 @@
             ],
             "title": "Remarks"
           },
-          "pob_amount": {
-            "type": "number",
-            "title": "Pob Amount"
-          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -13971,7 +15391,6 @@
           "is_geofence_verified",
           "geofence_radius_meters",
           "is_mock_location",
-          "pob_amount",
           "status",
           "created_at"
         ],
@@ -14225,6 +15644,370 @@
         ],
         "title": "DemoAccount",
         "description": "Development/preview demo credentials."
+      },
+      "DeviceInfo": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Device Id"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "os_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Os Version"
+          },
+          "app_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id"
+        ],
+        "title": "DeviceInfo",
+        "description": "Client-reported device identity and posture (a risk signal only; never trusted on its own)."
+      },
+      "DeviceOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "os_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Os Version"
+          },
+          "app_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Version"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "last_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ip"
+          },
+          "developer_options": {
+            "type": "boolean",
+            "title": "Developer Options"
+          },
+          "is_rooted": {
+            "type": "boolean",
+            "title": "Is Rooted"
+          },
+          "is_emulator": {
+            "type": "boolean",
+            "title": "Is Emulator"
+          },
+          "debugger_attached": {
+            "type": "boolean",
+            "title": "Debugger Attached"
+          },
+          "mock_location_enabled": {
+            "type": "boolean",
+            "title": "Mock Location Enabled"
+          },
+          "integrity_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integrity Verdict"
+          },
+          "security_reported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Reported At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "device_id",
+          "status",
+          "first_seen_at",
+          "last_seen_at",
+          "developer_options",
+          "is_rooted",
+          "is_emulator",
+          "debugger_attached",
+          "mock_location_enabled"
+        ],
+        "title": "DeviceOut"
+      },
+      "DevicePage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "DevicePage"
+      },
+      "DevicePolicy": {
+        "properties": {
+          "developer_options_policy": {
+            "type": "string",
+            "title": "Developer Options Policy"
+          },
+          "root_policy": {
+            "type": "string",
+            "title": "Root Policy"
+          },
+          "emulator_policy": {
+            "type": "string",
+            "title": "Emulator Policy"
+          },
+          "gps_enforcement_mode": {
+            "type": "string",
+            "title": "Gps Enforcement Mode"
+          },
+          "gps_max_accuracy_m": {
+            "type": "number",
+            "title": "Gps Max Accuracy M"
+          },
+          "max_active_devices": {
+            "type": "integer",
+            "title": "Max Active Devices"
+          },
+          "device_blocked": {
+            "type": "boolean",
+            "title": "Device Blocked",
+            "default": false
+          },
+          "submissions_allowed": {
+            "type": "boolean",
+            "title": "Submissions Allowed",
+            "default": true
+          },
+          "blocking_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blocking Reasons",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "developer_options_policy",
+          "root_policy",
+          "emulator_policy",
+          "gps_enforcement_mode",
+          "gps_max_accuracy_m",
+          "max_active_devices"
+        ],
+        "title": "DevicePolicy",
+        "description": "Policy the mobile app should apply before allowing sensitive actions."
+      },
+      "DeviceStatusReport": {
+        "properties": {
+          "developer_options": {
+            "type": "boolean",
+            "title": "Developer Options",
+            "default": false
+          },
+          "is_rooted": {
+            "type": "boolean",
+            "title": "Is Rooted",
+            "default": false
+          },
+          "is_emulator": {
+            "type": "boolean",
+            "title": "Is Emulator",
+            "default": false
+          },
+          "debugger_attached": {
+            "type": "boolean",
+            "title": "Debugger Attached",
+            "default": false
+          },
+          "mock_location_enabled": {
+            "type": "boolean",
+            "title": "Mock Location Enabled",
+            "default": false
+          },
+          "app_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Version"
+          },
+          "os_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Os Version"
+          }
+        },
+        "type": "object",
+        "title": "DeviceStatusReport",
+        "description": "Posture reported by the mobile app. A modified app can lie, so this is a signal, not proof."
       },
       "DeviceTokenRegisterRequest": {
         "properties": {
@@ -14999,6 +16782,33 @@
             ],
             "title": "Doctor Call Average"
           },
+          "chemist_call_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chemist Call Average"
+          },
+          "stockist_call_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockist Call Average"
+          },
+          "call_average_target": {
+            "type": "integer",
+            "title": "Call Average Target",
+            "default": 8
+          },
           "missing_doctor": {
             "anyOf": [
               {
@@ -15086,17 +16896,6 @@
               }
             ],
             "title": "Work Duration Minutes"
-          },
-          "total_pob": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Total Pob"
           },
           "metrics": {
             "items": {
@@ -15773,6 +17572,222 @@
         ],
         "title": "GeofenceSettingUpdateItem",
         "description": "Single geofence rule update item."
+      },
+      "GpsEvidenceOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy M"
+          },
+          "client_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Timestamp"
+          },
+          "server_timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Timestamp"
+          },
+          "mock_flag": {
+            "type": "boolean",
+            "title": "Mock Flag"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Kmh"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "risk_level": {
+            "type": "string",
+            "title": "Risk Level"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "default": []
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "kind",
+          "server_timestamp",
+          "mock_flag",
+          "decision",
+          "risk_level"
+        ],
+        "title": "GpsEvidenceOut"
+      },
+      "GpsEvidencePage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GpsEvidenceOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "page",
+          "page_size",
+          "items"
+        ],
+        "title": "GpsEvidencePage"
       },
       "HTTPValidationError": {
         "properties": {
@@ -16643,10 +18658,6 @@
             "type": "integer",
             "title": "Chemists Visited"
           },
-          "total_pob_today": {
-            "type": "number",
-            "title": "Total Pob Today"
-          },
           "attendance_pct": {
             "type": "number",
             "title": "Attendance Pct"
@@ -16663,7 +18674,6 @@
           "total_calls_today",
           "doctors_visited",
           "chemists_visited",
-          "total_pob_today",
           "attendance_pct",
           "not_checked_in_count"
         ],
@@ -16760,9 +18770,20 @@
           },
           "password": {
             "type": "string",
+            "maxLength": 256,
             "minLength": 6,
             "title": "Password",
             "description": "Plaintext login password"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -16821,11 +18842,6 @@
             "title": "Total Calls",
             "default": 0
           },
-          "total_pob": {
-            "type": "number",
-            "title": "Total Pob",
-            "default": 0.0
-          },
           "call_average": {
             "type": "number",
             "title": "Call Average",
@@ -16871,11 +18887,6 @@
             "type": "integer",
             "title": "Calls Today",
             "default": 0
-          },
-          "total_pob_today": {
-            "type": "number",
-            "title": "Total Pob Today",
-            "default": 0.0
           },
           "pending_approvals_count": {
             "type": "integer",
@@ -18043,6 +20054,20 @@
             "title": "Formatted Value",
             "default": "-"
           },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
           "kind": {
             "type": "string",
             "title": "Kind",
@@ -18519,6 +20544,697 @@
         "title": "MonthlyExpenseSummaryResponse",
         "description": "Summary of monthly expenses for reporting and claim tracking."
       },
+      "MrActivityAttendanceItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "attendance_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Attendance Date"
+          },
+          "punch_in_time": {
+            "type": "string",
+            "title": "Punch In Time",
+            "default": "Not Available"
+          },
+          "punch_in_location": {
+            "type": "string",
+            "title": "Punch In Location",
+            "default": "Not Available"
+          },
+          "punch_in_gps": {
+            "type": "string",
+            "title": "Punch In Gps",
+            "default": "Not Available"
+          },
+          "punch_in_latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Punch In Latitude"
+          },
+          "punch_in_longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Punch In Longitude"
+          },
+          "punch_out_time": {
+            "type": "string",
+            "title": "Punch Out Time",
+            "default": "Not Available"
+          },
+          "punch_out_location": {
+            "type": "string",
+            "title": "Punch Out Location",
+            "default": "Not Available"
+          },
+          "punch_out_gps": {
+            "type": "string",
+            "title": "Punch Out Gps",
+            "default": "Not Available"
+          },
+          "punch_out_latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Punch Out Latitude"
+          },
+          "punch_out_longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Punch Out Longitude"
+          },
+          "working_duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Duration Minutes"
+          },
+          "working_duration": {
+            "type": "string",
+            "title": "Working Duration",
+            "default": "Not Available"
+          },
+          "attendance_status": {
+            "type": "string",
+            "title": "Attendance Status",
+            "default": "PRESENT"
+          },
+          "verification_status": {
+            "type": "string",
+            "title": "Verification Status",
+            "default": "Verified GPS"
+          },
+          "review_status": {
+            "type": "string",
+            "title": "Review Status",
+            "default": "Not Reviewed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "attendance_date"
+        ],
+        "title": "MrActivityAttendanceItem",
+        "description": "Detailed daily attendance row for the selected MR."
+      },
+      "MrActivityDailySummaryItem": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "punch_in_time": {
+            "type": "string",
+            "title": "Punch In Time",
+            "default": "Not Available"
+          },
+          "first_call_time": {
+            "type": "string",
+            "title": "First Call Time",
+            "default": "Not Available"
+          },
+          "doctor_visits": {
+            "type": "integer",
+            "title": "Doctor Visits",
+            "default": 0
+          },
+          "chemist_visits": {
+            "type": "integer",
+            "title": "Chemist Visits",
+            "default": 0
+          },
+          "stockist_visits": {
+            "type": "integer",
+            "title": "Stockist Visits",
+            "default": 0
+          },
+          "total_visits": {
+            "type": "integer",
+            "title": "Total Visits",
+            "default": 0
+          },
+          "last_call_time": {
+            "type": "string",
+            "title": "Last Call Time",
+            "default": "Not Available"
+          },
+          "punch_out_time": {
+            "type": "string",
+            "title": "Punch Out Time",
+            "default": "Not Available"
+          },
+          "working_duration": {
+            "type": "string",
+            "title": "Working Duration",
+            "default": "Not Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "title": "MrActivityDailySummaryItem",
+        "description": "Date-wise rollup row across visits and attendance."
+      },
+      "MrActivityEmployeeOption": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "employee_code": {
+            "type": "string",
+            "title": "Employee Code"
+          },
+          "territory_name": {
+            "type": "string",
+            "title": "Territory Name",
+            "default": "Not Assigned"
+          },
+          "role_code": {
+            "type": "string",
+            "title": "Role Code",
+            "default": "MR"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "employee_code"
+        ],
+        "title": "MrActivityEmployeeOption",
+        "description": "Scoped MR option for the Individual MR Activity Report selector."
+      },
+      "MrActivityMissingDoctorItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "Not Available"
+          },
+          "doctor_name": {
+            "type": "string",
+            "title": "Doctor Name"
+          },
+          "speciality": {
+            "type": "string",
+            "title": "Speciality",
+            "default": "Not Available"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "Not Available"
+          },
+          "area_name": {
+            "type": "string",
+            "title": "Area Name",
+            "default": "Not Available"
+          },
+          "last_visit_date": {
+            "type": "string",
+            "title": "Last Visit Date",
+            "default": "Never Visited"
+          },
+          "days_since_last_visit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Since Last Visit"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "UNCOVERED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "doctor_name"
+        ],
+        "title": "MrActivityMissingDoctorItem",
+        "description": "Uncovered doctor in the MR's assigned territories during the date range."
+      },
+      "MrActivityNewCustomerItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": "Not Available"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "customer_type": {
+            "type": "string",
+            "title": "Customer Type"
+          },
+          "created_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Created Date"
+          },
+          "area_name": {
+            "type": "string",
+            "title": "Area Name",
+            "default": "Not Available"
+          },
+          "city_name": {
+            "type": "string",
+            "title": "City Name",
+            "default": "Not Available"
+          },
+          "approval_status": {
+            "type": "string",
+            "title": "Approval Status",
+            "default": "APPROVED"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "default": "Not Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "customer_type",
+          "created_date"
+        ],
+        "title": "MrActivityNewCustomerItem",
+        "description": "Newly enrolled customer created by the MR within the selected date range."
+      },
+      "MrActivityReportHeader": {
+        "properties": {
+          "employee_id": {
+            "type": "integer",
+            "title": "Employee Id"
+          },
+          "mr_name": {
+            "type": "string",
+            "title": "Mr Name"
+          },
+          "employee_code": {
+            "type": "string",
+            "title": "Employee Code"
+          },
+          "territory_name": {
+            "type": "string",
+            "title": "Territory Name"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "employee_id",
+          "mr_name",
+          "employee_code",
+          "territory_name",
+          "from_date",
+          "to_date",
+          "generated_at"
+        ],
+        "title": "MrActivityReportHeader",
+        "description": "Report metadata header identifying the MR and selected window."
+      },
+      "MrActivityReportResponse": {
+        "properties": {
+          "header": {
+            "$ref": "#/components/schemas/MrActivityReportHeader"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/MrActivitySummaryCards"
+          },
+          "doctor_visits": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityVisitItem"
+            },
+            "type": "array",
+            "title": "Doctor Visits"
+          },
+          "new_doctors": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityNewCustomerItem"
+            },
+            "type": "array",
+            "title": "New Doctors"
+          },
+          "chemist_visits": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityVisitItem"
+            },
+            "type": "array",
+            "title": "Chemist Visits"
+          },
+          "new_chemists": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityNewCustomerItem"
+            },
+            "type": "array",
+            "title": "New Chemists"
+          },
+          "stockist_visits": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityVisitItem"
+            },
+            "type": "array",
+            "title": "Stockist Visits"
+          },
+          "new_stockists": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityNewCustomerItem"
+            },
+            "type": "array",
+            "title": "New Stockists"
+          },
+          "attendance_records": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityAttendanceItem"
+            },
+            "type": "array",
+            "title": "Attendance Records"
+          },
+          "daily_summary": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityDailySummaryItem"
+            },
+            "type": "array",
+            "title": "Daily Summary"
+          },
+          "missing_doctors": {
+            "items": {
+              "$ref": "#/components/schemas/MrActivityMissingDoctorItem"
+            },
+            "type": "array",
+            "title": "Missing Doctors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "header",
+          "summary"
+        ],
+        "title": "MrActivityReportResponse",
+        "description": "Full Individual MR Activity Report payload."
+      },
+      "MrActivitySummaryCards": {
+        "properties": {
+          "total_doctor_visits": {
+            "type": "integer",
+            "title": "Total Doctor Visits",
+            "default": 0
+          },
+          "new_doctor_visits": {
+            "type": "integer",
+            "title": "New Doctor Visits",
+            "default": 0
+          },
+          "doctor_call_average": {
+            "type": "number",
+            "title": "Doctor Call Average",
+            "default": 0.0
+          },
+          "doctor_call_average_target": {
+            "type": "integer",
+            "title": "Doctor Call Average Target",
+            "default": 8
+          },
+          "total_chemist_visits": {
+            "type": "integer",
+            "title": "Total Chemist Visits",
+            "default": 0
+          },
+          "new_chemist_visits": {
+            "type": "integer",
+            "title": "New Chemist Visits",
+            "default": 0
+          },
+          "chemist_call_average": {
+            "type": "number",
+            "title": "Chemist Call Average",
+            "default": 0.0
+          },
+          "chemist_call_average_target": {
+            "type": "integer",
+            "title": "Chemist Call Average Target",
+            "default": 8
+          },
+          "total_stockist_visits": {
+            "type": "integer",
+            "title": "Total Stockist Visits",
+            "default": 0
+          },
+          "new_stockist_visits": {
+            "type": "integer",
+            "title": "New Stockist Visits",
+            "default": 0
+          },
+          "stockist_call_average": {
+            "type": "number",
+            "title": "Stockist Call Average",
+            "default": 0.0
+          },
+          "stockist_call_average_target": {
+            "type": "integer",
+            "title": "Stockist Call Average Target",
+            "default": 8
+          },
+          "missing_doctor_count": {
+            "type": "integer",
+            "title": "Missing Doctor Count",
+            "default": 0
+          },
+          "punch_in_time": {
+            "type": "string",
+            "title": "Punch In Time",
+            "default": "Not Available"
+          },
+          "first_call_time": {
+            "type": "string",
+            "title": "First Call Time",
+            "default": "Not Available"
+          },
+          "last_call_time": {
+            "type": "string",
+            "title": "Last Call Time",
+            "default": "Not Available"
+          },
+          "punch_out_time": {
+            "type": "string",
+            "title": "Punch Out Time",
+            "default": "Not Available"
+          },
+          "total_working_duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Working Duration Minutes"
+          },
+          "total_working_duration": {
+            "type": "string",
+            "title": "Total Working Duration",
+            "default": "Not Available"
+          }
+        },
+        "type": "object",
+        "title": "MrActivitySummaryCards",
+        "description": "All 15 authoritative KPIs for the Individual MR Activity Report."
+      },
+      "MrActivityVisitItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "customer_code": {
+            "type": "string",
+            "title": "Customer Code",
+            "default": "Not Available"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "customer_type": {
+            "type": "string",
+            "title": "Customer Type"
+          },
+          "speciality_or_contact": {
+            "type": "string",
+            "title": "Speciality Or Contact",
+            "default": "Not Available"
+          },
+          "visit_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Visit Date"
+          },
+          "visit_time": {
+            "type": "string",
+            "title": "Visit Time"
+          },
+          "call_purpose": {
+            "type": "string",
+            "title": "Call Purpose",
+            "default": "Not Available"
+          },
+          "visit_type": {
+            "type": "string",
+            "title": "Visit Type",
+            "default": "INDEPENDENT"
+          },
+          "remarks": {
+            "type": "string",
+            "title": "Remarks",
+            "default": "Not Available"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "gps_coordinates": {
+            "type": "string",
+            "title": "Gps Coordinates",
+            "default": "Not Available"
+          },
+          "gps_address": {
+            "type": "string",
+            "title": "Gps Address",
+            "default": "Not Available"
+          },
+          "is_geofence_verified": {
+            "type": "boolean",
+            "title": "Is Geofence Verified",
+            "default": false
+          },
+          "geofence_status": {
+            "type": "string",
+            "title": "Geofence Status",
+            "default": "UNVERIFIED"
+          },
+          "visit_status": {
+            "type": "string",
+            "title": "Visit Status",
+            "default": "SUBMITTED"
+          },
+          "review_status": {
+            "type": "string",
+            "title": "Review Status",
+            "default": "Not Reviewed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_name",
+          "customer_type",
+          "visit_date",
+          "visit_time"
+        ],
+        "title": "MrActivityVisitItem",
+        "description": "Detailed individual visit row for Doctor, Chemist, or Stockist sections."
+      },
       "MrDashboardResponse": {
         "properties": {
           "user_id": {
@@ -18578,10 +21294,30 @@
             "title": "Chemists Visited",
             "default": 0
           },
-          "pob_today": {
+          "stockists_visited": {
+            "type": "integer",
+            "title": "Stockists Visited",
+            "default": 0
+          },
+          "doctor_call_average": {
             "type": "number",
-            "title": "Pob Today",
+            "title": "Doctor Call Average",
             "default": 0.0
+          },
+          "chemist_call_average": {
+            "type": "number",
+            "title": "Chemist Call Average",
+            "default": 0.0
+          },
+          "stockist_call_average": {
+            "type": "number",
+            "title": "Stockist Call Average",
+            "default": 0.0
+          },
+          "call_average_target": {
+            "type": "integer",
+            "title": "Call Average Target",
+            "default": 8
           },
           "monthly_visits": {
             "type": "integer",
@@ -18592,11 +21328,6 @@
             "type": "integer",
             "title": "Monthly Target",
             "default": 240
-          },
-          "monthly_pob": {
-            "type": "number",
-            "title": "Monthly Pob",
-            "default": 0.0
           },
           "pending_followups_count": {
             "type": "integer",
@@ -20068,11 +22799,6 @@
             "title": "Stockist Calls",
             "default": 0
           },
-          "total_pob": {
-            "type": "number",
-            "title": "Total Pob",
-            "default": 0.0
-          },
           "average_calls_per_day": {
             "type": "number",
             "title": "Average Calls Per Day",
@@ -20176,6 +22902,113 @@
         ],
         "title": "RestoreVisitsResponse",
         "description": "Execution summary of restored visits."
+      },
+      "ReviewDecisionRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision"
+          },
+          "comments": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ReviewDecisionRequest"
+      },
+      "ReviewOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "entity_id": {
+            "type": "integer",
+            "title": "Entity Id"
+          },
+          "owner_id": {
+            "type": "integer",
+            "title": "Owner Id"
+          },
+          "reviewer_id": {
+            "type": "integer",
+            "title": "Reviewer Id"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "comments": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "entity_type",
+          "entity_id",
+          "owner_id",
+          "reviewer_id",
+          "decision",
+          "created_at"
+        ],
+        "title": "ReviewOut"
+      },
+      "ReviewStatusOut": {
+        "properties": {
+          "entity_id": {
+            "type": "integer",
+            "title": "Entity Id"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_id"
+        ],
+        "title": "ReviewStatusOut"
       },
       "RoleCreate": {
         "properties": {
@@ -20294,6 +23127,298 @@
         "type": "object",
         "title": "RoleUpdate",
         "description": "Payload to update an existing role."
+      },
+      "SecurityEventOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "risk_level": {
+            "type": "string",
+            "title": "Risk Level"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_id",
+          "event_type",
+          "risk_level",
+          "description",
+          "created_at"
+        ],
+        "title": "SecurityEventOut"
+      },
+      "SecurityEventPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityEventOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "page",
+          "page_size",
+          "items"
+        ],
+        "title": "SecurityEventPage"
+      },
+      "SecuritySummary": {
+        "properties": {
+          "window_hours": {
+            "type": "integer",
+            "title": "Window Hours"
+          },
+          "total_events": {
+            "type": "integer",
+            "title": "Total Events"
+          },
+          "by_risk": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Risk"
+          },
+          "by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Type"
+          },
+          "blocked_devices": {
+            "type": "integer",
+            "title": "Blocked Devices"
+          },
+          "devices_with_developer_options": {
+            "type": "integer",
+            "title": "Devices With Developer Options"
+          },
+          "gps_blocked": {
+            "type": "integer",
+            "title": "Gps Blocked"
+          },
+          "gps_flagged": {
+            "type": "integer",
+            "title": "Gps Flagged"
+          },
+          "active_sessions": {
+            "type": "integer",
+            "title": "Active Sessions"
+          },
+          "recent_critical": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityEventOut"
+            },
+            "type": "array",
+            "title": "Recent Critical"
+          }
+        },
+        "type": "object",
+        "required": [
+          "window_hours",
+          "total_events",
+          "by_risk",
+          "by_type",
+          "blocked_devices",
+          "devices_with_developer_options",
+          "gps_blocked",
+          "gps_flagged",
+          "active_sessions",
+          "recent_critical"
+        ],
+        "title": "SecuritySummary"
+      },
+      "SessionInfo": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id"
+        ],
+        "title": "SessionInfo",
+        "description": "An active login session (one refresh-token family)."
       },
       "SettingBulkItem": {
         "properties": {
@@ -23854,11 +26979,6 @@
               }
             ],
             "title": "City"
-          },
-          "pob_amount": {
-            "type": "number",
-            "title": "Pob Amount",
-            "default": 0.0
           }
         },
         "type": "object",

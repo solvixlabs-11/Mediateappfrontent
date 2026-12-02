@@ -5,7 +5,13 @@ export type AdminLiveActivityResponse = components["schemas"]["AdminLiveActivity
 export type LiveActivitySummary = components["schemas"]["LiveActivitySummary"];
 export type MrLiveActivityItem = components["schemas"]["MrLiveActivityItem"];
 export type PendingApprovalsSummary = components["schemas"]["PendingApprovalsSummary"];
-export type MrDashboardResponse = components["schemas"]["MrDashboardResponse"];
+export type MrDashboardResponse = components["schemas"]["MrDashboardResponse"] & {
+  stockists_visited?: number;
+  doctor_call_average?: number;
+  chemist_call_average?: number;
+  stockist_call_average?: number;
+  call_average_target?: number;
+};
 export type ManagerDashboardResponse = components["schemas"]["ManagerDashboardResponse"];
 
 export const dashboardApi = {

@@ -40,6 +40,7 @@ import { MyTeamScreen } from "../features/users/screens/MyTeamScreen";
 import { AdminMastersScreen } from "../features/masters/screens/AdminMastersScreen";
 import { ProfileScreen } from "../features/profile/screens/ProfileScreen";
 import { AdminHomeScreen } from "../features/dashboard/screens/AdminHomeScreen";
+import { MrActivityDetailScreen } from "../features/dashboard/screens/MrActivityDetailScreen";
 import { MrBuddyHomeScreen } from "../features/dashboard/screens/MrBuddyHomeScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -94,6 +95,7 @@ export function RootNavigator() {
             <Stack.Screen name={"More" as any} component={ProfileScreen} />
             <Stack.Screen name={"Profile" as any} component={ProfileScreen} />
             <Stack.Screen name={ROUTES.AdminHome as any} component={AdminHomeScreen} />
+            <Stack.Screen name={ROUTES.MrActivityDetail as any} component={MrActivityDetailScreen} />
           </>
         ) : (
           <Stack.Screen name={ROUTES.Auth as any} component={LoginScreen} />

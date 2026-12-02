@@ -83,3 +83,26 @@ export function formatTimeIST(
     hour12: true,
   }).format(date);
 }
+
+/**
+ * Format a Date as "YYYY-MM-DD" in Asia/Kolkata (IST) for API date filters & payloads.
+ */
+export function formatDateISOIST(dateInput: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: IST_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(dateInput);
+  const year = parts.find((p) => p.type === "year")?.value ?? "";
+  const month = parts.find((p) => p.type === "month")?.value ?? "";
+  const day = parts.find((p) => p.type === "day")?.value ?? "";
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Return today's calendar date as "YYYY-MM-DD" in Asia/Kolkata (IST).
+ */
+export function getTodayDateIST(): string {
+  return formatDateISOIST(new Date());
+}

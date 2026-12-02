@@ -47,6 +47,10 @@ export type RootStackParamList = {
   };
 
   // Additional registered stack screens
+  MrActivityDetail: {
+    employeeId?: number;
+    initialSection?: "doctor" | "chemist" | "stockist" | "attendance" | "daily" | "missing";
+  } | undefined;
   ApprovalsInbox: undefined;
   TeamReview: undefined;
   AttendanceHistory: undefined;

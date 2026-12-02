@@ -22,6 +22,7 @@ import { usersApi } from "../../users/api/usersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../api/dcrApi";
 import { useCurrentLocation } from "../../../shared/hooks/useCurrentLocation";
+import { getTodayDateIST } from "../../../shared/utils/date";
 import { describeGeofenceResult } from "../../../shared/utils/location";
 import { RootStackParamList } from "../../../navigation/types";
 import { CompanionSearchModal } from "../components/CompanionSearchModal";
@@ -192,7 +193,7 @@ export function StockistVisitScreen() {
     setIsSubmitting(true);
     try {
       const payload = {
-        dcr_date: new Date().toISOString().split("T")[0],
+        dcr_date: getTodayDateIST(),
         customer_type: "STOCKIST",
         stockist_id: selectedStockist.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
@@ -205,7 +206,6 @@ export function StockistVisitScreen() {
         longitude: geo.longitude,
         location_accuracy: geo.accuracy,
         is_mock_location: geo.mock_location_flag,
-        pob_amount: 0,
         // Stable per screen visit: a retry or double tap cannot create a duplicate visit
         client_uuid: submitUuid.current,
         remarks: remarks || `Stockist visit recorded with ${rating} star rating.`,

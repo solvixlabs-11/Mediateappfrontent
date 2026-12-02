@@ -22,6 +22,7 @@ import { usersApi } from "../../users/api/usersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../api/dcrApi";
 import { useCurrentLocation } from "../../../shared/hooks/useCurrentLocation";
+import { getTodayDateIST } from "../../../shared/utils/date";
 import { describeGeofenceResult } from "../../../shared/utils/location";
 import { RootStackParamList } from "../../../navigation/types";
 import { CompanionSearchModal } from "../components/CompanionSearchModal";
@@ -192,7 +193,7 @@ export function ChemistVisitScreen() {
     setIsSubmitting(true);
     try {
       const payload = {
-        dcr_date: new Date().toISOString().split("T")[0],
+        dcr_date: getTodayDateIST(),
         customer_type: "CHEMIST",
         chemist_id: selectedChemist.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
@@ -205,7 +206,6 @@ export function ChemistVisitScreen() {
         longitude: geo.longitude,
         location_accuracy: geo.accuracy,
         is_mock_location: geo.mock_location_flag,
-        pob_amount: 0,
         // Stable per screen visit: a retry or double tap cannot create a duplicate visit
         client_uuid: submitUuid.current,
         remarks: remarks || `Chemist visit recorded with ${rating} star rating.`,
@@ -521,8 +521,8 @@ export function ChemistVisitScreen() {
                   <Feather name="star" size={16} color={colors.successGreen} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Retail Feedback & POB</Text>
-                  <Text style={styles.cardSubtitle}>Order booking & payment collection potential</Text>
+                  <Text style={styles.cardTitle}>Retail Feedback</Text>
+                  <Text style={styles.cardSubtitle}>Competitor stock &amp; retail insights</Text>
                 </View>
               </View>
 
@@ -530,7 +530,7 @@ export function ChemistVisitScreen() {
                 <Text style={styles.fieldLabel}>Visit Remarks / Discussion</Text>
                 <TextInput
                   style={[styles.inputField, styles.textArea]}
-                  placeholder="Detail POB quantity booked, competitor stocks, retail feedback..."
+                  placeholder="Detail retail feedback, competitor stocks, display status..."
                   placeholderTextColor={colors.textFaint}
                   value={remarks}
                   onChangeText={setRemarks}
