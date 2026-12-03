@@ -19,7 +19,7 @@ export const leavesApi = {
   },
 
   list: async (): Promise<LeaveDto[]> => {
-    const res = await apiClient.get<LeaveDto[]>("/api/v1/leaves/");
+    const res = await apiClient.get<LeaveDto[]>("/api/v1/leaves");
     return res.data;
   },
 

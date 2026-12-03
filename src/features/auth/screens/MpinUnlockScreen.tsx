@@ -98,7 +98,7 @@ export const MpinUnlockScreen: React.FC<MpinUnlockScreenProps> = ({
 
       {/* Navy Rounded Header */}
       <LinearGradient
-        colors={["#27339A", "#1B2470"]}
+        colors={["#27339A", colors.navy]}
         start={{ x: 0.1, y: 0 }}
         end={{ x: 0.9, y: 1 }}
         style={styles.header}

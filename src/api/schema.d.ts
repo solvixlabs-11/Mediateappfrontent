@@ -184,6 +184,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my active sessions
+         * @description Active login sessions (devices) of the authenticated user; the current one is flagged.
+         */
+        get: operations["list_sessions_api_v1_auth_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign out one of my sessions
+         * @description Revokes a single session (device) belonging to the authenticated user.
+         */
+        delete: operations["revoke_session_api_v1_auth_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me": {
         parameters: {
             query?: never;
@@ -234,8 +274,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Register a new user account
-         * @description Creates a new account with specified role.
+         * Register a new user account (authorized administrators only)
+         * @description Creates a new account with the specified role. Requires an authenticated caller holding 'users:write'; creating ADMIN accounts additionally requires an ADMIN caller.
          */
         post: operations["register_api_v1_auth_register_post"];
         delete?: never;
@@ -493,7 +533,7 @@ export interface paths {
         };
         /**
          * Get manager assignment history for MR
-         * @description Retrieve full manager assignment audit history for an MR.
+         * @description Retrieve full manager assignment audit history for an MR (own team only for managers).
          */
         get: operations["get_assignment_history_api_v1_users__user_id__assignments_get"];
         put?: never;
@@ -573,7 +613,7 @@ export interface paths {
         };
         /**
          * Download or stream file content
-         * @description Serve binary file bytes.
+         * @description Serve binary file bytes: public for company branding, otherwise only to people allowed to see the file.
          */
         get: operations["download_file_api_v1_files__file_id__download_get"];
         put?: never;
@@ -1336,6 +1376,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/visits-summary/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Visits Summary (single employee or team) as XLSX or PDF
+         * @description Export aggregated visits summary to Excel (.xlsx) or PDF (.pdf).
+         */
+        get: operations["export_visits_summary_api_v1_dashboard_visits_summary_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/visits-summary/{employee_id}/metrics/{metric_key}": {
         parameters: {
             query?: never;
@@ -1364,8 +1424,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Export metric drill-down data to styled XLSX spreadsheet
-         * @description Export metric drill-down table to Excel (.xlsx) file.
+         * Export metric drill-down data to styled XLSX or PDF
+         * @description Export metric drill-down table to Excel (.xlsx) or PDF (.pdf) file.
          */
         get: operations["export_metric_drilldown_api_v1_dashboard_visits_summary__employee_id__metrics__metric_key__export_get"];
         put?: never;
@@ -1407,7 +1467,7 @@ export interface paths {
         };
         /**
          * Get current MR's personal performance KPIs
-         * @description Fetch personal visits, POB, attendance state, and follow-ups for the authenticated MR.
+         * @description Fetch personal visits, attendance state, and follow-ups for the authenticated MR.
          */
         get: operations["get_mr_dashboard_api_v1_dashboard_mr_get"];
         put?: never;
@@ -1630,6 +1690,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approvals/reviews/{entity_type}/{entity_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject a submission */
+        post: operations["decide_api_v1_approvals_reviews__entity_type___entity_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/reviews/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest review decision per record */
+        get: operations["review_status_api_v1_approvals_reviews_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/reviews/history/{entity_type}/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review history of a record */
+        get: operations["review_history_api_v1_approvals_reviews_history__entity_type___entity_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals/inbox": {
         parameters: {
             query?: never;
@@ -1638,8 +1749,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get pending approvals inbox for manager or admin
-         * @description Fetch pending approvals scoped to the user.
+         * Get approvals inbox (pending, or decided history) for manager or admin
+         * @description Fetch approvals scoped to the user's role and hierarchy.
          */
         get: operations["get_inbox_api_v1_approvals_inbox_get"];
         put?: never;
@@ -1900,46 +2011,6 @@ export interface paths {
         get: operations["get_monthly_summary_api_v1_expenses_summary_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expenses/payout-modes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get supported reimbursement payout modes
-         * @description Return available payment modes for reimbursement settlement.
-         */
-        get: operations["get_payout_modes_api_v1_expenses_payout_modes_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expenses/{expense_id}/payout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Process reimbursement payout for approved claim
-         * @description Settle an approved expense claim and mark as PAID with UTR reference.
-         */
-        post: operations["process_payout_api_v1_expenses__expense_id__payout_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2346,6 +2417,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/mr-activity/mrs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List authorized MRs for the Individual MR Activity Report
+         * @description Return all MRs for Admin, or strictly assigned MRs for Manager.
+         */
+        get: operations["list_mr_activity_employees_api_v1_reports_mr_activity_mrs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/mr-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get complete Individual MR Activity Report for a selected MR and date range
+         * @description Return full Individual MR Activity Report with strict Admin/Manager/MR scoping.
+         */
+        get: operations["get_individual_mr_activity_report_api_v1_reports_mr_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/mr-activity/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Individual MR Activity Report as multi-sheet Excel (XLSX) or PDF
+         * @description Export Individual MR Activity Report for the selected MR and date range.
+         */
+        get: operations["export_individual_mr_activity_report_api_v1_reports_mr_activity_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/{key}": {
         parameters: {
             query?: never;
@@ -2404,198 +2535,6 @@ export interface paths {
          * @description Stream report as PDF or Excel workbook with audit log tracking.
          */
         post: operations["export_report_post_api_v1_reports__key__export_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/products/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List available product therapy categories
-         * @description Get distinct categories.
-         */
-        get: operations["get_categories_api_v1_products_categories_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List products with category and keyword search
-         * @description List products.
-         */
-        get: operations["list_products_api_v1_products_get"];
-        put?: never;
-        /**
-         * Create a new pharmaceutical product
-         * @description Create product.
-         */
-        post: operations["create_product_api_v1_products_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/products/{product_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get detailed product specs and visual aids
-         * @description Get single product with detailing visual aid slides.
-         */
-        get: operations["get_product_api_v1_products__product_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/products/{product_id}/visual-aids": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add an E-Detailing visual aid slide to a product
-         * @description Add visual aid slide.
-         */
-        post: operations["add_visual_aid_api_v1_products__product_id__visual_aids_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get commercial orders KPI summary
-         * @description Fetch order stats and revenue totals.
-         */
-        get: operations["get_orders_summary_api_v1_orders_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List booked orders with scoping and filters
-         * @description List orders.
-         */
-        get: operations["list_orders_api_v1_orders_get"];
-        put?: never;
-        /**
-         * Book a new commercial order
-         * @description Create order.
-         */
-        post: operations["create_order_api_v1_orders_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders/{order_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get order details with line items
-         * @description Get single order.
-         */
-        get: operations["get_order_api_v1_orders__order_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders/{order_id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update commercial order status (Admin/Manager)
-         * @description Update order fulfillment status.
-         */
-        patch: operations["update_order_status_api_v1_orders__order_id__status_patch"];
-        trace?: never;
-    };
-    "/api/v1/targets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get monthly targets (ADMIN and MANAGER)
-         * @description Fetch monthly targets scoped to caller's team.
-         */
-        get: operations["get_targets_api_v1_targets_get"];
-        /**
-         * Set or update an MR's monthly target (ADMIN and MANAGER)
-         * @description Upsert monthly target for an MR.
-         */
-        put: operations["set_target_api_v1_targets_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2886,86 +2825,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/expense-limits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List expense limits with optional filters
-         * @description Fetch designation-wise daily and monthly limits.
-         */
-        get: operations["list_expense_limits_api_v1_expense_limits_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expense-limits/matrix": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get full expense limits matrix across all designations
-         * @description Fetch matrix grid of designations x expense types.
-         */
-        get: operations["get_expense_limits_matrix_api_v1_expense_limits_matrix_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expense-limits/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Bulk upsert expense limits matrix
-         * @description Upsert expense limits matrix.
-         */
-        put: operations["bulk_upsert_expense_limits_api_v1_expense_limits_bulk_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expense-limits/{limit_id}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Confirm provisional expense limit
-         * @description Acknowledge provisional limit as confirmed.
-         */
-        post: operations["confirm_expense_limit_api_v1_expense_limits__limit_id__confirm_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/mappings/capabilities": {
         parameters: {
             query?: never;
@@ -3214,77 +3073,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/calendar/month": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get monthly calendar with per-day operational counts and events
-         * @description Fetch day-by-day counts (Doctor, Chemist, Stockist, New Customers, POB) and scheduled events.
-         */
-        get: operations["get_month_calendar_api_v1_calendar_month_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/mobile-registrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List mobile device registrations with filters and pagination */
-        get: operations["list_mobile_registrations_api_v1_mobile_registrations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/mobile-registrations/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Bulk approve mobile device registrations and activate accounts */
-        post: operations["bulk_approve_registrations_api_v1_mobile_registrations_approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/mobile-registrations/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Bulk reject mobile device registrations */
-        post: operations["bulk_reject_registrations_api_v1_mobile_registrations_reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/visits/delete-preview": {
         parameters: {
             query?: never;
@@ -3345,199 +3133,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/stock/samples/inward": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List sample inward shipments received at Head Office */
-        get: operations["list_sample_inwards_api_v1_stock_samples_inward_get"];
-        put?: never;
-        /** Record sample stock inward arrival at Head Office depot */
-        post: operations["record_sample_inward_api_v1_stock_samples_inward_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stock/samples/allocations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List monthly sample quotas allocated to representatives */
-        get: operations["list_sample_allocations_api_v1_stock_samples_allocations_get"];
-        put?: never;
-        /** Assign or update monthly sample quota for an employee */
-        post: operations["create_sample_allocation_api_v1_stock_samples_allocations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stock/samples/allocations/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Bulk assign monthly sample quotas across representatives */
-        post: operations["bulk_sample_allocation_api_v1_stock_samples_allocations_bulk_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stock/samples/issues": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List sample dispatches and issue orders */
-        get: operations["list_sample_issues_api_v1_stock_samples_issues_get"];
-        put?: never;
-        /** Issue samples to field representative and deduct stock */
-        post: operations["create_sample_issue_api_v1_stock_samples_issues_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stock/samples/issues/{issue_id}/acknowledge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Field staff acknowledgment of sample receipt */
-        post: operations["acknowledge_sample_issue_api_v1_stock_samples_issues__issue_id__acknowledge_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stock/samples/batches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List active sample batches with expiry status */
-        get: operations["get_sample_batches_api_v1_stock_samples_batches_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stock/samples/balance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Product-wise sample stock balance ledger (HO vs Field) */
-        get: operations["get_sample_stock_balance_api_v1_stock_samples_balance_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/financial-years": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List financial years */
-        get: operations["list_financial_years_api_v1_financial_years_get"];
-        put?: never;
-        /** Create financial year */
-        post: operations["create_financial_year_api_v1_financial_years_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/financial-years/current": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get currently active financial year */
-        get: operations["get_current_financial_year_api_v1_financial_years_current_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/financial-years/{year_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get single financial year details */
-        get: operations["get_financial_year_api_v1_financial_years__year_id__get"];
-        /** Update financial year */
-        put: operations["update_financial_year_api_v1_financial_years__year_id__put"];
-        post?: never;
-        /** Delete financial year */
-        delete: operations["delete_financial_year_api_v1_financial_years__year_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/financial-years/{year_id}/set-current": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Set financial year as the current active fiscal year */
-        post: operations["set_current_financial_year_api_v1_financial_years__year_id__set_current_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/releases": {
         parameters: {
             query?: never;
@@ -3587,6 +3182,179 @@ export interface paths {
         post?: never;
         /** Delete release note */
         delete: operations["delete_release_api_v1_releases__release_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Security overview for the last N hours */
+        get: operations["summary_api_v1_security_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search security events */
+        get: operations["list_events_api_v1_security_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/events/verify-chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verify audit chain integrity */
+        get: operations["verify_chain_api_v1_security_events_verify_chain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/gps-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GPS evidence and server decisions */
+        get: operations["list_gps_evidence_api_v1_security_gps_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registered devices */
+        get: operations["list_devices_api_v1_security_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/devices/{device_pk}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block a device */
+        post: operations["block_device_api_v1_security_devices__device_pk__block_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/devices/{device_pk}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unblock a device */
+        post: operations["unblock_device_api_v1_security_devices__device_pk__unblock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/users/{user_id}/revoke-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign a user out of every device */
+        post: operations["revoke_user_sessions_api_v1_security_users__user_id__revoke_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/device-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report device security posture
+         * @description Store the posture the app observed and return what that posture means under the current policy.
+         */
+        post: operations["report_device_status_api_v1_security_device_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Security policy applying to this device */
+        get: operations["get_policy_api_v1_security_policy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3905,6 +3673,13 @@ export interface components {
              * @default false
              */
             mock_location_flag: boolean;
+            /**
+             * Location Timestamp
+             * @description Time the GPS fix was taken on the device (used for staleness checks)
+             */
+            location_timestamp?: string | null;
+            /** Location Provider */
+            location_provider?: string | null;
             /** Remarks */
             remarks?: string | null;
             /** Client Uuid */
@@ -3937,6 +3712,10 @@ export interface components {
              * @default false
              */
             mock_location_flag: boolean;
+            /** Location Timestamp */
+            location_timestamp?: string | null;
+            /** Location Provider */
+            location_provider?: string | null;
             /** Remarks */
             remarks?: string | null;
         };
@@ -4112,6 +3891,11 @@ export interface components {
              */
             demo_accounts: components["schemas"]["DemoAccount"][];
         };
+        /** BlockDeviceRequest */
+        BlockDeviceRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** Body_import_customers_api_v1_customers_import_post */
         Body_import_customers_api_v1_customers_import_post: {
             /** File */
@@ -4122,101 +3906,16 @@ export interface components {
             /** File */
             file: string;
         };
-        /**
-         * CalendarDayCounts
-         * @description Daily operational metric counts for calendar cells.
-         */
-        CalendarDayCounts: {
-            /**
-             * Doctor
-             * @default 0
-             */
-            doctor: number;
-            /**
-             * Chemist
-             * @default 0
-             */
-            chemist: number;
-            /**
-             * Stockist
-             * @default 0
-             */
-            stockist: number;
-            /**
-             * New Doctor
-             * @default 0
-             */
-            new_doctor: number;
-            /**
-             * New Chemist
-             * @default 0
-             */
-            new_chemist: number;
-            /**
-             * New Stockist
-             * @default 0
-             */
-            new_stockist: number;
-            /** Total Pob */
-            total_pob?: number | null;
-        };
-        /**
-         * CalendarDayData
-         * @description Single calendar day grid cell containing counts and events.
-         */
-        CalendarDayData: {
-            /** Date */
-            date: string;
-            /** Day */
-            day: number;
-            /** Weekday */
-            weekday: number;
-            /**
-             * Is Today
-             * @default false
-             */
-            is_today: boolean;
-            counts: components["schemas"]["CalendarDayCounts"];
-            /**
-             * Events
-             * @default []
-             */
-            events: components["schemas"]["CalendarDayEvent"][];
-        };
-        /**
-         * CalendarDayEvent
-         * @description Individual event scheduled on a day.
-         */
-        CalendarDayEvent: {
-            /** Id */
-            id: string;
-            /** Title */
-            title: string;
-            /** Event Type */
-            event_type: string;
-            /** Status */
-            status?: string | null;
-            /** Time */
-            time?: string | null;
-            /** Description */
-            description?: string | null;
-        };
-        /**
-         * CalendarMonthResponse
-         * @description Monthly calendar data with daily operational cells and month totals.
-         */
-        CalendarMonthResponse: {
-            /** Employee Id */
-            employee_id: number;
-            /** Employee Name */
-            employee_name: string;
-            /** Year */
-            year: number;
-            /** Month */
-            month: number;
-            /** Days */
-            days: components["schemas"]["CalendarDayData"][];
-            monthly_totals: components["schemas"]["CalendarDayCounts"];
+        /** ChainVerification */
+        ChainVerification: {
+            /** Valid */
+            valid: boolean;
+            /** Checked */
+            checked: number;
+            /** First Invalid Id */
+            first_invalid_id?: number | null;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * ChangePasswordRequest
@@ -4506,8 +4205,6 @@ export interface components {
             stockist_calls: number;
             /** Geofence Verified Count */
             geofence_verified_count: number;
-            /** Total Pob Amount */
-            total_pob_amount: number;
             /** Planned Calls Count */
             planned_calls_count: number;
             /** Missed Calls Count */
@@ -4635,6 +4332,11 @@ export interface components {
              * @default INDEPENDENT
              */
             visit_type: string;
+            /**
+             * Call Purpose
+             * @description Why the call was made: GROUP, REGULAR or REMINDER
+             */
+            call_purpose?: ("GROUP" | "REGULAR" | "REMINDER") | null;
             /** Joint Manager Id */
             joint_manager_id?: number | null;
             /** Call Time */
@@ -4655,13 +4357,15 @@ export interface components {
              * @default false
              */
             is_mock_location: boolean;
+            /**
+             * Location Timestamp
+             * @description Time the GPS fix was taken on the device
+             */
+            location_timestamp?: string | null;
+            /** Location Provider */
+            location_provider?: string | null;
             /** Remarks */
             remarks?: string | null;
-            /**
-             * Pob Amount
-             * @default 0
-             */
-            pob_amount: number;
             post_call_analysis?: components["schemas"]["DcrPostCallAnalysisCreate"] | null;
             /** Product Details */
             product_details?: components["schemas"]["DcrProductDetailCreate"][];
@@ -4706,6 +4410,8 @@ export interface components {
             planned_visit_id?: number | null;
             /** Visit Type */
             visit_type: string;
+            /** Call Purpose */
+            call_purpose?: string | null;
             /** Joint Manager Id */
             joint_manager_id?: number | null;
             /**
@@ -4731,8 +4437,6 @@ export interface components {
             is_mock_location: boolean;
             /** Remarks */
             remarks?: string | null;
-            /** Pob Amount */
-            pob_amount: number;
             /** Status */
             status: string;
             /** Client Uuid */
@@ -4868,6 +4572,146 @@ export interface components {
             label: string;
             /** Description */
             description?: string | null;
+        };
+        /**
+         * DeviceInfo
+         * @description Client-reported device identity and posture (a risk signal only; never trusted on its own).
+         */
+        DeviceInfo: {
+            /** Device Id */
+            device_id: string;
+            /** Platform */
+            platform?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Os Version */
+            os_version?: string | null;
+            /** App Version */
+            app_version?: string | null;
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** User Name */
+            user_name?: string | null;
+            /** Device Id */
+            device_id: string;
+            /** Platform */
+            platform?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Os Version */
+            os_version?: string | null;
+            /** App Version */
+            app_version?: string | null;
+            /** Status */
+            status: string;
+            /** Blocked Reason */
+            blocked_reason?: string | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Last Ip */
+            last_ip?: string | null;
+            /** Developer Options */
+            developer_options: boolean;
+            /** Is Rooted */
+            is_rooted: boolean;
+            /** Is Emulator */
+            is_emulator: boolean;
+            /** Debugger Attached */
+            debugger_attached: boolean;
+            /** Mock Location Enabled */
+            mock_location_enabled: boolean;
+            /** Integrity Verdict */
+            integrity_verdict?: string | null;
+            /** Security Reported At */
+            security_reported_at?: string | null;
+        };
+        /** DevicePage */
+        DevicePage: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["DeviceOut"][];
+        };
+        /**
+         * DevicePolicy
+         * @description Policy the mobile app should apply before allowing sensitive actions.
+         */
+        DevicePolicy: {
+            /** Developer Options Policy */
+            developer_options_policy: string;
+            /** Root Policy */
+            root_policy: string;
+            /** Emulator Policy */
+            emulator_policy: string;
+            /** Gps Enforcement Mode */
+            gps_enforcement_mode: string;
+            /** Gps Max Accuracy M */
+            gps_max_accuracy_m: number;
+            /** Max Active Devices */
+            max_active_devices: number;
+            /**
+             * Device Blocked
+             * @default false
+             */
+            device_blocked: boolean;
+            /**
+             * Submissions Allowed
+             * @default true
+             */
+            submissions_allowed: boolean;
+            /**
+             * Blocking Reasons
+             * @default []
+             */
+            blocking_reasons: string[];
+        };
+        /**
+         * DeviceStatusReport
+         * @description Posture reported by the mobile app. A modified app can lie, so this is a signal, not proof.
+         */
+        DeviceStatusReport: {
+            /**
+             * Developer Options
+             * @default false
+             */
+            developer_options: boolean;
+            /**
+             * Is Rooted
+             * @default false
+             */
+            is_rooted: boolean;
+            /**
+             * Is Emulator
+             * @default false
+             */
+            is_emulator: boolean;
+            /**
+             * Debugger Attached
+             * @default false
+             */
+            debugger_attached: boolean;
+            /**
+             * Mock Location Enabled
+             * @default false
+             */
+            mock_location_enabled: boolean;
+            /** App Version */
+            app_version?: string | null;
+            /** Os Version */
+            os_version?: string | null;
         };
         /**
          * DeviceTokenRegisterRequest
@@ -5074,6 +4918,15 @@ export interface components {
             new_stockist_visits?: number | null;
             /** Doctor Call Average */
             doctor_call_average?: number | null;
+            /** Chemist Call Average */
+            chemist_call_average?: number | null;
+            /** Stockist Call Average */
+            stockist_call_average?: number | null;
+            /**
+             * Call Average Target
+             * @default 8
+             */
+            call_average_target: number;
             /** Missing Doctor */
             missing_doctor?: number | null;
             /** Punch In Time */
@@ -5090,8 +4943,6 @@ export interface components {
             evening_calls?: number | null;
             /** Work Duration Minutes */
             work_duration_minutes?: number | null;
-            /** Total Pob */
-            total_pob?: number | null;
             /** Metrics */
             metrics?: components["schemas"]["MetricCardRowItem"][];
         };
@@ -5125,151 +4976,6 @@ export interface components {
             receipt_file_id?: number | null;
             /** Client Uuid */
             client_uuid?: string | null;
-        };
-        /**
-         * ExpenseLimitBulkItem
-         * @description Single item in bulk expense limits upsert.
-         */
-        ExpenseLimitBulkItem: {
-            /** Designation Code */
-            designation_code: string;
-            /** Expense Type Code */
-            expense_type_code: string;
-            /**
-             * Daily Limit
-             * @description Daily limit in INR
-             */
-            daily_limit: number;
-            /**
-             * Monthly Limit
-             * @description Monthly limit in INR
-             */
-            monthly_limit: number;
-            /** Effective From */
-            effective_from?: string | null;
-            /** Is Provisional */
-            is_provisional?: boolean | null;
-        };
-        /**
-         * ExpenseLimitBulkUpsertRequest
-         * @description Payload to upsert matrix of expense limits.
-         */
-        ExpenseLimitBulkUpsertRequest: {
-            /** Items */
-            items: components["schemas"]["ExpenseLimitBulkItem"][];
-            /** Reason */
-            reason?: string | null;
-        };
-        /**
-         * ExpenseLimitMatrixCell
-         * @description Limit details for a single designation x expense type cell.
-         */
-        ExpenseLimitMatrixCell: {
-            /** Id */
-            id?: number | null;
-            /** Daily Limit */
-            daily_limit: number;
-            /** Monthly Limit */
-            monthly_limit: number;
-            /**
-             * Is Provisional
-             * @default false
-             */
-            is_provisional: boolean;
-        };
-        /**
-         * ExpenseLimitMatrixResponse
-         * @description Matrix response of all designations x expense types.
-         */
-        ExpenseLimitMatrixResponse: {
-            /** Designations */
-            designations: {
-                [key: string]: string;
-            }[];
-            /** Expense Types */
-            expense_types: {
-                [key: string]: string;
-            }[];
-            /** Rows */
-            rows: components["schemas"]["ExpenseLimitMatrixRow"][];
-        };
-        /**
-         * ExpenseLimitMatrixRow
-         * @description Matrix row for a designation.
-         */
-        ExpenseLimitMatrixRow: {
-            /** Designation Code */
-            designation_code: string;
-            /** Designation Name */
-            designation_name: string;
-            /** Limits */
-            limits: {
-                [key: string]: components["schemas"]["ExpenseLimitMatrixCell"];
-            };
-        };
-        /**
-         * ExpenseLimitResponse
-         * @description Designation expense limit response.
-         */
-        ExpenseLimitResponse: {
-            /** Id */
-            id: number;
-            /** Designation Id */
-            designation_id?: number | null;
-            /** Designation Code */
-            designation_code: string;
-            /** Expense Type Id */
-            expense_type_id?: number | null;
-            /** Expense Type Code */
-            expense_type_code: string;
-            /** Daily Limit */
-            daily_limit: number;
-            /** Monthly Limit */
-            monthly_limit: number;
-            /**
-             * Effective From
-             * Format: date
-             */
-            effective_from: string;
-            /**
-             * Is Provisional
-             * @default false
-             */
-            is_provisional: boolean;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * ExpensePayoutRequest
-         * @description Payload to settle/pay out an approved expense claim.
-         */
-        ExpensePayoutRequest: {
-            /**
-             * Payment Date
-             * Format: date
-             */
-            payment_date?: string;
-            /**
-             * Reference No
-             * @description UTR / Bank transaction reference
-             */
-            reference_no: string;
-            /**
-             * Payment Mode
-             * @description NEFT, RTGS, UPI, CHEQUE, CASH
-             * @default NEFT
-             */
-            payment_mode: string;
-            /** Remarks */
-            remarks?: string | null;
-            /**
-             * Idempotency Key
-             * @description Client UUID for duplicate protection
-             */
-            idempotency_key?: string | null;
         };
         /**
          * ExpenseResponse
@@ -5338,113 +5044,6 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-        };
-        /** FinancialYearCreate */
-        FinancialYearCreate: {
-            /**
-             * Name
-             * @description Display name e.g. FY 2026-2027
-             */
-            name: string;
-            /**
-             * Code
-             * @description Code e.g. 2026-2027
-             */
-            code: string;
-            /**
-             * Start Date
-             * Format: date
-             * @description Start date of fiscal year e.g. 2026-04-01
-             */
-            start_date: string;
-            /**
-             * End Date
-             * Format: date
-             * @description End date of fiscal year e.g. 2027-03-31
-             */
-            end_date: string;
-            /**
-             * Is Current
-             * @description Flag indicating active current fiscal year
-             * @default false
-             */
-            is_current: boolean;
-            /**
-             * Is Active
-             * @description Active status
-             * @default true
-             */
-            is_active: boolean;
-            /**
-             * Description
-             * @description Notes / description
-             */
-            description?: string | null;
-        };
-        /** FinancialYearListResponse */
-        FinancialYearListResponse: {
-            /** Items */
-            items: components["schemas"]["FinancialYearResponse"][];
-            /** Total */
-            total: number;
-            /** Page */
-            page: number;
-            /** Page Size */
-            page_size: number;
-            /** Total Pages */
-            total_pages: number;
-        };
-        /** FinancialYearResponse */
-        FinancialYearResponse: {
-            /** Id */
-            id: number;
-            /** Name */
-            name: string;
-            /** Code */
-            code: string;
-            /**
-             * Start Date
-             * Format: date
-             */
-            start_date: string;
-            /**
-             * End Date
-             * Format: date
-             */
-            end_date: string;
-            /** Is Current */
-            is_current: boolean;
-            /** Is Active */
-            is_active: boolean;
-            /** Description */
-            description?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** FinancialYearUpdate */
-        FinancialYearUpdate: {
-            /** Name */
-            name?: string | null;
-            /** Code */
-            code?: string | null;
-            /** Start Date */
-            start_date?: string | null;
-            /** End Date */
-            end_date?: string | null;
-            /** Is Current */
-            is_current?: boolean | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Description */
-            description?: string | null;
         };
         /**
          * FollowUpCreate
@@ -5605,6 +5204,66 @@ export interface components {
             min_accuracy_m: number;
             /** Is Provisional */
             is_provisional?: boolean | null;
+        };
+        /** GpsEvidenceOut */
+        GpsEvidenceOut: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** User Name */
+            user_name?: string | null;
+            /** Device Id */
+            device_id?: string | null;
+            /** Kind */
+            kind: string;
+            /** Entity Type */
+            entity_type?: string | null;
+            /** Entity Id */
+            entity_id?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Accuracy M */
+            accuracy_m?: number | null;
+            /** Client Timestamp */
+            client_timestamp?: string | null;
+            /**
+             * Server Timestamp
+             * Format: date-time
+             */
+            server_timestamp: string;
+            /** Mock Flag */
+            mock_flag: boolean;
+            /** Provider */
+            provider?: string | null;
+            /** Speed Kmh */
+            speed_kmh?: number | null;
+            /** Distance Km */
+            distance_km?: number | null;
+            /** Decision */
+            decision: string;
+            /** Risk Level */
+            risk_level: string;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /** Ip Address */
+            ip_address?: string | null;
+        };
+        /** GpsEvidencePage */
+        GpsEvidencePage: {
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Items */
+            items: components["schemas"]["GpsEvidenceOut"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -5922,8 +5581,6 @@ export interface components {
             doctors_visited: number;
             /** Chemists Visited */
             chemists_visited: number;
-            /** Total Pob Today */
-            total_pob_today: number;
             /** Attendance Pct */
             attendance_pct: number;
             /** Not Checked In Count */
@@ -5980,6 +5637,7 @@ export interface components {
              * @description Plaintext login password
              */
             password: string;
+            device?: components["schemas"]["DeviceInfo"] | null;
         };
         /**
          * LogoutRequest
@@ -6004,11 +5662,6 @@ export interface components {
              * @default 0
              */
             total_calls: number;
-            /**
-             * Total Pob
-             * @default 0
-             */
-            total_pob: number;
             /**
              * Call Average
              * @default 0
@@ -6050,11 +5703,6 @@ export interface components {
              * @default 0
              */
             calls_today: number;
-            /**
-             * Total Pob Today
-             * @default 0
-             */
-            total_pob_today: number;
             /**
              * Pending Approvals Count
              * @default 0
@@ -6600,6 +6248,8 @@ export interface components {
              * @default -
              */
             formatted_value: string;
+            /** Target */
+            target?: number | null;
             /**
              * Kind
              * @default TABLE
@@ -6794,123 +6444,6 @@ export interface components {
             badge?: string | null;
         };
         /**
-         * MobileRegistrationBulkActionRequest
-         * @description Payload to bulk approve or reject registrations.
-         */
-        MobileRegistrationBulkActionRequest: {
-            /**
-             * Ids
-             * @description List of registration IDs
-             */
-            ids: number[];
-            /**
-             * Comment
-             * @description Approval or rejection notes
-             */
-            comment?: string | null;
-        };
-        /**
-         * MobileRegistrationBulkActionResponse
-         * @description Summary of bulk action outcomes.
-         */
-        MobileRegistrationBulkActionResponse: {
-            /** Total Processed */
-            total_processed: number;
-            /** Success Count */
-            success_count: number;
-            /** Failure Count */
-            failure_count: number;
-            /** Results */
-            results: components["schemas"]["MobileRegistrationRowResult"][];
-        };
-        /**
-         * MobileRegistrationListResponse
-         * @description Paginated mobile registration response.
-         */
-        MobileRegistrationListResponse: {
-            /** Items */
-            items: components["schemas"]["MobileRegistrationResponse"][];
-            /** Total */
-            total: number;
-            /** Page */
-            page: number;
-            /** Page Size */
-            page_size: number;
-            /** Total Pages */
-            total_pages: number;
-            /** Pending Count */
-            pending_count: number;
-        };
-        /**
-         * MobileRegistrationResponse
-         * @description Mobile registration single item response.
-         */
-        MobileRegistrationResponse: {
-            /** Id */
-            id: number;
-            /** Registration Code */
-            registration_code: string;
-            /** Employee Id */
-            employee_id: number;
-            /** Employee Name */
-            employee_name?: string | null;
-            /** Employee Email */
-            employee_email?: string | null;
-            /** Designation */
-            designation?: string | null;
-            /** Territory */
-            territory?: string | null;
-            /** City */
-            city?: string | null;
-            /** State */
-            state?: string | null;
-            /** Device Id Hash */
-            device_id_hash?: string | null;
-            /** Device Model */
-            device_model?: string | null;
-            /** App Version */
-            app_version?: string | null;
-            /** Status */
-            status: string;
-            /**
-             * Requested At
-             * Format: date-time
-             */
-            requested_at: string;
-            /** Decided By Id */
-            decided_by_id?: number | null;
-            /** Decided By Name */
-            decided_by_name?: string | null;
-            /** Decided At */
-            decided_at?: string | null;
-            /** Comment */
-            comment?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * MobileRegistrationRowResult
-         * @description Per-row outcome for bulk action.
-         */
-        MobileRegistrationRowResult: {
-            /** Id */
-            id: number;
-            /** Success */
-            success: boolean;
-            /** Status */
-            status: string;
-            /** Message */
-            message?: string | null;
-        };
-        /**
          * MonthlyExpenseSummaryResponse
          * @description Summary of monthly expenses for reporting and claim tracking.
          */
@@ -6929,6 +6462,471 @@ export interface components {
             total_pending: number;
             /** Claim Count */
             claim_count: number;
+        };
+        /**
+         * MrActivityAttendanceItem
+         * @description Detailed daily attendance row for the selected MR.
+         */
+        MrActivityAttendanceItem: {
+            /** Id */
+            id: number;
+            /**
+             * Attendance Date
+             * Format: date
+             */
+            attendance_date: string;
+            /**
+             * Punch In Time
+             * @default Not Available
+             */
+            punch_in_time: string;
+            /**
+             * Punch In Location
+             * @default Not Available
+             */
+            punch_in_location: string;
+            /**
+             * Punch In Gps
+             * @default Not Available
+             */
+            punch_in_gps: string;
+            /** Punch In Latitude */
+            punch_in_latitude?: number | null;
+            /** Punch In Longitude */
+            punch_in_longitude?: number | null;
+            /**
+             * Punch Out Time
+             * @default Not Available
+             */
+            punch_out_time: string;
+            /**
+             * Punch Out Location
+             * @default Not Available
+             */
+            punch_out_location: string;
+            /**
+             * Punch Out Gps
+             * @default Not Available
+             */
+            punch_out_gps: string;
+            /** Punch Out Latitude */
+            punch_out_latitude?: number | null;
+            /** Punch Out Longitude */
+            punch_out_longitude?: number | null;
+            /** Working Duration Minutes */
+            working_duration_minutes?: number | null;
+            /**
+             * Working Duration
+             * @default Not Available
+             */
+            working_duration: string;
+            /**
+             * Attendance Status
+             * @default PRESENT
+             */
+            attendance_status: string;
+            /**
+             * Verification Status
+             * @default Verified GPS
+             */
+            verification_status: string;
+            /**
+             * Review Status
+             * @default Not Reviewed
+             */
+            review_status: string;
+        };
+        /**
+         * MrActivityDailySummaryItem
+         * @description Date-wise rollup row across visits and attendance.
+         */
+        MrActivityDailySummaryItem: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Punch In Time
+             * @default Not Available
+             */
+            punch_in_time: string;
+            /**
+             * First Call Time
+             * @default Not Available
+             */
+            first_call_time: string;
+            /**
+             * Doctor Visits
+             * @default 0
+             */
+            doctor_visits: number;
+            /**
+             * Chemist Visits
+             * @default 0
+             */
+            chemist_visits: number;
+            /**
+             * Stockist Visits
+             * @default 0
+             */
+            stockist_visits: number;
+            /**
+             * Total Visits
+             * @default 0
+             */
+            total_visits: number;
+            /**
+             * Last Call Time
+             * @default Not Available
+             */
+            last_call_time: string;
+            /**
+             * Punch Out Time
+             * @default Not Available
+             */
+            punch_out_time: string;
+            /**
+             * Working Duration
+             * @default Not Available
+             */
+            working_duration: string;
+        };
+        /**
+         * MrActivityEmployeeOption
+         * @description Scoped MR option for the Individual MR Activity Report selector.
+         */
+        MrActivityEmployeeOption: {
+            /** Id */
+            id: number;
+            /** Full Name */
+            full_name: string;
+            /** Employee Code */
+            employee_code: string;
+            /**
+             * Territory Name
+             * @default Not Assigned
+             */
+            territory_name: string;
+            /**
+             * Role Code
+             * @default MR
+             */
+            role_code: string;
+        };
+        /**
+         * MrActivityMissingDoctorItem
+         * @description Uncovered doctor in the MR's assigned territories during the date range.
+         */
+        MrActivityMissingDoctorItem: {
+            /** Id */
+            id: number;
+            /**
+             * Code
+             * @default Not Available
+             */
+            code: string;
+            /** Doctor Name */
+            doctor_name: string;
+            /**
+             * Speciality
+             * @default Not Available
+             */
+            speciality: string;
+            /**
+             * Category
+             * @default Not Available
+             */
+            category: string;
+            /**
+             * Area Name
+             * @default Not Available
+             */
+            area_name: string;
+            /**
+             * Last Visit Date
+             * @default Never Visited
+             */
+            last_visit_date: string;
+            /** Days Since Last Visit */
+            days_since_last_visit?: number | null;
+            /**
+             * Status
+             * @default UNCOVERED
+             */
+            status: string;
+        };
+        /**
+         * MrActivityNewCustomerItem
+         * @description Newly enrolled customer created by the MR within the selected date range.
+         */
+        MrActivityNewCustomerItem: {
+            /** Id */
+            id: number;
+            /**
+             * Code
+             * @default Not Available
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /** Customer Type */
+            customer_type: string;
+            /**
+             * Created Date
+             * Format: date
+             */
+            created_date: string;
+            /**
+             * Area Name
+             * @default Not Available
+             */
+            area_name: string;
+            /**
+             * City Name
+             * @default Not Available
+             */
+            city_name: string;
+            /**
+             * Approval Status
+             * @default APPROVED
+             */
+            approval_status: string;
+            /**
+             * Address
+             * @default Not Available
+             */
+            address: string;
+        };
+        /**
+         * MrActivityReportHeader
+         * @description Report metadata header identifying the MR and selected window.
+         */
+        MrActivityReportHeader: {
+            /** Employee Id */
+            employee_id: number;
+            /** Mr Name */
+            mr_name: string;
+            /** Employee Code */
+            employee_code: string;
+            /** Territory Name */
+            territory_name: string;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Generated At */
+            generated_at: string;
+        };
+        /**
+         * MrActivityReportResponse
+         * @description Full Individual MR Activity Report payload.
+         */
+        MrActivityReportResponse: {
+            header: components["schemas"]["MrActivityReportHeader"];
+            summary: components["schemas"]["MrActivitySummaryCards"];
+            /** Doctor Visits */
+            doctor_visits?: components["schemas"]["MrActivityVisitItem"][];
+            /** New Doctors */
+            new_doctors?: components["schemas"]["MrActivityNewCustomerItem"][];
+            /** Chemist Visits */
+            chemist_visits?: components["schemas"]["MrActivityVisitItem"][];
+            /** New Chemists */
+            new_chemists?: components["schemas"]["MrActivityNewCustomerItem"][];
+            /** Stockist Visits */
+            stockist_visits?: components["schemas"]["MrActivityVisitItem"][];
+            /** New Stockists */
+            new_stockists?: components["schemas"]["MrActivityNewCustomerItem"][];
+            /** Attendance Records */
+            attendance_records?: components["schemas"]["MrActivityAttendanceItem"][];
+            /** Daily Summary */
+            daily_summary?: components["schemas"]["MrActivityDailySummaryItem"][];
+            /** Missing Doctors */
+            missing_doctors?: components["schemas"]["MrActivityMissingDoctorItem"][];
+        };
+        /**
+         * MrActivitySummaryCards
+         * @description All 15 authoritative KPIs for the Individual MR Activity Report.
+         */
+        MrActivitySummaryCards: {
+            /**
+             * Total Doctor Visits
+             * @default 0
+             */
+            total_doctor_visits: number;
+            /**
+             * New Doctor Visits
+             * @default 0
+             */
+            new_doctor_visits: number;
+            /**
+             * Doctor Call Average
+             * @default 0
+             */
+            doctor_call_average: number;
+            /**
+             * Doctor Call Average Target
+             * @default 8
+             */
+            doctor_call_average_target: number;
+            /**
+             * Total Chemist Visits
+             * @default 0
+             */
+            total_chemist_visits: number;
+            /**
+             * New Chemist Visits
+             * @default 0
+             */
+            new_chemist_visits: number;
+            /**
+             * Chemist Call Average
+             * @default 0
+             */
+            chemist_call_average: number;
+            /**
+             * Chemist Call Average Target
+             * @default 8
+             */
+            chemist_call_average_target: number;
+            /**
+             * Total Stockist Visits
+             * @default 0
+             */
+            total_stockist_visits: number;
+            /**
+             * New Stockist Visits
+             * @default 0
+             */
+            new_stockist_visits: number;
+            /**
+             * Stockist Call Average
+             * @default 0
+             */
+            stockist_call_average: number;
+            /**
+             * Stockist Call Average Target
+             * @default 8
+             */
+            stockist_call_average_target: number;
+            /**
+             * Missing Doctor Count
+             * @default 0
+             */
+            missing_doctor_count: number;
+            /**
+             * Punch In Time
+             * @default Not Available
+             */
+            punch_in_time: string;
+            /**
+             * First Call Time
+             * @default Not Available
+             */
+            first_call_time: string;
+            /**
+             * Last Call Time
+             * @default Not Available
+             */
+            last_call_time: string;
+            /**
+             * Punch Out Time
+             * @default Not Available
+             */
+            punch_out_time: string;
+            /** Total Working Duration Minutes */
+            total_working_duration_minutes?: number | null;
+            /**
+             * Total Working Duration
+             * @default Not Available
+             */
+            total_working_duration: string;
+        };
+        /**
+         * MrActivityVisitItem
+         * @description Detailed individual visit row for Doctor, Chemist, or Stockist sections.
+         */
+        MrActivityVisitItem: {
+            /** Id */
+            id: number;
+            /** Customer Id */
+            customer_id?: number | null;
+            /**
+             * Customer Code
+             * @default Not Available
+             */
+            customer_code: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Type */
+            customer_type: string;
+            /**
+             * Speciality Or Contact
+             * @default Not Available
+             */
+            speciality_or_contact: string;
+            /**
+             * Visit Date
+             * Format: date
+             */
+            visit_date: string;
+            /** Visit Time */
+            visit_time: string;
+            /**
+             * Call Purpose
+             * @default Not Available
+             */
+            call_purpose: string;
+            /**
+             * Visit Type
+             * @default INDEPENDENT
+             */
+            visit_type: string;
+            /**
+             * Remarks
+             * @default Not Available
+             */
+            remarks: string;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Gps Coordinates
+             * @default Not Available
+             */
+            gps_coordinates: string;
+            /**
+             * Gps Address
+             * @default Not Available
+             */
+            gps_address: string;
+            /**
+             * Is Geofence Verified
+             * @default false
+             */
+            is_geofence_verified: boolean;
+            /**
+             * Geofence Status
+             * @default UNVERIFIED
+             */
+            geofence_status: string;
+            /**
+             * Visit Status
+             * @default SUBMITTED
+             */
+            visit_status: string;
+            /**
+             * Review Status
+             * @default Not Reviewed
+             */
+            review_status: string;
         };
         /**
          * MrDashboardResponse
@@ -6969,10 +6967,30 @@ export interface components {
              */
             chemists_visited: number;
             /**
-             * Pob Today
+             * Stockists Visited
              * @default 0
              */
-            pob_today: number;
+            stockists_visited: number;
+            /**
+             * Doctor Call Average
+             * @default 0
+             */
+            doctor_call_average: number;
+            /**
+             * Chemist Call Average
+             * @default 0
+             */
+            chemist_call_average: number;
+            /**
+             * Stockist Call Average
+             * @default 0
+             */
+            stockist_call_average: number;
+            /**
+             * Call Average Target
+             * @default 8
+             */
+            call_average_target: number;
             /**
              * Monthly Visits
              * @default 0
@@ -6983,11 +7001,6 @@ export interface components {
              * @default 240
              */
             monthly_target: number;
-            /**
-             * Monthly Pob
-             * @default 0
-             */
-            monthly_pob: number;
             /**
              * Pending Followups Count
              * @default 0
@@ -7250,167 +7263,6 @@ export interface components {
             total_count: number;
         };
         /**
-         * OrderCreate
-         * @description Payload to create and book a commercial order.
-         */
-        OrderCreate: {
-            /**
-             * Customer Type
-             * @description CHEMIST or STOCKIST
-             */
-            customer_type: string;
-            /** Customer Id */
-            customer_id: number;
-            /** Expected Delivery Date */
-            expected_delivery_date?: string | null;
-            /**
-             * Payment Terms
-             * @default Net 30 Days
-             */
-            payment_terms: string | null;
-            /** Notes */
-            notes?: string | null;
-            /** Items */
-            items: components["schemas"]["OrderItemCreate"][];
-        };
-        /**
-         * OrderItemCreate
-         * @description Payload to add an item to an order.
-         */
-        OrderItemCreate: {
-            /** Product Id */
-            product_id: number;
-            /** Quantity */
-            quantity: number;
-            /** Unit Price */
-            unit_price: number;
-            /**
-             * Free Quantity
-             * @default 0
-             */
-            free_quantity: number;
-        };
-        /**
-         * OrderItemResponse
-         * @description Line item representation.
-         */
-        OrderItemResponse: {
-            /** Id */
-            id: number;
-            /** Order Id */
-            order_id: number;
-            /** Product Id */
-            product_id: number;
-            /** Product Name */
-            product_name?: string | null;
-            /** Product Code */
-            product_code?: string | null;
-            /** Quantity */
-            quantity: number;
-            /** Unit Price */
-            unit_price: number;
-            /** Total Price */
-            total_price: number;
-            /** Free Quantity */
-            free_quantity: number;
-        };
-        /**
-         * OrderResponse
-         * @description Full order details response.
-         */
-        OrderResponse: {
-            /** Id */
-            id: number;
-            /** Order Number */
-            order_number: string;
-            /** Customer Type */
-            customer_type: string;
-            /** Customer Id */
-            customer_id: number;
-            /** Customer Name */
-            customer_name?: string | null;
-            /** Owner Name */
-            owner_name?: string | null;
-            /** User Id */
-            user_id: number;
-            /** User Name */
-            user_name?: string | null;
-            /** Territory Code */
-            territory_code?: string | null;
-            /** Assigned Emp Name */
-            assigned_emp_name?: string | null;
-            /** Assigned Terr Code */
-            assigned_terr_code?: string | null;
-            /** Assigned Terr Name */
-            assigned_terr_name?: string | null;
-            /** Remarks */
-            remarks?: string | null;
-            /** Total Amount */
-            total_amount: number;
-            /** Status */
-            status: string;
-            /** Expected Delivery Date */
-            expected_delivery_date?: string | null;
-            /** Payment Terms */
-            payment_terms?: string | null;
-            /** Notes */
-            notes?: string | null;
-            /**
-             * Items
-             * @default []
-             */
-            items: components["schemas"]["OrderItemResponse"][];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * OrderStatusUpdateRequest
-         * @description Payload to update order status.
-         */
-        OrderStatusUpdateRequest: {
-            /**
-             * Status
-             * @description SUBMITTED, CONFIRMED, DISPATCHED, DELIVERED, CANCELLED
-             */
-            status: string;
-            /** Notes */
-            notes?: string | null;
-        };
-        /**
-         * OrdersSummaryResponse
-         * @description Aggregate KPI metrics for commercial orders.
-         */
-        OrdersSummaryResponse: {
-            /** Total Orders */
-            total_orders: number;
-            /** Total Amount */
-            total_amount: number;
-            /** Chemist Orders Count */
-            chemist_orders_count: number;
-            /** Chemist Orders Amount */
-            chemist_orders_amount: number;
-            /** Stockist Orders Count */
-            stockist_orders_count: number;
-            /** Stockist Orders Amount */
-            stockist_orders_amount: number;
-            /** Submitted Count */
-            submitted_count: number;
-            /** Confirmed Count */
-            confirmed_count: number;
-            /** Dispatched Count */
-            dispatched_count: number;
-            /** Delivered Count */
-            delivered_count: number;
-        };
-        /**
          * PendingApprovalsSummary
          * @description Summary of pending approval requests categorized by entity type.
          */
@@ -7520,128 +7372,6 @@ export interface components {
             created_at: string;
         };
         /**
-         * ProductCreate
-         * @description Payload to add a new product.
-         */
-        ProductCreate: {
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-            /**
-             * Brand
-             * @default Mediate Pharma
-             */
-            brand: string;
-            /** Category */
-            category: string;
-            /** Composition */
-            composition?: string | null;
-            /** Strength */
-            strength?: string | null;
-            /**
-             * Packaging
-             * @default 10x10 Tablets
-             */
-            packaging: string;
-            /** Mrp */
-            mrp: number;
-            /** Ptr */
-            ptr: number;
-            /** Pts */
-            pts: number;
-            /**
-             * Gst Rate
-             * @default 12
-             */
-            gst_rate: number;
-            /** Indications */
-            indications?: string | null;
-            /** Dosage Guidelines */
-            dosage_guidelines?: string | null;
-            /**
-             * Is Sample Available
-             * @default true
-             */
-            is_sample_available: boolean;
-        };
-        /**
-         * ProductResponse
-         * @description Full pharmaceutical product response.
-         */
-        ProductResponse: {
-            /** Id */
-            id: number;
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-            /** Brand */
-            brand: string;
-            /** Category */
-            category: string;
-            /** Composition */
-            composition?: string | null;
-            /** Strength */
-            strength?: string | null;
-            /** Packaging */
-            packaging: string;
-            /** Mrp */
-            mrp: number;
-            /** Ptr */
-            ptr: number;
-            /** Pts */
-            pts: number;
-            /** Gst Rate */
-            gst_rate: number;
-            /** Indications */
-            indications?: string | null;
-            /** Dosage Guidelines */
-            dosage_guidelines?: string | null;
-            /** Is Sample Available */
-            is_sample_available: boolean;
-            /** Is Active */
-            is_active: boolean;
-            /**
-             * Visual Aids
-             * @default []
-             */
-            visual_aids: components["schemas"]["ProductVisualAidResponse"][];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * ProductVisualAidResponse
-         * @description Visual aid slide response.
-         */
-        ProductVisualAidResponse: {
-            /** Id */
-            id: number;
-            /** Product Id */
-            product_id: number;
-            /** Title */
-            title: string;
-            /** Image Url */
-            image_url?: string | null;
-            /** Slide Order */
-            slide_order: number;
-            /** Key Talk Points */
-            key_talk_points?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /**
          * ProfileUpdateRequest
          * @description Self-service profile update request.
          */
@@ -7735,7 +7465,7 @@ export interface components {
             phone?: string | null;
             /**
              * Role Code
-             * @description Requested role: MR, MANAGER, or ADMIN
+             * @description Role to assign: MR, MANAGER, or ADMIN (ADMIN requires an admin caller)
              * @default MR
              */
             role_code: string;
@@ -7949,11 +7679,6 @@ export interface components {
              */
             stockist_calls: number;
             /**
-             * Total Pob
-             * @default 0
-             */
-            total_pob: number;
-            /**
              * Average Calls Per Day
              * @default 0
              */
@@ -8014,6 +7739,42 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ReviewDecisionRequest */
+        ReviewDecisionRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "APPROVED" | "REJECTED";
+            /** Comments */
+            comments?: string | null;
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /** Id */
+            id: number;
+            /** Entity Type */
+            entity_type: string;
+            /** Entity Id */
+            entity_id: number;
+            /** Owner Id */
+            owner_id: number;
+            /** Reviewer Id */
+            reviewer_id: number;
+            /** Decision */
+            decision: string;
+            /** Comments */
+            comments?: string | null;
+            /** Created At */
+            created_at: string;
+        };
+        /** ReviewStatusOut */
+        ReviewStatusOut: {
+            /** Entity Id */
+            entity_id: number;
+            /** Decision */
+            decision?: string | null;
+        };
         /**
          * RoleCreate
          * @description Payload to create a new role.
@@ -8052,423 +7813,100 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
-        /**
-         * SampleAllocationBulkCreate
-         * @description Bulk monthly sample allocation payload.
-         */
-        SampleAllocationBulkCreate: {
-            /** Month */
-            month: number;
-            /** Year */
-            year: number;
-            /** Allocations */
-            allocations: components["schemas"]["SampleAllocationBulkItem"][];
-        };
-        /** SampleAllocationBulkItem */
-        SampleAllocationBulkItem: {
-            /** User Id */
-            user_id: number;
-            /** Product Id */
-            product_id: number;
-            /** Allocated Quantity */
-            allocated_quantity: number;
-        };
-        /**
-         * SampleAllocationCreate
-         * @description Payload to create or update monthly sample quota for an employee.
-         */
-        SampleAllocationCreate: {
-            /**
-             * User Id
-             * @description Target field representative user ID
-             */
-            user_id: number;
-            /**
-             * Product Id
-             * @description Product ID
-             */
-            product_id: number;
-            /**
-             * Month
-             * @description Allocation calendar month
-             */
-            month: number;
-            /**
-             * Year
-             * @description Allocation calendar year
-             */
-            year: number;
-            /**
-             * Allocated Quantity
-             * @description Target quota in units
-             */
-            allocated_quantity: number;
-        };
-        /**
-         * SampleAllocationListResponse
-         * @description Paginated list of sample allocations.
-         */
-        SampleAllocationListResponse: {
-            /** Items */
-            items: components["schemas"]["SampleAllocationResponse"][];
-            /** Total */
-            total: number;
-            /** Page */
-            page: number;
-            /** Page Size */
-            page_size: number;
-            /** Total Pages */
-            total_pages: number;
-        };
-        /**
-         * SampleAllocationResponse
-         * @description Sample monthly allocation output.
-         */
-        SampleAllocationResponse: {
+        /** SecurityEventOut */
+        SecurityEventOut: {
             /** Id */
             id: number;
+            /** Event Id */
+            event_id: string;
+            /** Event Type */
+            event_type: string;
+            /** Risk Level */
+            risk_level: string;
             /** User Id */
-            user_id: number;
+            user_id?: number | null;
             /** User Name */
             user_name?: string | null;
-            /** Employee Code */
-            employee_code?: string | null;
-            /** Product Id */
-            product_id: number;
-            /** Product Name */
-            product_name?: string | null;
-            /** Product Code */
-            product_code?: string | null;
-            /** Month */
-            month: number;
-            /** Year */
-            year: number;
-            /** Allocated Quantity */
-            allocated_quantity: number;
-            /** Issued Quantity */
-            issued_quantity: number;
-            /** Distributed Quantity */
-            distributed_quantity: number;
-            /** Balance Quantity */
-            balance_quantity: number;
-            /** Allocated By Name */
-            allocated_by_name?: string | null;
+            /** Device Id */
+            device_id?: string | null;
+            /** Ip Address */
+            ip_address?: string | null;
+            /** Request Id */
+            request_id?: string | null;
+            /** Description */
+            description: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
-        /**
-         * SampleBatchResponse
-         * @description Available batch inventory at Head Office depot.
-         */
-        SampleBatchResponse: {
-            /** Id */
-            id: number;
-            /** Product Id */
-            product_id: number;
-            /** Product Name */
-            product_name?: string | null;
-            /** Batch Number */
-            batch_number: string;
-            /** Mfg Date */
-            mfg_date?: string | null;
-            /**
-             * Expiry Date
-             * Format: date
-             */
-            expiry_date: string;
-            /** Quantity Received */
-            quantity_received: number;
-            /** Quantity Allocated */
-            quantity_allocated: number;
-            /** Quantity Issued */
-            quantity_issued: number;
-            /** Quantity Balance */
-            quantity_balance: number;
-            /** Days To Expiry */
-            days_to_expiry: number;
-            /** Expiry Status */
-            expiry_status: string;
-        };
-        /**
-         * SampleInwardCreate
-         * @description Payload to record new promotional sample stock inward at HO.
-         */
-        SampleInwardCreate: {
-            /**
-             * Challan Number
-             * @description Supplier or manufacturing inward challan/invoice number
-             */
-            challan_number: string;
-            /**
-             * Inward Date
-             * Format: date
-             * @description Date of physical arrival at depot
-             */
-            inward_date: string;
-            /**
-             * Product Id
-             * @description Target pharmaceutical product ID
-             */
-            product_id: number;
-            /**
-             * Batch Number
-             * @description Batch number
-             */
-            batch_number: string;
-            /**
-             * Mfg Date
-             * @description Manufacturing date
-             */
-            mfg_date?: string | null;
-            /**
-             * Expiry Date
-             * Format: date
-             * @description Expiry date (must be in future)
-             */
-            expiry_date: string;
-            /**
-             * Quantity
-             * @description Quantity inwarded in packs/units
-             */
-            quantity: number;
-            /**
-             * Unit Cost
-             * @description Unit cost per sample
-             * @default 0
-             */
-            unit_cost: number;
-            /**
-             * Supplier Name
-             * @description Supplier / Manufacturing unit name
-             */
-            supplier_name?: string | null;
-            /**
-             * Remarks
-             * @description Inspection or warehouse remarks
-             */
-            remarks?: string | null;
-        };
-        /**
-         * SampleInwardListResponse
-         * @description Paginated list of sample inward records.
-         */
-        SampleInwardListResponse: {
-            /** Items */
-            items: components["schemas"]["SampleInwardResponse"][];
+        /** SecurityEventPage */
+        SecurityEventPage: {
             /** Total */
             total: number;
             /** Page */
             page: number;
             /** Page Size */
             page_size: number;
-            /** Total Pages */
-            total_pages: number;
-        };
-        /**
-         * SampleInwardResponse
-         * @description Sample inward record output.
-         */
-        SampleInwardResponse: {
-            /** Id */
-            id: number;
-            /** Challan Number */
-            challan_number: string;
-            /**
-             * Inward Date
-             * Format: date
-             */
-            inward_date: string;
-            /** Product Id */
-            product_id: number;
-            /** Product Name */
-            product_name?: string | null;
-            /** Product Code */
-            product_code?: string | null;
-            /** Batch Number */
-            batch_number: string;
-            /** Mfg Date */
-            mfg_date?: string | null;
-            /**
-             * Expiry Date
-             * Format: date
-             */
-            expiry_date: string;
-            /** Quantity */
-            quantity: number;
-            /** Unit Cost */
-            unit_cost: number;
-            /** Supplier Name */
-            supplier_name?: string | null;
-            /** Remarks */
-            remarks?: string | null;
-            /** Received By Id */
-            received_by_id?: number | null;
-            /** Received By Name */
-            received_by_name?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /**
-         * SampleIssueAcknowledgeRequest
-         * @description Field representative acknowledgment of receipt.
-         */
-        SampleIssueAcknowledgeRequest: {
-            /**
-             * Received Date
-             * Format: date
-             * @description Date samples physically received
-             */
-            received_date: string;
-            /**
-             * Remarks
-             * @description Condition on arrival notes
-             */
-            remarks?: string | null;
-        };
-        /**
-         * SampleIssueCreate
-         * @description Payload to physically issue samples to field representative.
-         */
-        SampleIssueCreate: {
-            /**
-             * User Id
-             * @description Field representative recipient user ID
-             */
-            user_id: number;
-            /**
-             * Product Id
-             * @description Product ID
-             */
-            product_id: number;
-            /**
-             * Batch Number
-             * @description Selected available stock batch number
-             */
-            batch_number: string;
-            /**
-             * Quantity
-             * @description Quantity to dispatch
-             */
-            quantity: number;
-            /**
-             * Dispatch Mode
-             * @description HANDOVER, COURIER, DEPOT_PICKUP
-             * @default COURIER
-             */
-            dispatch_mode: string;
-            /**
-             * Tracking Reference
-             * @description Courier docket / tracking number
-             */
-            tracking_reference?: string | null;
-            /**
-             * Remarks
-             * @description Dispatch instructions or notes
-             */
-            remarks?: string | null;
-        };
-        /**
-         * SampleIssueListResponse
-         * @description Paginated list of sample issue dispatches.
-         */
-        SampleIssueListResponse: {
             /** Items */
-            items: components["schemas"]["SampleIssueResponse"][];
-            /** Total */
-            total: number;
-            /** Page */
-            page: number;
-            /** Page Size */
-            page_size: number;
-            /** Total Pages */
-            total_pages: number;
+            items: components["schemas"]["SecurityEventOut"][];
+        };
+        /** SecuritySummary */
+        SecuritySummary: {
+            /** Window Hours */
+            window_hours: number;
+            /** Total Events */
+            total_events: number;
+            /** By Risk */
+            by_risk: {
+                [key: string]: number;
+            };
+            /** By Type */
+            by_type: {
+                [key: string]: number;
+            };
+            /** Blocked Devices */
+            blocked_devices: number;
+            /** Devices With Developer Options */
+            devices_with_developer_options: number;
+            /** Gps Blocked */
+            gps_blocked: number;
+            /** Gps Flagged */
+            gps_flagged: number;
+            /** Active Sessions */
+            active_sessions: number;
+            /** Recent Critical */
+            recent_critical: components["schemas"]["SecurityEventOut"][];
         };
         /**
-         * SampleIssueResponse
-         * @description Sample dispatch / issue record output.
+         * SessionInfo
+         * @description An active login session (one refresh-token family).
          */
-        SampleIssueResponse: {
-            /** Id */
-            id: number;
-            /** Issue Number */
-            issue_number: string;
+        SessionInfo: {
+            /** Session Id */
+            session_id: string;
+            /** Device Id */
+            device_id?: string | null;
+            /** Ip Address */
+            ip_address?: string | null;
+            /** User Agent */
+            user_agent?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
             /**
-             * Issue Date
-             * Format: date
+             * Current
+             * @default false
              */
-            issue_date: string;
-            /** User Id */
-            user_id: number;
-            /** User Name */
-            user_name?: string | null;
-            /** Employee Code */
-            employee_code?: string | null;
-            /** Product Id */
-            product_id: number;
-            /** Product Name */
-            product_name?: string | null;
-            /** Product Code */
-            product_code?: string | null;
-            /** Batch Number */
-            batch_number: string;
-            /** Quantity */
-            quantity: number;
-            /** Dispatch Mode */
-            dispatch_mode: string;
-            /** Tracking Reference */
-            tracking_reference?: string | null;
-            /** Status */
-            status: string;
-            /** Received Date */
-            received_date?: string | null;
-            /** Remarks */
-            remarks?: string | null;
-            /** Issued By Name */
-            issued_by_name?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /**
-         * SampleStockBalanceResponse
-         * @description High-level sample stock balance report item.
-         */
-        SampleStockBalanceResponse: {
-            /** Product Id */
-            product_id: number;
-            /** Product Name */
-            product_name: string;
-            /** Product Code */
-            product_code: string;
-            /** Category */
-            category: string;
-            /** Packaging */
-            packaging: string;
-            /** Ho Balance */
-            ho_balance: number;
-            /** Total Allocated */
-            total_allocated: number;
-            /** Total Issued */
-            total_issued: number;
-            /** Total Sampled Dcr */
-            total_sampled_dcr: number;
-            /** Mr Holding Balance */
-            mr_holding_balance: number;
-            /** Active Batches Count */
-            active_batches_count: number;
+            current: boolean;
         };
         /**
          * SettingBulkItem
@@ -8815,95 +8253,6 @@ export interface components {
             credit_days?: number | null;
             /** Is Active */
             is_active?: boolean | null;
-        };
-        /**
-         * TargetCreateOrUpdate
-         * @description Payload to create or update an MR's monthly target.
-         */
-        TargetCreateOrUpdate: {
-            /**
-             * User Id
-             * @description Target MR user ID
-             */
-            user_id: number;
-            /**
-             * Year
-             * @description Target year
-             */
-            year: number;
-            /**
-             * Month
-             * @description Target month (1-12)
-             */
-            month: number;
-            /**
-             * Visit Target
-             * @description Monthly call/visit target
-             * @default 0
-             */
-            visit_target: number;
-            /**
-             * Doctor Call Target
-             * @description Doctor visit target
-             * @default 0
-             */
-            doctor_call_target: number;
-            /**
-             * Chemist Call Target
-             * @description Chemist visit target
-             * @default 0
-             */
-            chemist_call_target: number;
-            /**
-             * Primary Sales Target
-             * @description Primary sales target (Rs)
-             * @default 0
-             */
-            primary_sales_target: number;
-            /**
-             * Secondary Sales Target
-             * @description Secondary sales / POB target (Rs)
-             * @default 0
-             */
-            secondary_sales_target: number;
-        };
-        /**
-         * TargetResponse
-         * @description Response representation of a target.
-         */
-        TargetResponse: {
-            /** Id */
-            id: number;
-            /** User Id */
-            user_id: number;
-            /** User Name */
-            user_name?: string | null;
-            /** Year */
-            year: number;
-            /** Month */
-            month: number;
-            /** Visit Target */
-            visit_target: number;
-            /** Doctor Call Target */
-            doctor_call_target: number;
-            /** Chemist Call Target */
-            chemist_call_target: number;
-            /** Primary Sales Target */
-            primary_sales_target: number;
-            /** Secondary Sales Target */
-            secondary_sales_target: number;
-        };
-        /**
-         * TargetsListResponse
-         * @description List of targets returned for a month/year query.
-         */
-        TargetsListResponse: {
-            /** Year */
-            year: number;
-            /** Month */
-            month: number;
-            /** Items */
-            items: components["schemas"]["TargetResponse"][];
         };
         /**
          * TaskCommentCreate
@@ -9772,11 +9121,6 @@ export interface components {
             employee_name?: string | null;
             /** City */
             city?: string | null;
-            /**
-             * Pob Amount
-             * @default 0
-             */
-            pob_amount: number;
         };
         /**
          * VisitsSummaryResponse
@@ -9791,23 +9135,6 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
-        };
-        /**
-         * VisualAidCreate
-         * @description Payload to add visual aid slide.
-         */
-        VisualAidCreate: {
-            /** Title */
-            title: string;
-            /** Image Url */
-            image_url?: string | null;
-            /**
-             * Slide Order
-             * @default 1
-             */
-            slide_order: number;
-            /** Key Talk Points */
-            key_talk_points?: string | null;
         };
         /**
          * WorkflowItemResponse
@@ -10118,6 +9445,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_auth_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"][];
+                };
+            };
+        };
+    };
+    revoke_session_api_v1_auth_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -12672,6 +12050,43 @@ export interface operations {
             };
         };
     };
+    export_visits_summary_api_v1_dashboard_visits_summary_export_get: {
+        parameters: {
+            query?: {
+                format?: string;
+                from?: string;
+                to?: string;
+                employee_id?: number | null;
+                employee_ids?: number[] | null;
+                state_id?: number | null;
+                territory_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_metric_drilldown_api_v1_dashboard_visits_summary__employee_id__metrics__metric_key__get: {
         parameters: {
             query?: {
@@ -12878,6 +12293,8 @@ export interface operations {
                 user_id?: number | null;
                 dcr_date?: string | null;
                 customer_type?: string | null;
+                /** @description Filter by call purpose */
+                call_purpose?: ("GROUP" | "REGULAR" | "REMINDER") | null;
                 skip?: number;
                 limit?: number;
             };
@@ -13167,9 +12584,114 @@ export interface operations {
             };
         };
     };
-    get_inbox_api_v1_approvals_inbox_get: {
+    decide_api_v1_approvals_reviews__entity_type___entity_id__decision_post: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                entity_type: "ATTENDANCE" | "VISIT";
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_status_api_v1_approvals_reviews_status_get: {
+        parameters: {
+            query: {
+                entity_type: "ATTENDANCE" | "VISIT";
+                /** @description Comma separated record ids */
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStatusOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_history_api_v1_approvals_reviews_history__entity_type___entity_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_type: "ATTENDANCE" | "VISIT";
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_inbox_api_v1_approvals_inbox_get: {
+        parameters: {
+            query?: {
+                /** @description PENDING = awaiting a decision (default); HISTORY = recently decided. */
+                scope?: "PENDING" | "HISTORY";
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13183,6 +12705,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalRequestResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -13649,61 +13180,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonthlyExpenseSummaryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_payout_modes_api_v1_expenses_payout_modes_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
-                };
-            };
-        };
-    };
-    process_payout_api_v1_expenses__expense_id__payout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                expense_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExpensePayoutRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExpenseResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14476,6 +13952,113 @@ export interface operations {
             };
         };
     };
+    list_mr_activity_employees_api_v1_reports_mr_activity_mrs_get: {
+        parameters: {
+            query?: {
+                /** @description Search MR by name or employee code */
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrActivityEmployeeOption"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_individual_mr_activity_report_api_v1_reports_mr_activity_get: {
+        parameters: {
+            query: {
+                /** @description Target MR employee ID */
+                employee_id: number;
+                /** @description Start date (inclusive) */
+                from_date?: string;
+                /** @description End date (inclusive) */
+                to_date?: string;
+                /** @description Optional search term for detail tables */
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrActivityReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_individual_mr_activity_report_api_v1_reports_mr_activity_export_get: {
+        parameters: {
+            query: {
+                /** @description Target MR employee ID */
+                employee_id: number;
+                /** @description Start date (inclusive) */
+                from_date?: string;
+                /** @description End date (inclusive) */
+                to_date?: string;
+                format?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_report_definition_api_v1_reports__key__get: {
         parameters: {
             query?: never;
@@ -14603,387 +14186,6 @@ export interface operations {
                     "application/json": unknown;
                     "application/pdf": unknown;
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_categories_api_v1_products_categories_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
-                };
-            };
-        };
-    };
-    list_products_api_v1_products_get: {
-        parameters: {
-            query?: {
-                /** @description Therapy category filter */
-                category?: string | null;
-                /** @description Search by name, composition, brand, or SKU */
-                search?: string | null;
-                /** @description Filter products with samples available */
-                is_sample_available?: boolean | null;
-                skip?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_product_api_v1_products_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProductCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_product_api_v1_products__product_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                product_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_visual_aid_api_v1_products__product_id__visual_aids_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                product_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VisualAidCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductVisualAidResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_orders_summary_api_v1_orders_summary_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrdersSummaryResponse"];
-                };
-            };
-        };
-    };
-    list_orders_api_v1_orders_get: {
-        parameters: {
-            query?: {
-                /** @description CHEMIST or STOCKIST */
-                customer_type?: string | null;
-                /** @description Specific customer ID */
-                customer_id?: number | null;
-                /** @description SUBMITTED, CONFIRMED, DELIVERED, CANCELLED */
-                status?: string | null;
-                skip?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_order_api_v1_orders_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_order_api_v1_orders__order_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_order_status_api_v1_orders__order_id__status_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderStatusUpdateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_targets_api_v1_targets_get: {
-        parameters: {
-            query?: {
-                /** @description Year (defaults to current year) */
-                year?: number | null;
-                /** @description Month (defaults to current month) */
-                month?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TargetsListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_target_api_v1_targets_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TargetCreateOrUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TargetResponse"];
                 };
             };
             /** @description Validation Error */
@@ -15453,122 +14655,6 @@ export interface operations {
             };
         };
     };
-    list_expense_limits_api_v1_expense_limits_get: {
-        parameters: {
-            query?: {
-                designation_id?: number | null;
-                expense_type_id?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExpenseLimitResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_expense_limits_matrix_api_v1_expense_limits_matrix_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExpenseLimitMatrixResponse"];
-                };
-            };
-        };
-    };
-    bulk_upsert_expense_limits_api_v1_expense_limits_bulk_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExpenseLimitBulkUpsertRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExpenseLimitResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    confirm_expense_limit_api_v1_expense_limits__limit_id__confirm_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                limit_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExpenseLimitResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_mapping_capabilities_api_v1_mappings_capabilities_get: {
         parameters: {
             query?: never;
@@ -15991,148 +15077,6 @@ export interface operations {
             };
         };
     };
-    get_month_calendar_api_v1_calendar_month_get: {
-        parameters: {
-            query?: {
-                /** @description Employee ID (defaults to authenticated user) */
-                employee_id?: number | null;
-                /** @description Calendar year (defaults to current year) */
-                year?: number | null;
-                /** @description Calendar month (1-12, defaults to current month) */
-                month?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CalendarMonthResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_mobile_registrations_api_v1_mobile_registrations_get: {
-        parameters: {
-            query?: {
-                /** @description Filter by status (PENDING, APPROVED, REJECTED, ALL) */
-                status?: string | null;
-                /** @description Search employee name, code, model */
-                search?: string | null;
-                /** @description Filter by employee state IDs */
-                state_id?: number[] | null;
-                /** @description Filter by employee city IDs */
-                city_id?: number[] | null;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MobileRegistrationListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    bulk_approve_registrations_api_v1_mobile_registrations_approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MobileRegistrationBulkActionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MobileRegistrationBulkActionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    bulk_reject_registrations_api_v1_mobile_registrations_reject_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MobileRegistrationBulkActionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MobileRegistrationBulkActionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     preview_delete_visits_api_v1_admin_visits_delete_preview_post: {
         parameters: {
             query?: never;
@@ -16219,558 +15163,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestoreVisitsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_sample_inwards_api_v1_stock_samples_inward_get: {
-        parameters: {
-            query?: {
-                /** @description Filter by product ID */
-                product_id?: number | null;
-                /** @description Filter by batch number */
-                batch_number?: string | null;
-                /** @description Search challan, product, supplier */
-                search?: string | null;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleInwardListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_sample_inward_api_v1_stock_samples_inward_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SampleInwardCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleInwardResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_sample_allocations_api_v1_stock_samples_allocations_get: {
-        parameters: {
-            query?: {
-                /** @description Filter by employee ID */
-                user_id?: number | null;
-                /** @description Filter by product ID */
-                product_id?: number | null;
-                /** @description Filter by calendar month */
-                month?: number | null;
-                /** @description Filter by calendar year */
-                year?: number | null;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleAllocationListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_sample_allocation_api_v1_stock_samples_allocations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SampleAllocationCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleAllocationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    bulk_sample_allocation_api_v1_stock_samples_allocations_bulk_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SampleAllocationBulkCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_sample_issues_api_v1_stock_samples_issues_get: {
-        parameters: {
-            query?: {
-                /** @description Filter by recipient user ID */
-                user_id?: number | null;
-                /** @description Filter by product ID */
-                product_id?: number | null;
-                /** @description Filter by dispatch status */
-                status?: string | null;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleIssueListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_sample_issue_api_v1_stock_samples_issues_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SampleIssueCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleIssueResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    acknowledge_sample_issue_api_v1_stock_samples_issues__issue_id__acknowledge_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                issue_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SampleIssueAcknowledgeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleIssueResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_sample_batches_api_v1_stock_samples_batches_get: {
-        parameters: {
-            query?: {
-                /** @description Filter by product ID */
-                product_id?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleBatchResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_sample_stock_balance_api_v1_stock_samples_balance_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SampleStockBalanceResponse"][];
-                };
-            };
-        };
-    };
-    list_financial_years_api_v1_financial_years_get: {
-        parameters: {
-            query?: {
-                /** @description Search by name or code */
-                search?: string | null;
-                /** @description Filter current active fiscal year */
-                is_current?: boolean | null;
-                /** @description Filter active status */
-                is_active?: boolean | null;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FinancialYearListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_financial_year_api_v1_financial_years_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FinancialYearCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FinancialYearResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_current_financial_year_api_v1_financial_years_current_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FinancialYearResponse"] | null;
-                };
-            };
-        };
-    };
-    get_financial_year_api_v1_financial_years__year_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                year_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FinancialYearResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_financial_year_api_v1_financial_years__year_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                year_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FinancialYearUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FinancialYearResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_financial_year_api_v1_financial_years__year_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                year_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_current_financial_year_api_v1_financial_years__year_id__set_current_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                year_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FinancialYearResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16979,6 +15371,327 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_security_summary_get: {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_v1_security_events_get: {
+        parameters: {
+            query?: {
+                event_type?: string | null;
+                risk_level?: string | null;
+                min_risk?: string | null;
+                user_id?: number | null;
+                device_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityEventPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_chain_api_v1_security_events_verify_chain_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainVerification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_gps_evidence_api_v1_security_gps_evidence_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                decision?: string | null;
+                kind?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GpsEvidencePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_devices_api_v1_security_devices_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                status?: string | null;
+                risky_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    block_device_api_v1_security_devices__device_pk__block_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_pk: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unblock_device_api_v1_security_devices__device_pk__unblock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_pk: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_user_sessions_api_v1_security_users__user_id__revoke_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_device_status_api_v1_security_device_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceStatusReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePolicy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_api_v1_security_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePolicy"];
                 };
             };
         };

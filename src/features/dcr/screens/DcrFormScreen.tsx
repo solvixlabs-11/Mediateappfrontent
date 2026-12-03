@@ -26,6 +26,7 @@ import { dcrApi } from "../api/dcrApi";
 import { RootStackParamList } from "../../../navigation/types";
 import { colors, radii, spacing, typography } from "../../../shared/theme/tokens";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { formatDateISOIST, getTodayDateIST } from "../../../shared/utils/date";
 
 export function DcrFormScreen() {
   const navigation = useNavigation();
@@ -51,7 +52,6 @@ export function DcrFormScreen() {
   // Call Details
   const [visitType, setVisitType] = useState("INDEPENDENT");
   const [callDuration, setCallDuration] = useState("15");
-  const [pobAmount, setPobAmount] = useState("");
   const [remarks, setRemarks] = useState("");
 
   // GPS
@@ -125,10 +125,10 @@ export function DcrFormScreen() {
 
     setIsSubmitting(true);
     try {
-      const todayStr = new Date().toISOString().split("T")[0];
+      const todayStr = getTodayDateIST();
       const nextDate = new Date();
       nextDate.setDate(nextDate.getDate() + (parseInt(nextVisitDays) || 7));
-      const nextDateStr = nextDate.toISOString().split("T")[0];
+      const nextDateStr = formatDateISOIST(nextDate);
 
       const payload: any = {
         dcr_date: todayStr,
@@ -139,7 +139,6 @@ export function DcrFormScreen() {
         latitude: latitude ?? undefined,
         longitude: longitude ?? undefined,
         remarks: remarks.trim() || undefined,
-        pob_amount: parseFloat(pobAmount) || 0.0,
         client_uuid: `dcr-uuid-${Date.now()}`,
         post_call_analysis: {
           call_outcome: callOutcome,
@@ -203,7 +202,7 @@ export function DcrFormScreen() {
         {/* Customer Type Segment */}
         <Text style={styles.sectionLabel}>Customer Category</Text>
         <View style={styles.typeRow}>
-          {(["DOCTOR", "CHEMIST", "HOSPITAL", "STOCKIST"] as const).map((t) => {
+          {(["DOCTOR", "CHEMIST", "STOCKIST"] as const).map((t) => {
             const active = customerType === t;
             return (
               <TouchableOpacity
@@ -219,8 +218,6 @@ export function DcrFormScreen() {
                     ? "Doctor"
                     : t === "CHEMIST"
                     ? "Chemist"
-                    : t === "HOSPITAL"
-                    ? "Hospital"
                     : "Stockist"}
                 </Text>
               </TouchableOpacity>
@@ -262,28 +259,16 @@ export function DcrFormScreen() {
           </View>
         </View>
 
-        {/* Duration & POB */}
-        <View style={styles.row}>
-          <View style={[styles.fieldGroup, { flex: 1, marginRight: spacing.sm }]}>
-            <Text style={styles.label}>Call Duration (mins)</Text>
-            <TextInput
-              style={styles.input}
-              value={callDuration}
-              onChangeText={setCallDuration}
-              keyboardType="numeric"
-              placeholder="15"
-            />
-          </View>
-          <View style={[styles.fieldGroup, { flex: 1 }]}>
-            <Text style={styles.label}>POB Order Value (₹)</Text>
-            <TextInput
-              style={styles.input}
-              value={pobAmount}
-              onChangeText={setPobAmount}
-              keyboardType="numeric"
-              placeholder="0.00"
-            />
-          </View>
+        {/* Duration */}
+        <View style={styles.fieldGroup}>
+          <Text style={styles.label}>Call Duration (mins)</Text>
+          <TextInput
+            style={styles.input}
+            value={callDuration}
+            onChangeText={setCallDuration}
+            keyboardType="numeric"
+            placeholder="15"
+          />
         </View>
 
         {/* Location & Geofence Capture */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -21,46 +21,19 @@ import { ChemistDto, customersApi } from "../../customers/api/customersApi";
 import { usersApi } from "../../users/api/usersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../api/dcrApi";
-import { getCurrentGeoLocation } from "../../../shared/utils/location";
+import { useCurrentLocation } from "../../../shared/hooks/useCurrentLocation";
+import { getTodayDateIST } from "../../../shared/utils/date";
+import { describeGeofenceResult } from "../../../shared/utils/location";
 import { RootStackParamList } from "../../../navigation/types";
 import { CompanionSearchModal } from "../components/CompanionSearchModal";
 import { ChemistSearchModal } from "../components/ChemistSearchModal";
+import { CallPurposePicker } from "../components/CallPurposePicker";
+import {
+  DEFAULT_CALL_PURPOSE,
+  type CallPurposeKey,
+} from "../utils/callPurposes";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
-
-interface VisitTypeDef {
-  key: string;
-  letter: string;
-  title: string;
-  icon: keyof typeof Feather.glyphMap;
-}
-
-const VISIT_TYPES: VisitTypeDef[] = [
-  {
-    key: "POB_ORDER",
-    letter: "P",
-    title: "POB / Order Booking Call",
-    icon: "shopping-cart",
-  },
-  {
-    key: "REGULAR_RETAIL",
-    letter: "R",
-    title: "Regular Retail Store Visit",
-    icon: "shopping-bag",
-  },
-  {
-    key: "STOCK_AUDIT",
-    letter: "S",
-    title: "Stock & Expiry Audit",
-    icon: "clipboard",
-  },
-  {
-    key: "PAYMENT_REMINDER",
-    letter: "R",
-    title: "Payment & Supply Reminder",
-    icon: "credit-card",
-  },
-];
 
 const STEPS = [
   { id: 1, title: "Visit Type", icon: "check-circle" as const },
@@ -83,7 +56,7 @@ export function ChemistVisitScreen() {
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Step 1: Visit Type
-  const [selectedVisitType, setSelectedVisitType] = useState<string>("POB_ORDER");
+  const [selectedVisitType, setSelectedVisitType] = useState<CallPurposeKey>(DEFAULT_CALL_PURPOSE);
 
   // Step 2: Visiting Details
   const [visitingDate] = useState<string>(
@@ -116,18 +89,9 @@ export function ChemistVisitScreen() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // GPS Location State
-  const [gpsLocation, setGpsLocation] = useState<{
-    latitude: number;
-    longitude: number;
-    address: string;
-    distanceMeters: number | null;
-  }>({
-    latitude: 23.075341,
-    longitude: 72.531375,
-    address: "Auto-detecting current location...",
-    distanceMeters: null,
-  });
+  // Real GPS location (never a made-up default; see useCurrentLocation)
+  const gps = useCurrentLocation();
+  const submitUuid = useRef(`dcr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
   useEffect(() => {
     customersApi
@@ -174,16 +138,6 @@ export function ChemistVisitScreen() {
         setAvailableCompanions([]);
       });
 
-    getCurrentGeoLocation().then((loc) => {
-      if (loc) {
-        setGpsLocation({
-          latitude: loc.latitude,
-          longitude: loc.longitude,
-          address: loc.address || "Field Location",
-          distanceMeters: 10,
-        });
-      }
-    });
   }, []);
 
   useEffect(() => {
@@ -224,21 +178,36 @@ export function ChemistVisitScreen() {
       return;
     }
 
+    if (!gps.location) {
+      Alert.alert(
+        gps.status === "loading" ? "Getting Location" : "Location Required",
+        gps.status === "loading"
+          ? "Still detecting your location. Please wait a moment and try again."
+          : (gps.message ?? "Turn on GPS and allow location access to submit a visit."),
+        gps.status === "loading" ? [{ text: "OK" }] : [{ text: "Cancel", style: "cancel" }, { text: "Retry", onPress: () => void gps.refresh() }],
+      );
+      return;
+    }
+    const geo = gps.location;
+
     setIsSubmitting(true);
     try {
       const payload = {
-        dcr_date: new Date().toISOString().split("T")[0],
+        dcr_date: getTodayDateIST(),
         customer_type: "CHEMIST",
         chemist_id: selectedChemist.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
         visit_type: workingWith ? "JOINT_WITH_MANAGER" : "INDEPENDENT",
+        call_purpose: selectedVisitType,
         joint_manager_id: workingWith ? workingWith.id : null,
         call_time: new Date().toISOString(),
         call_duration_minutes: 15,
-        latitude: gpsLocation.latitude,
-        longitude: gpsLocation.longitude,
-        location_accuracy: 10,
-        is_mock_location: false,
+        latitude: geo.latitude,
+        longitude: geo.longitude,
+        location_accuracy: geo.accuracy,
+        is_mock_location: geo.mock_location_flag,
+        // Stable per screen visit: a retry or double tap cannot create a duplicate visit
+        client_uuid: submitUuid.current,
         remarks: remarks || `Chemist visit recorded with ${rating} star rating.`,
         post_call_analysis: {
           doctor_feedback: remarks,
@@ -248,10 +217,10 @@ export function ChemistVisitScreen() {
         },
       };
 
-      await dcrApi.submitDcr(payload as any);
+      const saved = await dcrApi.submitDcr(payload);
       Alert.alert(
         "Chemist Visit Submitted 🎉",
-        `Visit for ${selectedChemist.shop_name} has been recorded with GPS geotag verification.`,
+        `Visit for ${selectedChemist.shop_name} has been recorded. ${describeGeofenceResult(saved)}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
@@ -368,58 +337,16 @@ export function ChemistVisitScreen() {
                   <Feather name="check-circle" size={16} color={colors.teal} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Select Chemist Visit Type</Text>
-                  <Text style={styles.cardSubtitle}>Choose order booking, retail or audit call</Text>
+                  <Text style={styles.cardTitle}>Select Call Purpose</Text>
+                  <Text style={styles.cardSubtitle}>Group, regular or reminder call</Text>
                 </View>
               </View>
 
-              <View style={styles.visitTypeList}>
-                {VISIT_TYPES.map((vt) => {
-                  const isSelected = selectedVisitType === vt.key;
-                  return (
-                    <TouchableOpacity
-                      key={vt.key}
-                      style={[
-                        styles.visitTypeCard,
-                        isSelected && styles.visitTypeCardSelected,
-                      ]}
-                      onPress={() => setSelectedVisitType(vt.key)}
-                      activeOpacity={0.8}
-                    >
-                      <View
-                        style={[
-                          styles.visitTypeIconBox,
-                          isSelected && styles.visitTypeIconBoxSelected,
-                        ]}
-                      >
-                        <Feather
-                          name={vt.icon}
-                          size={18}
-                          color={isSelected ? colors.surface : colors.teal}
-                        />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[
-                            styles.visitTypeTitle,
-                            isSelected && styles.visitTypeTitleSelected,
-                          ]}
-                        >
-                          {vt.title}
-                        </Text>
-                        <Text style={styles.visitTypeSub}>Code: {vt.letter}</Text>
-                      </View>
-                      {isSelected ? (
-                        <View style={styles.checkCircle}>
-                          <Feather name="check" size={14} color={colors.surface} />
-                        </View>
-                      ) : (
-                        <View style={styles.radioEmpty} />
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <CallPurposePicker
+                customerType="CHEMIST"
+                value={selectedVisitType}
+                onChange={setSelectedVisitType}
+              />
             </View>
           </View>
         )}
@@ -530,12 +457,16 @@ export function ChemistVisitScreen() {
                   <Feather name="chevron-down" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
 
-                {/* Distance Geofence Pill */}
+                {/* Location status (distance to the customer is verified by the server on submit) */}
                 {selectedChemist && (
                   <View style={styles.geofencePill}>
-                    <Feather name="navigation" size={12} color={colors.successGreen} />
+                    <Feather name="navigation" size={12} color={gps.location ? colors.successGreen : colors.textMuted} />
                     <Text style={styles.geofenceText}>
-                      Geofence Verified • Approx. {gpsLocation.distanceMeters || 10}m away
+                      {gps.location
+                        ? `Location captured • ±${Math.round(gps.location.accuracy)} m accuracy`
+                        : gps.status === "loading"
+                          ? "Detecting your location..."
+                          : "Location unavailable — enable GPS to submit"}
                     </Text>
                   </View>
                 )}
@@ -590,8 +521,8 @@ export function ChemistVisitScreen() {
                   <Feather name="star" size={16} color={colors.successGreen} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Retail Feedback & POB</Text>
-                  <Text style={styles.cardSubtitle}>Order booking & payment collection potential</Text>
+                  <Text style={styles.cardTitle}>Retail Feedback</Text>
+                  <Text style={styles.cardSubtitle}>Competitor stock &amp; retail insights</Text>
                 </View>
               </View>
 
@@ -599,7 +530,7 @@ export function ChemistVisitScreen() {
                 <Text style={styles.fieldLabel}>Visit Remarks / Discussion</Text>
                 <TextInput
                   style={[styles.inputField, styles.textArea]}
-                  placeholder="Detail POB quantity booked, competitor stocks, retail feedback..."
+                  placeholder="Detail retail feedback, competitor stocks, display status..."
                   placeholderTextColor={colors.textFaint}
                   value={remarks}
                   onChangeText={setRemarks}

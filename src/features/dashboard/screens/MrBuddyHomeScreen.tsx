@@ -14,17 +14,19 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuthStore } from "../../auth/store";
 import { attendanceApi, AttendanceDto } from "../../attendance/api/attendanceApi";
-import { formatTimeIST } from "../../../shared/utils/date";
+import { formatTimeIST, getTodayDateIST } from "../../../shared/utils/date";
 import { dcrApi } from "../../dcr/api/dcrApi";
+import { dashboardApi, MrDashboardResponse } from "../api/dashboardApi";
 import { ROUTES } from "../../../navigation/routes";
 import { RootStackParamList } from "../../../navigation/types";
 import { MrBuddyCardType } from "../components/MrBuddyCardIcon";
 import { MrBuddyDrawer } from "../components/MrBuddyDrawer";
 import { BiometricAttendanceModal } from "../components/BiometricAttendanceModal";
+import { territoriesApi } from "../../territories/api/territoriesApi";
 import { ChangeTerritoryModal } from "../components/ChangeTerritoryModal";
 import {
   EmployeeLiveTrackerModal,
@@ -40,7 +42,21 @@ export function MrBuddyHomeScreen() {
   const user = useAuthStore((s) => s.user);
 
   // States
-  const [activeTerritory, setActiveTerritory] = useState("AHMEDABAD");
+  const [activeTerritory, setActiveTerritory] = useState("");
+
+  // Default to the user's real assigned territory instead of a hard-coded city
+  useEffect(() => {
+    let cancelled = false;
+    territoriesApi
+      .getMyTerritories()
+      .then((list) => {
+        if (!cancelled && list && list.length > 0) setActiveTerritory(list[0].name);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [isTerritoryModalOpen, setIsTerritoryModalOpen] = useState(false);
@@ -56,13 +72,14 @@ export function MrBuddyHomeScreen() {
   // DCR Calls and Targets state
   const [callsDone, setCallsDone] = useState(0);
   const [callsTarget, setCallsTarget] = useState(8);
+  const [mrKpis, setMrKpis] = useState<MrDashboardResponse | null>(null);
 
   // Slider animation state for slide-to-punch
   const [sliderWidth, setSliderWidth] = useState(240);
   const slideAnim = useRef(new Animated.Value(0)).current;
   const isDraggingRef = useRef(false);
 
-  const loadAttendanceAndStats = async () => {
+  const loadAttendanceAndStats = useCallback(async () => {
     try {
       const res = await attendanceApi.getToday();
       setAttendance(res);
@@ -71,23 +88,31 @@ export function MrBuddyHomeScreen() {
     }
 
     try {
-      const todayStr = new Date().toISOString().split("T")[0];
-      const [plans, visits] = await Promise.all([
+      const todayStr = getTodayDateIST();
+      const [plans, visits, kpis] = await Promise.all([
         dcrApi.listPlans({ plan_date: todayStr }).catch(() => []),
         dcrApi.listVisits({ dcr_date: todayStr }).catch(() => []),
+        dashboardApi.getMrDashboard().catch(() => null),
       ]);
       const done = visits ? visits.length : 0;
       const target = plans && plans.length > 0 ? plans.length : 8;
       setCallsDone(done);
       setCallsTarget(target);
+      if (kpis) setMrKpis(kpis);
     } catch {
       // keep default fallback
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadAttendanceAndStats();
-  }, []);
+  }, [loadAttendanceAndStats]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadAttendanceAndStats();
+    }, [loadAttendanceAndStats])
+  );
 
   const triggerPunchInRequiredToast = () => {
     if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
@@ -166,18 +191,18 @@ export function MrBuddyHomeScreen() {
         navigation.navigate(ROUTES.LiveTracking as any);
         break;
       case "route_map":
-        navigation.navigate(ROUTES.ReportsCatalog as any);
+        navigation.navigate(ROUTES.RouteMap as any);
         break;
       case "tour_plan":
         navigation.navigate(ROUTES.TourPlanner as any);
         break;
       case "meeting":
-        navigation.navigate(ROUTES.DcrForm as any, { isMeeting: true });
+        navigation.navigate(ROUTES.Meetings as any);
         break;
       case "standard_route_chart":
         navigation.navigate(ROUTES.ReportFilters as any, {
-          reportKey: "mr_wise_route_master",
-          reportTitle: "MR Wise Route Master",
+          reportKey: "route_master",
+          reportTitle: "Route Master",
         });
         break;
       case "sms":
@@ -219,19 +244,16 @@ export function MrBuddyHomeScreen() {
         setIsTerritoryModalOpen(true);
         break;
       case "my_visits":
-        navigation.navigate("Visits" as any);
+        navigation.navigate("Plan" as any);
         break;
       case "reports":
         navigation.navigate(ROUTES.ReportsCatalog as any);
-        break;
-      case "expenses":
-        navigation.navigate(ROUTES.ExpenseList as any);
         break;
       case "near_by_me":
         navigation.navigate(ROUTES.Nearby as any);
         break;
       case "settings":
-        navigation.navigate("Profile" as any);
+        navigation.navigate("More" as any);
         break;
       case "employee_route":
         if (isManagerOrAdmin) {
@@ -386,7 +408,7 @@ export function MrBuddyHomeScreen() {
           <View style={styles.heroTopRow}>
             <View style={styles.heroLeftCol}>
               <Text style={styles.heroTerritoryLabel}>
-                TODAY · {activeTerritory.toUpperCase()}
+                TODAY · {(activeTerritory || "All territories").toUpperCase()}
               </Text>
               <View style={styles.callsRow}>
                 <Text style={styles.callsBigNumber}>{callsDone}</Text>
@@ -469,6 +491,67 @@ export function MrBuddyHomeScreen() {
               </TouchableOpacity>
             </View>
           )}
+        </View>
+
+        {/* Call Averages Row (Doctor, Chemist, Stockist · Target 8) */}
+        <View style={styles.callAvgSection}>
+          <View style={styles.callAvgHeaderRow}>
+            <Text style={styles.callAvgHeaderTitle}>Call Averages (Target: 8)</Text>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate(ROUTES.MrActivityDetail as any, {
+                  initialSection: "daily",
+                })
+              }
+              activeOpacity={0.75}
+            >
+              <Text style={styles.callAvgViewAll}>Full Activity &gt;</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.callAvgRow}>
+            {(
+              [
+                {
+                  key: "doctor" as const,
+                  label: "Doctor Avg",
+                  val: mrKpis?.doctor_call_average ?? 0,
+                  target: mrKpis?.call_average_target ?? 8,
+                },
+                {
+                  key: "chemist" as const,
+                  label: "Chemist Avg",
+                  val: mrKpis?.chemist_call_average ?? 0,
+                  target: mrKpis?.call_average_target ?? 8,
+                },
+                {
+                  key: "stockist" as const,
+                  label: "Stockist Avg",
+                  val: mrKpis?.stockist_call_average ?? 0,
+                  target: mrKpis?.call_average_target ?? 8,
+                },
+              ]
+            ).map((card) => (
+              <TouchableOpacity
+                key={card.key}
+                style={styles.callAvgCard}
+                onPress={() =>
+                  navigation.navigate(ROUTES.MrActivityDetail as any, {
+                    initialSection: card.key,
+                  })
+                }
+                activeOpacity={0.8}
+              >
+                <Text style={styles.callAvgCardLabel} numberOfLines={1}>
+                  {card.label}
+                </Text>
+                <Text style={styles.callAvgCardVal}>
+                  {Number(card.val).toFixed(1)}
+                  <Text style={styles.callAvgCardTarget}> / {card.target}</Text>
+                </Text>
+                <Text style={styles.callAvgCardHint}>Tap for details</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
         {/* Quick Add Chips (Horizontal Scroll) */}
@@ -628,7 +711,7 @@ export function MrBuddyHomeScreen() {
               {isManagerOrAdmin ? "Approvals" : "My Requests"}
             </Text>
             <Text style={styles.workspaceCardSubtitle}>
-              {isManagerOrAdmin ? "Approve & reject" : "Leave & expense status"}
+              {isManagerOrAdmin ? "Approve & reject" : "Leave & tour status"}
             </Text>
           </TouchableOpacity>
 
@@ -700,7 +783,7 @@ export function MrBuddyHomeScreen() {
 
           <TouchableOpacity
             style={styles.workspaceCard}
-            onPress={() => navigation.navigate("Profile" as any)}
+            onPress={() => navigation.navigate("More" as any)}
             activeOpacity={0.8}
             accessibilityLabel="Open Profile and Settings"
           >
@@ -795,17 +878,6 @@ export function MrBuddyHomeScreen() {
             <Text style={styles.iconTileLabel}>Std Route</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => navigation.navigate(ROUTES.ExpenseList as any)}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="credit-card" size={22} color={colors.orange} />
-            </View>
-            <Text style={styles.iconTileLabel}>Expenses</Text>
-          </TouchableOpacity>
-
           {isManagerOrAdmin && (
             <TouchableOpacity
               style={styles.iconTileItem}
@@ -861,7 +933,6 @@ export function MrBuddyHomeScreen() {
         visible={isAttendanceModalOpen}
         onClose={() => setIsAttendanceModalOpen(false)}
         onAttendanceUpdated={loadAttendanceAndStats}
-        onPunchOutSuccess={() => navigation.navigate(ROUTES.ExpenseAdd as any)}
       />
 
       {/* Change Territory Modal */}
@@ -1366,5 +1437,58 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.surface,
     fontWeight: "700",
+  },
+  callAvgSection: {
+    marginBottom: spacing.lg,
+  },
+  callAvgHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: spacing.sm,
+  },
+  callAvgHeaderTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.textInk,
+  },
+  callAvgViewAll: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.brandBlue,
+  },
+  callAvgRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  callAvgCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#BBF7D0",
+    ...shadows.soft,
+  },
+  callAvgCardLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#15803D",
+    marginBottom: 4,
+  },
+  callAvgCardVal: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: colors.navy,
+  },
+  callAvgCardTarget: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.textMuted,
+  },
+  callAvgCardHint: {
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 2,
   },
 });

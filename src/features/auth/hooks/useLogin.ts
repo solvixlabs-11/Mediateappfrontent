@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useToastStore } from "../../../shared/components/Toast";
+import { buildLoginDeviceInfo } from "../../../shared/security/deviceSecurity";
 import { authApi, LoginRequest } from "../api/authApi";
 import { Role, useAuthStore } from "../store";
 
@@ -14,7 +15,9 @@ export const useLogin = () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const data = await authApi.login(credentials);
+      // Registers this phone with the server (device limit, block list, session binding)
+      const device = await buildLoginDeviceInfo().catch(() => undefined);
+      const data = await authApi.login({ ...credentials, device });
       await setAuth(
         {
           id: data.user.id,

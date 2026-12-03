@@ -14,6 +14,7 @@ export const ROUTES = {
 
   // MR Role Stacks & Screens
   MrHome: "MrHome",
+  MrActivityDetail: "MrActivityDetail",
   CheckIn: "CheckIn",
   AttendanceHistory: "AttendanceHistory",
   TodayPlan: "TodayPlan",
@@ -36,8 +37,8 @@ export const ROUTES = {
   FollowUps: "FollowUps",
   TourList: "TourList",
   TourPlanner: "TourPlanner",
-  ExpenseList: "ExpenseList",
-  ExpenseAdd: "ExpenseAdd",
+  Meetings: "Meetings",
+  RouteMap: "RouteMap",
   LeaveList: "LeaveList",
   LeaveApply: "LeaveApply",
   MyRequests: "MyRequests",
@@ -47,6 +48,7 @@ export const ROUTES = {
   TeamList: "TeamList",
   TeamAttendance: "TeamAttendance",
   ApprovalsInbox: "ApprovalsInbox",
+  TeamReview: "TeamReview",
   ApprovalDetail: "ApprovalDetail",
 
   // Admin Role Stacks & Screens

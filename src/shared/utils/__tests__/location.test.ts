@@ -1,5 +1,10 @@
 import * as Location from "expo-location";
-import { getCurrentGeoLocation } from "../location";
+import {
+  getCurrentGeoLocation,
+  tryGetCurrentGeoLocation,
+  LocationUnavailableError,
+  describeGeofenceResult,
+} from "../location";
 
 jest.mock("expo-location", () => ({
   requestForegroundPermissionsAsync: jest.fn(),
@@ -15,20 +20,30 @@ describe("Auto-Detect GeoLocation & Address Extraction Utility", () => {
     jest.clearAllMocks();
   });
 
-  it("returns fallback coordinates and structured address when permission is not granted", async () => {
+  it("throws LocationUnavailableError instead of inventing coordinates when permission is denied", async () => {
     (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
       status: "denied",
     });
 
-    const result = await getCurrentGeoLocation();
+    await expect(getCurrentGeoLocation()).rejects.toBeInstanceOf(LocationUnavailableError);
+    expect(Location.getCurrentPositionAsync).not.toHaveBeenCalled();
+  });
 
-    expect(result.latitude).toBe(19.076);
-    expect(result.longitude).toBe(72.8777);
-    expect(result.city).toBe("Mumbai");
-    expect(result.area).toBe("Dadar");
-    expect(result.state).toBe("Maharashtra");
-    expect(result.pincode).toBe("400028");
-    expect(result.address).toContain("Mumbai");
+  it("throws LocationUnavailableError when the GPS read fails", async () => {
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
+      status: "granted",
+    });
+    (Location.getCurrentPositionAsync as jest.Mock).mockRejectedValue(new Error("Location services off"));
+
+    await expect(getCurrentGeoLocation()).rejects.toBeInstanceOf(LocationUnavailableError);
+  });
+
+  it("tryGetCurrentGeoLocation resolves null when location is unavailable", async () => {
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
+      status: "denied",
+    });
+
+    await expect(tryGetCurrentGeoLocation()).resolves.toBeNull();
   });
 
   it("extracts structured address fields when high-accuracy GPS and geocode succeed", async () => {
@@ -93,5 +108,13 @@ describe("Auto-Detect GeoLocation & Address Extraction Utility", () => {
     expect(result.longitude).toBe(77.209);
     expect(result.accuracy).toBe(15.0);
     expect(result.address).toBeDefined();
+  });
+});
+
+describe("describeGeofenceResult", () => {
+  it("reports the server verdict instead of a fixed claim", () => {
+    expect(describeGeofenceResult({ is_geofence_verified: true, distance_to_customer_meters: 42.4 })).toContain("42 m");
+    expect(describeGeofenceResult({ is_geofence_verified: false, distance_to_customer_meters: 480 })).toContain("outside");
+    expect(describeGeofenceResult(null)).toBe("Visit recorded.");
   });
 });

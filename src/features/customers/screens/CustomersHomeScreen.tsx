@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useCan } from "../../../shared/utils/permissions";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Linking,
   RefreshControl,
@@ -29,10 +31,12 @@ import { RootStackParamList } from "../../../navigation/types";
 import { ROUTES } from "../../../navigation/routes";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { getCurrentGeoLocation, LocationUnavailableError } from "../../../shared/utils/location";
 
 type TabType = "DOCTORS" | "CHEMISTS" | "HOSPITALS" | "STOCKISTS" | "NEARBY";
 
 export function CustomersHomeScreen() {
+  const canAddCustomer = useCan("customers:write");
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { fetchMasters, territories } = useMasterStore();
 
@@ -80,14 +84,20 @@ export function CustomersHomeScreen() {
         });
         setStockists(data);
       } else if (activeTab === "NEARBY") {
+        // Use the device's real position; never search around an assumed city.
+        const geo = await getCurrentGeoLocation();
         const data = await customersApi.getNearbyCustomers({
-          latitude: 19.076,
-          longitude: 72.8777,
+          latitude: geo.latitude,
+          longitude: geo.longitude,
         });
         setNearby(data);
       }
     } catch (err) {
       console.error("Failed to load customer list:", err);
+      if (err instanceof LocationUnavailableError) {
+        setNearby([]);
+        Alert.alert("Location needed", err.message);
+      }
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -285,6 +295,7 @@ export function CustomersHomeScreen() {
         variant="navy"
         onBack={navigation?.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
         rightElement={
+          !canAddCustomer ? undefined : (
           <TouchableOpacity
             style={styles.addButton}
             onPress={() =>
@@ -298,6 +309,7 @@ export function CustomersHomeScreen() {
             <Feather name="plus" size={14} color={colors.surface} />
             <Text style={styles.addButtonText}>Add Doctor</Text>
           </TouchableOpacity>
+          )
         }
       />
 
@@ -431,7 +443,7 @@ export function CustomersHomeScreen() {
                   ? "Try adjusting your search keywords."
                   : `No ${activeTab.toLowerCase()} registered in this territory.`}
               </Text>
-              {activeTab === "DOCTORS" && (
+              {activeTab === "DOCTORS" && canAddCustomer && (
                 <TouchableOpacity
                   style={styles.addDoctorEmptyBtn}
                   onPress={() =>

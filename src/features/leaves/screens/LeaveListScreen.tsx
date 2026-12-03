@@ -18,8 +18,10 @@ import { RootStackParamList } from "../../../navigation/types";
 import { ROUTES } from "../../../navigation/routes";
 import { colors, radii, spacing } from "../../../shared/theme/tokens";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { useIsAdmin } from "../../../shared/utils/permissions";
 
 export function LeaveListScreen() {
+  const isAdminUser = useIsAdmin();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [leaves, setLeaves] = useState<LeaveDto[]>([]);
   const [balance, setBalance] = useState<LeaveBalanceDto | null>(null);
@@ -141,7 +143,8 @@ export function LeaveListScreen() {
           ) : (
             leaves.map((item) => {
               const badge = getStatusBadge(item.status);
-              const canCancel = item.status === "APPLIED" || item.status === "APPROVED";
+              // Submitted requests are read-only for MRs (contact your Manager/Admin); cancelling is an Admin action
+              const canCancel = isAdminUser && (item.status === "APPLIED" || item.status === "APPROVED");
 
               return (
                 <View key={item.id} style={styles.leaveCard}>

@@ -23,6 +23,7 @@ import {
   NotificationItemExtended,
 } from "../components/NotificationCard";
 import { NotificationRejectionModal } from "../components/NotificationRejectionModal";
+import { NotificationDetailModal } from "../components/NotificationDetailModal";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { Chip } from "../../../shared/components/Chip";
 
@@ -32,7 +33,7 @@ export interface NotificationsScreenProps {
   roleMode?: "MR" | "ADMIN" | "MANAGER";
 }
 
-type MainTabType = "Approval" | "Expenses" | "SMS";
+type MainTabType = "Approval" | "SMS";
 type StatusChipType = "Received" | "Applied" | "Resolved";
 
 export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
@@ -53,6 +54,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [hasError, setHasError] = useState<boolean>(false);
+
+  // Full-message detail sheet
+  const [detailItem, setDetailItem] = useState<NotificationItemExtended | null>(null);
 
   // Rejection Bottom Sheet Modal State
   const [rejectionItem, setRejectionItem] = useState<NotificationItemExtended | null>(null);
@@ -87,6 +91,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   };
 
   const handleItemPress = async (item: NotificationItemExtended) => {
+    // Always show the complete message first; marking it read happens in the background
+    setDetailItem(item);
     if (!item.is_read) {
       try {
         await notificationsApi.markRead(item.id).catch(() => {});
@@ -189,12 +195,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
       // Tab filtering
       if (activeTab === "Approval") {
         if (!type.includes("APPROVAL") && !text.includes("approval") && !text.includes("request") && !text.includes("leave")) {
-          // Allow general notifications if not strictly SMS/Expense
-          if (type.includes("SMS") || type.includes("EXPENSE")) return false;
-        }
-      } else if (activeTab === "Expenses") {
-        if (!type.includes("EXPENSE") && !text.includes("expense")) {
-          return false;
+          // Allow general notifications unless they are SMS
+          if (type.includes("SMS")) return false;
         }
       } else if (activeTab === "SMS") {
         if (!type.includes("SMS") && !text.includes("sms") && !text.includes("message")) {
@@ -219,7 +221,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
     });
   }, [notifications, activeTab, activeStatusChip, searchQuery]);
 
-  const mainTabs: MainTabType[] = ["Approval", "Expenses", "SMS"];
+  const mainTabs: MainTabType[] = ["Approval", "SMS"];
   const statusChips: StatusChipType[] = ["Received", "Applied", "Resolved"];
 
   const content = (
@@ -247,7 +249,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
             <View style={styles.backPlaceholder} />
           </View>
 
-          {/* Top Tabs: Approval / Expenses / SMS */}
+          {/* Top Tabs: Approval / SMS */}
           <View style={styles.tabsRow}>
             {mainTabs.map((tab) => {
               const isActive = activeTab === tab;
@@ -366,6 +368,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
           )}
         </ScrollView>
       </View>
+
+      {/* Full message */}
+      <NotificationDetailModal item={detailItem} onClose={() => setDetailItem(null)} />
 
       {/* Rejection Sheet */}
       <NotificationRejectionModal

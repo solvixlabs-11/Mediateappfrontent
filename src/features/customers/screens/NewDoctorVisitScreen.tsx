@@ -21,7 +21,8 @@ import * as ImagePicker from "expo-image-picker";
 import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../../dcr/api/dcrApi";
-import { getCurrentGeoLocation, GeoLocationResult } from "../../../shared/utils/location";
+import { tryGetCurrentGeoLocation, GeoLocationResult } from "../../../shared/utils/location";
+import { getTodayDateIST } from "../../../shared/utils/date";
 import { AutoDetectLocationCard } from "../../../shared/components/AutoDetectLocationCard";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
@@ -109,11 +110,9 @@ export function NewDoctorVisitScreen() {
     latitude: number;
     longitude: number;
     address: string;
-  }>({
-    latitude: 23.075341,
-    longitude: 72.531375,
-    address: "Auto-detecting current GPS...",
-  });
+    accuracy: number;
+    mock: boolean;
+  } | null>(null);
 
   useEffect(() => {
     // Fetch dynamic masters from backend API
@@ -147,28 +146,31 @@ export function NewDoctorVisitScreen() {
 
     // Fetch areas from backend if available
     mastersApi
-      .getAreas()
+      .getAreasWithLocation()
       .then((res) => {
         if (res && res.length > 0) {
-          const mapped: AreaMapping[] = res.map((a, idx) => ({
-            id: a.id || idx + 100,
-            name: a.name.toUpperCase(),
-            city: "AHMEDABAD",
-            district: "AHMEDABAD",
-            state: "GUJARAT",
-            pincode: a.pincode || "380061",
-          }));
-          setAreaList(mapped);
+          setAreaList(
+            res.map((a) => ({
+              id: a.id,
+              name: a.name.toUpperCase(),
+              city: a.city.toUpperCase(),
+              district: a.district.toUpperCase(),
+              state: a.state.toUpperCase(),
+              pincode: a.pincode,
+            })),
+          );
         }
       })
       .catch(() => {});
 
-    getCurrentGeoLocation().then((loc) => {
+    tryGetCurrentGeoLocation().then((loc) => {
       if (loc) {
         setGpsLocation({
           latitude: loc.latitude,
           longitude: loc.longitude,
           address: loc.address || "Field Location",
+          accuracy: loc.accuracy,
+          mock: loc.mock_location_flag,
         });
       }
     });
@@ -217,6 +219,8 @@ export function NewDoctorVisitScreen() {
       latitude: geo.latitude,
       longitude: geo.longitude,
       address: geo.address,
+      accuracy: geo.accuracy,
+      mock: geo.mock_location_flag,
     });
   };
 
@@ -288,23 +292,23 @@ export function NewDoctorVisitScreen() {
         category: category === "GYN" ? "A" : category,
         address: `${addressLine1} ${addressLine2} ${addressLine3}`.trim() || areaText,
         pincode: pincodeText.trim() || undefined,
-        latitude: gpsLocation.latitude,
-        longitude: gpsLocation.longitude,
+        latitude: gpsLocation?.latitude,
+        longitude: gpsLocation?.longitude,
       });
 
       // 2. Log Initial DCR Visit
       try {
         await dcrApi.submitDcr({
-          dcr_date: new Date().toISOString().split("T")[0],
+          dcr_date: getTodayDateIST(),
           customer_type: "DOCTOR",
           doctor_id: newDoc.id,
           visit_type: "INDEPENDENT",
           call_time: new Date().toISOString(),
           call_duration_minutes: 15,
-          latitude: gpsLocation.latitude,
-          longitude: gpsLocation.longitude,
-          location_accuracy: 10,
-          is_mock_location: false,
+          latitude: gpsLocation?.latitude,
+          longitude: gpsLocation?.longitude,
+          location_accuracy: gpsLocation?.accuracy,
+          is_mock_location: gpsLocation?.mock ?? false,
           remarks: remarks || `New Doctor ${newDoc.full_name} enrolled and introductory visit completed.`,
           post_call_analysis: {
             call_outcome: "HIGHLY_INTERESTED",
@@ -312,7 +316,7 @@ export function NewDoctorVisitScreen() {
             prescription_commitment: "HIGH",
             follow_up_required: false,
           },
-        } as any);
+        });
       } catch (dcrErr) {
         console.warn("DCR auto-log error:", dcrErr);
       }
@@ -560,9 +564,9 @@ export function NewDoctorVisitScreen() {
         {currentStep === 3 && (
           <View style={{ gap: spacing.lg }}>
             <AutoDetectLocationCard
-              latitude={gpsLocation.latitude}
-              longitude={gpsLocation.longitude}
-              detectedAddress={gpsLocation.address}
+              latitude={gpsLocation?.latitude}
+              longitude={gpsLocation?.longitude}
+              detectedAddress={gpsLocation?.address}
               onLocationDetected={handleLocationDetected}
               subtitle="Capture GPS coordinates and auto-fill doctor clinic address"
             />
@@ -636,7 +640,7 @@ export function NewDoctorVisitScreen() {
                   <Text style={styles.fieldLabel}>Pincode</Text>
                   <TextInput
                     style={styles.inputField}
-                    placeholder="380061"
+                    placeholder="Pincode"
                     placeholderTextColor={colors.textFaint}
                     value={pincodeText}
                     onChangeText={(txt) => setPincodeText(txt.replace(/\D/g, "").slice(0, 6))}

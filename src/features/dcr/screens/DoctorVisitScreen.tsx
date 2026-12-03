@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -23,40 +23,19 @@ import { usersApi } from "../../users/api/usersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../api/dcrApi";
 import { useAuthStore } from "../../auth/store";
-import { getCurrentGeoLocation } from "../../../shared/utils/location";
+import { useCurrentLocation } from "../../../shared/hooks/useCurrentLocation";
+import { getTodayDateIST } from "../../../shared/utils/date";
+import { describeGeofenceResult } from "../../../shared/utils/location";
 import { RootStackParamList } from "../../../navigation/types";
 import { CompanionSearchModal } from "../components/CompanionSearchModal";
 import { DoctorSearchModal } from "../components/DoctorSearchModal";
+import { CallPurposePicker } from "../components/CallPurposePicker";
+import {
+  DEFAULT_CALL_PURPOSE,
+  type CallPurposeKey,
+} from "../utils/callPurposes";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
-
-interface VisitTypeDef {
-  key: string;
-  letter: string;
-  title: string;
-  icon: keyof typeof Feather.glyphMap;
-}
-
-const VISIT_TYPES: VisitTypeDef[] = [
-  {
-    key: "GROUP_PROMOTIONAL",
-    letter: "G",
-    title: "Group Promotional Call",
-    icon: "users",
-  },
-  {
-    key: "REGULAR_SAMPLE",
-    letter: "R",
-    title: "Regular Sample Call",
-    icon: "gift",
-  },
-  {
-    key: "REMINDER",
-    letter: "R",
-    title: "Prescription Reminder Call",
-    icon: "bell",
-  },
-];
 
 const STEPS = [
   { id: 1, title: "Visit Type", icon: "check-circle" as const },
@@ -80,7 +59,7 @@ export function DoctorVisitScreen() {
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Step 1: Visit Type
-  const [selectedVisitType, setSelectedVisitType] = useState<string>("REGULAR_SAMPLE");
+  const [selectedVisitType, setSelectedVisitType] = useState<CallPurposeKey>(DEFAULT_CALL_PURPOSE);
 
   // Step 2: Visiting Details
   const [visitingDate] = useState<string>(
@@ -113,18 +92,9 @@ export function DoctorVisitScreen() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // GPS Location State
-  const [gpsLocation, setGpsLocation] = useState<{
-    latitude: number;
-    longitude: number;
-    address: string;
-    distanceMeters: number | null;
-  }>({
-    latitude: 23.075341,
-    longitude: 72.531375,
-    address: "Auto-detecting current location...",
-    distanceMeters: null,
-  });
+  // Real GPS location (never a made-up default; see useCurrentLocation)
+  const gps = useCurrentLocation();
+  const submitUuid = useRef(`dcr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
   // Load backend data
   useEffect(() => {
@@ -175,17 +145,6 @@ export function DoctorVisitScreen() {
         setAvailableCompanions([]);
       });
 
-    // 4. Get Current GPS
-    getCurrentGeoLocation().then((loc) => {
-      if (loc) {
-        setGpsLocation({
-          latitude: loc.latitude,
-          longitude: loc.longitude,
-          address: loc.address || "Field Location",
-          distanceMeters: 10,
-        });
-      }
-    });
   }, []);
 
   // Pre-fill doctor if passed from PlanVisitsScreen
@@ -229,21 +188,36 @@ export function DoctorVisitScreen() {
       return;
     }
 
+    if (!gps.location) {
+      Alert.alert(
+        gps.status === "loading" ? "Getting Location" : "Location Required",
+        gps.status === "loading"
+          ? "Still detecting your location. Please wait a moment and try again."
+          : (gps.message ?? "Turn on GPS and allow location access to submit a visit."),
+        gps.status === "loading" ? [{ text: "OK" }] : [{ text: "Cancel", style: "cancel" }, { text: "Retry", onPress: () => void gps.refresh() }],
+      );
+      return;
+    }
+    const geo = gps.location;
+
     setIsSubmitting(true);
     try {
       const payload = {
-        dcr_date: new Date().toISOString().split("T")[0],
+        dcr_date: getTodayDateIST(),
         customer_type: "DOCTOR",
         doctor_id: selectedDoctor.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
         visit_type: workingWith ? "JOINT_WITH_MANAGER" : "INDEPENDENT",
+        call_purpose: selectedVisitType,
         joint_manager_id: workingWith ? workingWith.id : null,
         call_time: new Date().toISOString(),
         call_duration_minutes: 15,
-        latitude: gpsLocation.latitude,
-        longitude: gpsLocation.longitude,
-        location_accuracy: 10,
-        is_mock_location: false,
+        latitude: geo.latitude,
+        longitude: geo.longitude,
+        location_accuracy: geo.accuracy,
+        is_mock_location: geo.mock_location_flag,
+        // Stable per screen visit: a retry or double tap cannot create a duplicate visit
+        client_uuid: submitUuid.current,
         remarks: remarks || `Doctor call recorded with ${rating} star rating.`,
         post_call_analysis: {
           doctor_feedback: remarks,
@@ -253,10 +227,10 @@ export function DoctorVisitScreen() {
         },
       };
 
-      await dcrApi.submitDcr(payload as any);
+      const saved = await dcrApi.submitDcr(payload);
       Alert.alert(
         "Doctor Visit Submitted 🎉",
-        `Doctor call for Dr. ${selectedDoctor.full_name} has been recorded with GPS geotag verification.`,
+        `Doctor call for Dr. ${selectedDoctor.full_name} has been recorded. ${describeGeofenceResult(saved)}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
@@ -373,57 +347,15 @@ export function DoctorVisitScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>Select Call Purpose</Text>
-                  <Text style={styles.cardSubtitle}>Choose the visit classification for DCR audit</Text>
+                  <Text style={styles.cardSubtitle}>Group, regular or reminder call</Text>
                 </View>
               </View>
 
-              <View style={styles.visitTypeList}>
-                {VISIT_TYPES.map((vt) => {
-                  const isSelected = selectedVisitType === vt.key;
-                  return (
-                    <TouchableOpacity
-                      key={vt.key}
-                      style={[
-                        styles.visitTypeCard,
-                        isSelected && styles.visitTypeCardSelected,
-                      ]}
-                      onPress={() => setSelectedVisitType(vt.key)}
-                      activeOpacity={0.8}
-                    >
-                      <View
-                        style={[
-                          styles.visitTypeIconBox,
-                          isSelected && styles.visitTypeIconBoxSelected,
-                        ]}
-                      >
-                        <Feather
-                          name={vt.icon}
-                          size={18}
-                          color={isSelected ? colors.surface : colors.brandBlue}
-                        />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[
-                            styles.visitTypeTitle,
-                            isSelected && styles.visitTypeTitleSelected,
-                          ]}
-                        >
-                          {vt.title}
-                        </Text>
-                        <Text style={styles.visitTypeSub}>Code: {vt.letter}</Text>
-                      </View>
-                      {isSelected ? (
-                        <View style={styles.checkCircle}>
-                          <Feather name="check" size={14} color={colors.surface} />
-                        </View>
-                      ) : (
-                        <View style={styles.radioEmpty} />
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <CallPurposePicker
+                customerType="DOCTOR"
+                value={selectedVisitType}
+                onChange={setSelectedVisitType}
+              />
             </View>
           </View>
         )}
@@ -534,12 +466,16 @@ export function DoctorVisitScreen() {
                   <Feather name="chevron-down" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
 
-                {/* Distance Geofence Pill */}
+                {/* Location status (distance to the customer is verified by the server on submit) */}
                 {selectedDoctor && (
                   <View style={styles.geofencePill}>
-                    <Feather name="navigation" size={12} color={colors.successGreen} />
+                    <Feather name="navigation" size={12} color={gps.location ? colors.successGreen : colors.textMuted} />
                     <Text style={styles.geofenceText}>
-                      Geofence Verified • Approx. {gpsLocation.distanceMeters || 10}m away
+                      {gps.location
+                        ? `Location captured • ±${Math.round(gps.location.accuracy)} m accuracy`
+                        : gps.status === "loading"
+                          ? "Detecting your location..."
+                          : "Location unavailable — enable GPS to submit"}
                     </Text>
                   </View>
                 )}

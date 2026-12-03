@@ -18,6 +18,8 @@ import { Loader, EmptyState, ErrorState } from "../../../shared/components/State
 import { ROUTES } from "../../../navigation/routes";
 import { useReportsCatalog } from "../hooks/useReportsCatalog";
 import { ReportCatalogItem } from "../api/reportsApi";
+import { exportBadges, isReportReady } from "../utils/reportStatus";
+import { toPickerSchema } from "../utils/reportFilters";
 import { RecentExportItem } from "../services/reportsStorage";
 import { useToastStore } from "../../../shared/components/Toast";
 
@@ -53,7 +55,7 @@ export function ReportsCatalogScreen() {
   };
 
   const handleSelectReport = (report: ReportCatalogItem) => {
-    if (report.is_ready === false || (report.status !== "NOW" && report.status !== "AVAILABLE")) {
+    if (!isReportReady(report)) {
       navigation.navigate(ROUTES.ComingSoon as any, {
         reportTitle: report.title,
         featureName: report.title,
@@ -70,7 +72,7 @@ export function ReportsCatalogScreen() {
     navigation.navigate(ROUTES.ReportFilters as any, {
       reportKey: report.key,
       reportTitle: report.title,
-      filterSchema: report.filter_schema,
+      filterSchema: toPickerSchema(report.filter_schema),
       scopeLabel,
     });
   };
@@ -99,16 +101,20 @@ export function ReportsCatalogScreen() {
 
   const getGroupIcon = (groupName: string): keyof typeof Feather.glyphMap => {
     switch (groupName) {
+      case "Field Activity":
+      case "Visits":
+        return "navigation";
+      case "Doctor & Customer":
+      case "Doctor Analysis":
+        return "users";
+      case "Plans & HR":
+        return "calendar";
+      case "Specialty & Corporate":
+        return "briefcase";
       case "Master Lists":
         return "list";
       case "Attendance and Daily Work":
-        return "calendar";
-      case "Visits":
-        return "navigation";
-      case "Doctor Analysis":
-        return "activity";
-      case "Sales and Finance":
-        return "dollar-sign";
+        return "clock";
       default:
         return "file-text";
     }
@@ -229,7 +235,7 @@ export function ReportsCatalogScreen() {
 
                 {!isCollapsed &&
                   item.items.map((report) => {
-                    const isComingSoon = report.is_ready === false || report.status !== "NOW";
+                    const isComingSoon = !isReportReady(report);
                     return (
                       <View key={report.key} style={styles.reportCard}>
                         <TouchableOpacity
@@ -271,12 +277,17 @@ export function ReportsCatalogScreen() {
 
                               {!isComingSoon && (
                                 <View style={styles.formatBadgesRow}>
-                                  <View style={styles.formatBadgePdf}>
-                                    <Text style={styles.formatBadgePdfText}>PDF</Text>
-                                  </View>
-                                  <View style={styles.formatBadgeExcel}>
-                                    <Text style={styles.formatBadgeExcelText}>Excel</Text>
-                                  </View>
+                                  {exportBadges(report).map((fmt) =>
+                                    fmt === "PDF" ? (
+                                      <View key={fmt} style={styles.formatBadgePdf}>
+                                        <Text style={styles.formatBadgePdfText}>PDF</Text>
+                                      </View>
+                                    ) : (
+                                      <View key={fmt} style={styles.formatBadgeExcel}>
+                                        <Text style={styles.formatBadgeExcelText}>Excel</Text>
+                                      </View>
+                                    ),
+                                  )}
                                 </View>
                               )}
                             </View>
@@ -524,7 +535,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   formatBadgePdf: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: colors.dangerPastel,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6,

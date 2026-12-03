@@ -35,6 +35,9 @@ export const dcrApi = {
   listVisits: async (params?: {
     dcr_date?: string;
     customer_type?: string;
+    /** Managers/admins only; the server rejects employees outside the caller's team. */
+    user_id?: number;
+    limit?: number;
   }): Promise<DcrVisitDto[]> => {
     const res = await apiClient.get<DcrVisitDto[]>("/api/v1/dcr/visits", { params });
     return res.data;

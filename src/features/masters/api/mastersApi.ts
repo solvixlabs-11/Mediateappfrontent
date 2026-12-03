@@ -33,6 +33,15 @@ export interface AreaDto {
   is_active: boolean;
 }
 
+export interface AreaLocationDto {
+  id: number;
+  name: string;
+  pincode: string;
+  city: string;
+  district: string;
+  state: string;
+}
+
 export interface BulkDropdownsDto {
   specializations: MasterItemDto[];
   customer_categories: MasterItemDto[];
@@ -43,7 +52,6 @@ export interface BulkDropdownsDto {
   store_types?: MasterItemDto[];
   distributor_types?: MasterItemDto[];
   credit_terms?: MasterItemDto[];
-  expense_types?: MasterItemDto[];
   zones?: MasterItemDto[];
   city_tiers?: MasterItemDto[];
   hospital_types?: MasterItemDto[];
@@ -87,6 +95,29 @@ export const mastersApi = {
       params: { state_id: stateId },
     });
     return res.data;
+  },
+
+  /** Areas joined with their real city and state names (no assumed region). */
+  getAreasWithLocation: async (): Promise<AreaLocationDto[]> => {
+    const [areas, cities, states] = await Promise.all([
+      mastersApi.getAreas(),
+      mastersApi.getCities(),
+      mastersApi.getStates(),
+    ]);
+    const cityById = new Map(cities.map((c) => [c.id, c]));
+    const stateById = new Map(states.map((st) => [st.id, st]));
+    return areas.map((a) => {
+      const city = cityById.get(a.city_id);
+      const state = city ? stateById.get(city.state_id) : undefined;
+      return {
+        id: a.id,
+        name: a.name,
+        pincode: a.pincode ?? "",
+        city: city?.name ?? "",
+        district: city?.name ?? "",
+        state: state?.name ?? "",
+      };
+    });
   },
 
   getAreas: async (cityId?: number): Promise<AreaDto[]> => {

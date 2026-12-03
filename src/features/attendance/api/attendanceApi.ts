@@ -24,6 +24,8 @@ export const attendanceApi = {
   getHistory: async (params?: {
     start_date?: string;
     end_date?: string;
+    user_id?: number;
+    limit?: number;
   }): Promise<AttendanceDto[]> => {
     const res = await apiClient.get<AttendanceDto[]>("/api/v1/attendance/history", { params });
     return res.data;

@@ -26,6 +26,7 @@ import { ROUTES } from "../../../navigation/routes";
 import { getVisitRouteTarget } from "../utils/visitNavigation";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { getTodayDateIST } from "../../../shared/utils/date";
 
 type PlanTab = "PLANS" | "CALL_LOG" | "FOLLOW_UPS";
 
@@ -40,7 +41,7 @@ export function PlanVisitsScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = getTodayDateIST();
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -174,9 +175,9 @@ export function PlanVisitsScreen() {
               <View style={styles.kpiDivider} />
               <View style={styles.kpiCol}>
                 <Text style={[styles.kpiNumber, { color: colors.brandBlue }]}>
-                  ₹{Math.round(summary?.total_pob_amount ?? 0).toLocaleString("en-IN")}
+                  {summary?.planned_calls_count ?? plans.length}
                 </Text>
-                <Text style={styles.kpiLabel}>Total POB</Text>
+                <Text style={styles.kpiLabel}>Planned</Text>
               </View>
             </View>
 
@@ -351,13 +352,6 @@ export function PlanVisitsScreen() {
                               &quot;{v.post_call_analysis.doctor_feedback}&quot;
                             </Text>
                           ) : null}
-                        </View>
-                      ) : null}
-
-                      {v.pob_amount > 0 ? (
-                        <View style={styles.pobRow}>
-                          <Text style={styles.pobLabel}>POB Order:</Text>
-                          <Text style={styles.pobVal}>₹{v.pob_amount.toLocaleString("en-IN")}</Text>
                         </View>
                       ) : null}
                     </View>
@@ -672,25 +666,6 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
     color: colors.textMuted,
     marginTop: 2,
-  },
-  pobRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: spacing.sm,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.inputBackground,
-  },
-  pobLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.textMuted,
-  },
-  pobVal: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: colors.teal,
   },
   completeBtn: {
     flexDirection: "row",

@@ -15,21 +15,13 @@ export interface GeoLocationResult {
   mock_location_flag: boolean;
 }
 
-// Fallback coordinates (Mumbai HQ) in case device has no GPS or permissions denied
-const FALLBACK_LOCATION: GeoLocationResult = {
-  latitude: 19.0760,
-  longitude: 72.8777,
-  accuracy: 12.5,
-  address: "Dadar West, Mumbai, Maharashtra 400028",
-  addressLine1: "Dadar West",
-  addressLine2: "",
-  area: "Dadar",
-  city: "Mumbai",
-  district: "Mumbai City",
-  state: "Maharashtra",
-  pincode: "400028",
-  mock_location_flag: false,
-};
+/** Raised when a real device position cannot be obtained. Never substitute made-up coordinates. */
+export class LocationUnavailableError extends Error {
+  constructor(message = "Location is unavailable. Turn on GPS / location services and allow location access for this app.") {
+    super(message);
+    this.name = "LocationUnavailableError";
+  }
+}
 
 /**
  * Capture high-accuracy device GPS coordinates and reverse geocode to address fields.
@@ -38,8 +30,9 @@ export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
   try {
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== "granted") {
-      console.warn("Location permission not granted, using fallback coordinates.");
-      return FALLBACK_LOCATION;
+      throw new LocationUnavailableError(
+        "Location permission is required. Allow location access for this app in your phone settings.",
+      );
     }
 
     // High accuracy position
@@ -161,7 +154,35 @@ export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
       mock_location_flag: isMock,
     };
   } catch (err) {
-    console.error("Failed to get device GPS location:", err);
-    return FALLBACK_LOCATION;
+    if (err instanceof LocationUnavailableError) throw err;
+    console.warn("Failed to get device GPS location:", err);
+    throw new LocationUnavailableError();
   }
+}
+
+/** Like getCurrentGeoLocation but resolves to null instead of throwing (for passive pre-fill). */
+export async function tryGetCurrentGeoLocation(): Promise<GeoLocationResult | null> {
+  try {
+    return await getCurrentGeoLocation();
+  } catch {
+    return null;
+  }
+}
+
+/** Human-readable note for the server's geofence verdict returned with a submitted visit. */
+export function describeGeofenceResult(visit: {
+  is_geofence_verified?: boolean | null;
+  distance_to_customer_meters?: number | null;
+} | null | undefined): string {
+  if (!visit) return "Visit recorded.";
+  if (visit.is_geofence_verified) {
+    const d = visit.distance_to_customer_meters;
+    return typeof d === "number" && d > 0
+      ? `Location verified (${Math.round(d)} m from the customer).`
+      : "Location recorded.";
+  }
+  const d = visit.distance_to_customer_meters;
+  return typeof d === "number"
+    ? `Recorded, but you were ${Math.round(d)} m from the customer (outside the allowed radius).`
+    : "Visit recorded; location could not be verified.";
 }

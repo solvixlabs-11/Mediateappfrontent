@@ -9,8 +9,8 @@ export type RootStackParamList = {
 
   // Features converted from Modals to registered stack screens (FND-04)
   TourPlanner: undefined;
-  ExpenseList: undefined;
-  ExpenseAdd: undefined;
+  Meetings: undefined;
+  RouteMap: { userId?: number; date?: string } | undefined;
   LeaveList: undefined;
   LeaveApply: undefined;
   DcrForm: {
@@ -47,7 +47,12 @@ export type RootStackParamList = {
   };
 
   // Additional registered stack screens
+  MrActivityDetail: {
+    employeeId?: number;
+    initialSection?: "doctor" | "chemist" | "stockist" | "attendance" | "daily" | "missing";
+  } | undefined;
   ApprovalsInbox: undefined;
+  TeamReview: undefined;
   AttendanceHistory: undefined;
   Nearby: undefined;
   DcrList: undefined;

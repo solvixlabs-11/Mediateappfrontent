@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { secureStorage } from "../../../shared/services/secureStore";
+import { arrayBufferToBase64 } from "../../../shared/utils/base64";
 import { useToastStore } from "../../../shared/components/Toast";
 import { reportsApi, ReportQueryParams } from "../api/reportsApi";
 import { reportsStorage } from "../services/reportsStorage";
@@ -34,17 +34,11 @@ export function useReportExport() {
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [currentFileName, setCurrentFileName] = useState<string>("");
-  const downloadResumableRef = useRef<FileSystem.DownloadResumable | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const showToast = useToastStore((s) => s.showToast);
 
   const cancelExport = async () => {
-    if (downloadResumableRef.current) {
-      try {
-        await downloadResumableRef.current.cancelAsync();
-      } catch (err) {
-        console.warn("Failed to cancel download", err);
-      }
-    }
+    abortRef.current?.abort();
     setIsExporting(false);
     setProgress(0);
     showToast("Export cancelled", "info");
@@ -66,54 +60,26 @@ export function useReportExport() {
     setProgress(0.05);
 
     try {
-      const token = await secureStorage.getAccessToken();
-      const exportUrl = reportsApi.getExportUrl(reportKey, format, params);
-
       // Ensure directory exists in cache
       const reportsDir = `${FileSystem.cacheDirectory}reports/`;
       const dirInfo = await FileSystem.getInfoAsync(reportsDir);
       if (!dirInfo.exists) {
         await FileSystem.makeDirectoryAsync(reportsDir, { intermediates: true });
       }
-
       const targetFileUri = `${reportsDir}${fileName}`;
 
-      // Set up resumable download to show progress
-      const downloadResumable = FileSystem.createDownloadResumable(
-        exportUrl,
-        targetFileUri,
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        },
-        (downloadProgress) => {
-          if (downloadProgress.totalBytesExpectedToWrite > 0) {
-            const p =
-              downloadProgress.totalBytesWritten /
-              downloadProgress.totalBytesExpectedToWrite;
-            setProgress(Math.max(0.1, Math.min(0.99, p)));
-          } else {
-            setProgress((prev) => Math.min(0.9, prev + 0.1));
-          }
-        }
-      );
-
-      downloadResumableRef.current = downloadResumable;
-      const downloadResult = await downloadResumable.downloadAsync();
-
-      if (!downloadResult || downloadResult.status >= 400) {
-        // If HTTP error code was returned in body
-        let serverErrorMsg = "Failed to download report";
-        try {
-          if (downloadResult?.uri) {
-            const content = await FileSystem.readAsStringAsync(downloadResult.uri);
-            const parsed = JSON.parse(content);
-            serverErrorMsg = getReportErrorMessage(parsed);
-          }
-        } catch {
-          // ignore parsing error
-        }
-        throw new Error(serverErrorMsg);
-      }
+      // Structured filters go in a POST body, so fetch the bytes and write the file ourselves
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const bytes = await reportsApi.exportReport(reportKey, format, params, {
+        signal: controller.signal,
+        onProgress: (p) => setProgress(Math.max(0.1, Math.min(0.95, p))),
+      });
+      setProgress(0.97);
+      await FileSystem.writeAsStringAsync(targetFileUri, arrayBufferToBase64(bytes), {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      const downloadResult = { uri: targetFileUri };
 
       setProgress(1.0);
 
@@ -158,7 +124,7 @@ export function useReportExport() {
       showToast(friendlyMsg, "error");
       return false;
     } finally {
-      downloadResumableRef.current = null;
+      abortRef.current = null;
     }
   };
 

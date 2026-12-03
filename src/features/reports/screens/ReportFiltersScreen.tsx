@@ -129,6 +129,7 @@ export function ReportFiltersScreen() {
 
     filterState,
     isValid,
+    mrRequired,
   } = useReportFilters(filterSchema as ReportFilterSchema, existingFilters);
 
   // Modal pickers
@@ -252,13 +253,15 @@ export function ReportFiltersScreen() {
               <View style={styles.pickerField}>
                 <Text style={styles.fieldLabel}>
                   {role === "MANAGER" ? "Team Member (MR)" : "Medical Representative"}
+                  {mrRequired ? " *" : ""}
                 </Text>
                 <TouchableOpacity
                   style={styles.pickerButton}
                   onPress={() => setActivePickerModal("MR")}
                 >
                   <Text style={styles.pickerButtonText}>
-                    {selectedMrName || (role === "MANAGER" ? "All My Team" : "All Representatives")}
+                    {selectedMrName ||
+                      (mrRequired ? "Select a representative" : role === "MANAGER" ? "All My Team" : "All Representatives")}
                   </Text>
                   <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
                 </TouchableOpacity>

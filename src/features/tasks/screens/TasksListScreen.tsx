@@ -17,12 +17,14 @@ import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { TaskDetailModal } from "./TaskDetailScreen";
 import { TaskFormModal } from "./TaskFormScreen";
+import { useCan } from "../../../shared/utils/permissions";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
 
 type TabFilter = "TODAY" | "UPCOMING" | "OVERDUE" | "COMPLETED" | "ALL";
 
 export const TasksListScreen: React.FC = () => {
+  const canCreateTask = useCan("tasks:write");
   const navigation = useNavigation<any>();
   const [activeTab, setActiveTab] = useState<TabFilter>("TODAY");
   const [tasks, setTasks] = useState<TaskDto[]>([]);
@@ -96,7 +98,7 @@ export const TasksListScreen: React.FC = () => {
     let bg: string = colors.border;
     let text: string = colors.textMuted;
     if (priority === "URGENT") {
-      bg = "#FEE2E2";
+      bg = colors.dangerPastel;
       text = colors.accentRed;
     } else if (priority === "HIGH") {
       bg = colors.orangePastel;
@@ -321,15 +323,17 @@ export const TasksListScreen: React.FC = () => {
         />
       )}
 
-      {/* Floating Action Button */}
-      <TouchableOpacity
-        style={styles.fab}
-        activeOpacity={0.85}
-        onPress={() => setIsFormVisible(true)}
-        accessibilityLabel="Create task"
-      >
-        <Feather name="plus" size={26} color={colors.surface} />
-      </TouchableOpacity>
+      {/* Floating Action Button (Admin only - managers and MRs can view and complete tasks, not create them) */}
+      {canCreateTask ? (
+        <TouchableOpacity
+          style={styles.fab}
+          activeOpacity={0.85}
+          onPress={() => setIsFormVisible(true)}
+          accessibilityLabel="Create task"
+        >
+          <Feather name="plus" size={26} color={colors.surface} />
+        </TouchableOpacity>
+      ) : null}
 
       {/* Modals */}
       <TaskDetailModal
@@ -419,7 +423,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bluePastel,
   },
   tabPillOverdue: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: colors.dangerPastel,
   },
   tabLabel: {
     fontSize: 12,

@@ -9,8 +9,8 @@ import { RootStackParamList } from "./types";
 
 // Registered stack screens
 import { TourPlannerScreen } from "../features/tours/screens/TourPlannerScreen";
-import { ExpenseListScreen } from "../features/expenses/screens/ExpenseListScreen";
-import { AddExpenseScreen } from "../features/expenses/screens/AddExpenseScreen";
+import { MeetingsScreen } from "../features/meetings/screens/MeetingsScreen";
+import { RouteMapScreen } from "../features/routemap/screens/RouteMapScreen";
 import { LeaveListScreen } from "../features/leaves/screens/LeaveListScreen";
 import { ApplyLeaveScreen } from "../features/leaves/screens/ApplyLeaveScreen";
 import { DcrFormScreen } from "../features/dcr/screens/DcrFormScreen";
@@ -26,6 +26,7 @@ import { CustomerDetailScreen } from "../features/customers/screens/CustomerDeta
 import { CustomerFormScreen } from "../features/customers/screens/CustomerFormScreen";
 import { ComingSoonScreen } from "../features/coming_soon/screens/ComingSoonScreen";
 import { ApprovalsInboxScreen } from "../features/approvals/screens/ApprovalsInboxScreen";
+import { TeamReviewScreen } from "../features/approvals/screens/TeamReviewScreen";
 import { ReportsCatalogScreen } from "../features/reports/screens/ReportsCatalogScreen";
 import { ReportFiltersScreen } from "../features/reports/screens/ReportFiltersScreen";
 import { ReportResultScreen } from "../features/reports/screens/ReportResultScreen";
@@ -39,6 +40,7 @@ import { MyTeamScreen } from "../features/users/screens/MyTeamScreen";
 import { AdminMastersScreen } from "../features/masters/screens/AdminMastersScreen";
 import { ProfileScreen } from "../features/profile/screens/ProfileScreen";
 import { AdminHomeScreen } from "../features/dashboard/screens/AdminHomeScreen";
+import { MrActivityDetailScreen } from "../features/dashboard/screens/MrActivityDetailScreen";
 import { MrBuddyHomeScreen } from "../features/dashboard/screens/MrBuddyHomeScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -56,8 +58,8 @@ export function RootNavigator() {
 
             {/* Core Feature Modals & Push Screens */}
             <Stack.Screen name={ROUTES.TourPlanner as any} component={TourPlannerScreen} />
-            <Stack.Screen name={ROUTES.ExpenseList as any} component={ExpenseListScreen} />
-            <Stack.Screen name={ROUTES.ExpenseAdd as any} component={AddExpenseScreen} />
+            <Stack.Screen name={ROUTES.Meetings as any} component={MeetingsScreen} />
+            <Stack.Screen name={ROUTES.RouteMap as any} component={RouteMapScreen} />
             <Stack.Screen name={ROUTES.LeaveList as any} component={LeaveListScreen} />
             <Stack.Screen name={ROUTES.LeaveApply as any} component={ApplyLeaveScreen} />
             <Stack.Screen name={ROUTES.DcrForm as any} component={DcrFormScreen} />
@@ -73,6 +75,7 @@ export function RootNavigator() {
             <Stack.Screen name={ROUTES.CustomerForm as any} component={CustomerFormScreen} />
             <Stack.Screen name={ROUTES.ComingSoon as any} component={ComingSoonScreen} />
             <Stack.Screen name={ROUTES.ApprovalsInbox as any} component={ApprovalsInboxScreen} />
+            <Stack.Screen name={ROUTES.TeamReview as any} component={TeamReviewScreen} />
             <Stack.Screen name={ROUTES.ReportsCatalog as any} component={ReportsCatalogScreen} />
             <Stack.Screen name={ROUTES.ReportFilters as any} component={ReportFiltersScreen} />
             <Stack.Screen name={ROUTES.ReportResult as any} component={ReportResultScreen} />
@@ -92,6 +95,7 @@ export function RootNavigator() {
             <Stack.Screen name={"More" as any} component={ProfileScreen} />
             <Stack.Screen name={"Profile" as any} component={ProfileScreen} />
             <Stack.Screen name={ROUTES.AdminHome as any} component={AdminHomeScreen} />
+            <Stack.Screen name={ROUTES.MrActivityDetail as any} component={MrActivityDetailScreen} />
           </>
         ) : (
           <Stack.Screen name={ROUTES.Auth as any} component={LoginScreen} />

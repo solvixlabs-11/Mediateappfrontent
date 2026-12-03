@@ -112,7 +112,7 @@ export function NotificationCard({
 
         <View style={styles.cardContentCol}>
           <View style={styles.titleRow}>
-            <Text style={styles.cardTitle} numberOfLines={1}>
+            <Text style={styles.cardTitle} numberOfLines={2}>
               {item.title}
             </Text>
             <View style={styles.timeWrapper}>
@@ -122,7 +122,7 @@ export function NotificationCard({
           </View>
 
           {item.body ? (
-            <Text style={styles.cardBody} numberOfLines={2}>
+            <Text style={styles.cardBody} numberOfLines={3}>
               {item.body}
             </Text>
           ) : null}
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
     marginBottom: 2,
   },
   cardTitle: {
@@ -229,6 +229,7 @@ const styles = StyleSheet.create({
   timeWrapper: {
     flexDirection: "row",
     alignItems: "center",
+    paddingTop: 2,
   },
   timeText: {
     ...typography.caption,
