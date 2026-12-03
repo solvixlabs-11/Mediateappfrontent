@@ -65,7 +65,6 @@ export const LoginScreen: React.FC = () => {
             const defaultAcc =
               config.demo_accounts.find((a) => a.role === "MR") || config.demo_accounts[0];
             setEmail(defaultAcc.email);
-            setPassword(defaultAcc.password);
             setSelectedRoleCode(defaultAcc.role);
           }
           setIsServerOnline(true);
@@ -149,9 +148,9 @@ export const LoginScreen: React.FC = () => {
 
   const handleSelectDemo = (demo: DemoAccount) => {
     setEmail(demo.email);
-    setPassword(demo.password);
+    setPassword("");
     setSelectedRoleCode(demo.role);
-    showToast(`Loaded ${demo.label || demo.role} credentials`, "info");
+    showToast(`Loaded ${demo.label || demo.role} e-mail`, "info");
   };
 
   const checkServerHealth = async () => {

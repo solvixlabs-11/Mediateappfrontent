@@ -29,12 +29,13 @@ export interface TrackableUser {
   name: string;
   hq: string;
   avatarUrl?: string;
-  status: "PUNCHED IN HERE" | "PUNCHED OUT HERE" | "IN FIELD TRANSIT" | "DOCTOR CALL ACTIVE";
-  address: string;
+  status: string; // PUNCHED IN | PUNCHED OUT | NOT PUNCHED IN
+  address: string | null;
+  /** null => the backend has no real GPS fix for this MR today ("Location unavailable") */
   coordinates: {
     latitude: number;
     longitude: number;
-  };
+  } | null;
   lastUpdated: string;
   routeHistory?: Array<{ latitude: number; longitude: number }>;
 }
@@ -67,11 +68,10 @@ export function LiveTrackingScreen() {
             hq: u.hq,
             avatarUrl: u.avatar_url,
             status: u.status,
-            address: u.address,
-            coordinates: {
-              latitude: u.coordinates.latitude,
-              longitude: u.coordinates.longitude,
-            },
+            address: u.address ?? null,
+            coordinates: u.coordinates
+              ? { latitude: u.coordinates.latitude, longitude: u.coordinates.longitude }
+              : null,
             lastUpdated: u.last_updated,
             routeHistory: u.route_history,
           }));
@@ -96,6 +96,10 @@ export function LiveTrackingScreen() {
 
   const handleGetLocation = () => {
     if (!selectedUser) return;
+    if (!selectedUser.coordinates) {
+      Alert.alert("Location unavailable", `${selectedUser.name} has no valid location today.`);
+      return;
+    }
     setIsLoadingLocation(false);
     setIsMapLoaded(true);
   };
@@ -107,7 +111,7 @@ export function LiveTrackingScreen() {
   };
 
   const handleOpenExternalGoogleMaps = () => {
-    if (!selectedUser) return;
+    if (!selectedUser?.coordinates) return;
     const { latitude, longitude } = selectedUser.coordinates;
     const url = Platform.select({
       ios: `maps:0,0?q=${latitude},${longitude}`,
@@ -120,7 +124,7 @@ export function LiveTrackingScreen() {
   };
 
   const handleRecenter = () => {
-    if (webViewRef.current && selectedUser) {
+    if (webViewRef.current && selectedUser?.coordinates) {
       const { latitude, longitude } = selectedUser.coordinates;
       webViewRef.current.injectJavaScript(`
         if (window.map) {
@@ -154,12 +158,12 @@ export function LiveTrackingScreen() {
   );
 
   // HTML content rendering interactive Google / Leaflet map tiles
-  const generateMapHtml = (user: TrackableUser) => {
+  const generateMapHtml = (user: TrackableUser & { coordinates: NonNullable<TrackableUser["coordinates"]> }) => {
     const lat = user.coordinates.latitude;
     const lng = user.coordinates.longitude;
     const userName = user.name;
     const userStatus = user.status;
-    const userAddress = user.address;
+    const userAddress = user.address ?? "Location unavailable";
     const routeCoords = user.routeHistory ? JSON.stringify(user.routeHistory.map((p) => [p.latitude, p.longitude])) : "[]";
 
     return `
@@ -373,13 +377,13 @@ export function LiveTrackingScreen() {
 
       {/* Main Map View or Empty State */}
       <View style={styles.mainContainer}>
-        {selectedUser && isMapLoaded ? (
+        {selectedUser && selectedUser.coordinates && isMapLoaded ? (
           <View style={styles.mapWrapper}>
             {/* Real Interactive Google Maps WebView */}
             <RNWebView
               ref={webViewRef}
               originWhitelist={["*"]}
-              source={{ html: generateMapHtml(selectedUser) }}
+              source={{ html: generateMapHtml({ ...selectedUser, coordinates: selectedUser.coordinates }) }}
               style={styles.mapWebView}
               javaScriptEnabled
               domStorageEnabled
@@ -398,7 +402,7 @@ export function LiveTrackingScreen() {
                 {selectedUser.name} - {selectedUser.status}
               </Text>
               <Text style={styles.infoBannerAddress} numberOfLines={2}>
-                {selectedUser.address}
+                {selectedUser.address ?? "Location unavailable"}
               </Text>
               <Text style={styles.infoBannerTime}>
                 Updated on : {selectedUser.lastUpdated}
@@ -478,7 +482,7 @@ export function LiveTrackingScreen() {
                     </Text>
                     <View
                       style={{
-                        backgroundColor: item.status === "PUNCHED OUT HERE" ? "#F1F5F9" : "#ECFDF5",
+                        backgroundColor: item.status === "PUNCHED OUT" ? "#F1F5F9" : "#ECFDF5",
                         paddingHorizontal: 7,
                         paddingVertical: 2,
                         borderRadius: 6,
@@ -488,7 +492,7 @@ export function LiveTrackingScreen() {
                         style={{
                           fontSize: 10,
                           fontWeight: "700",
-                          color: item.status === "PUNCHED OUT HERE" ? "#64748B" : "#0C5D46",
+                          color: item.status === "PUNCHED OUT" ? "#64748B" : "#0C5D46",
                         }}
                       >
                         {item.status}
@@ -496,7 +500,7 @@ export function LiveTrackingScreen() {
                     </View>
                   </View>
                   <Text style={{ fontSize: 12, color: "#475569" }} numberOfLines={1}>
-                    {item.hq} · {item.address}
+                    {item.hq} · {item.address ?? "Location unavailable"}
                   </Text>
                   <Text style={{ fontSize: 11, color: "#94A3B8", marginTop: 2 }}>
                     Updated: {item.lastUpdated}

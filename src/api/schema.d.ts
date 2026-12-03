@@ -400,8 +400,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get live telemetry and coordinates for all active field staff
-         * @description Fetch active field MRs with real-time GPS locations and punch status.
+         * Last known real location of the MRs the caller may see (ADMIN: all, MANAGER: assigned MRs)
+         * @description Role-scoped; MR gets 403; coordinates come only from real attendance punches (null when unavailable).
          */
         get: operations["get_live_tracking_data_api_v1_users_live_tracking_get"];
         put?: never;
@@ -4559,15 +4559,13 @@ export interface components {
         };
         /**
          * DemoAccount
-         * @description Development/preview demo credentials.
+         * @description Development-only demo account hint. Passwords are never returned by the API.
          */
         DemoAccount: {
             /** Role */
             role: string;
             /** Email */
             email: string;
-            /** Password */
-            password: string;
             /** Label */
             label: string;
             /** Description */
@@ -5598,7 +5596,7 @@ export interface components {
         };
         /**
          * LiveTrackingItem
-         * @description Real-time live telemetry item for MR staff.
+         * @description Last known real location of an MR (from today's attendance punch). Never synthesised.
          */
         LiveTrackingItem: {
             /** Id */
@@ -5612,10 +5610,25 @@ export interface components {
             /** Status */
             status: string;
             /** Address */
-            address: string;
-            coordinates: components["schemas"]["LiveTrackingCoordinates"];
-            /** Last Updated */
+            address?: string | null;
+            coordinates?: components["schemas"]["LiveTrackingCoordinates"] | null;
+            /**
+             * Location Status
+             * @default UNAVAILABLE
+             * @enum {string}
+             */
+            location_status: "AVAILABLE" | "UNAVAILABLE";
+            /** Source */
+            source?: ("ATTENDANCE_IN" | "ATTENDANCE_OUT") | null;
+            /** Accuracy M */
+            accuracy_m?: number | null;
+            /**
+             * Last Updated
+             * @default Location unavailable
+             */
             last_updated: string;
+            /** Last Updated At */
+            last_updated_at?: string | null;
             /**
              * Route History
              * @default []
