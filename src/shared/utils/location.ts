@@ -25,6 +25,26 @@ export interface GeoLocationResult {
 export const MAX_FIX_AGE_MS = 2 * 60 * 1000;
 
 /** Raised when a real device position cannot be obtained. Never substitute made-up coordinates. */
+/** Longest we wait for the device to return a position before showing an error (a provider with no fix never replies). */
+export const FIX_TIMEOUT_MS = 20_000;
+
+/** Rejects with `error` when `promise` has not settled within `ms`. */
+export function withTimeout<T>(promise: Promise<T>, ms: number, error: Error): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(error), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
 export class LocationUnavailableError extends Error {
   constructor(message = "Location is unavailable. Turn on GPS / location services and allow location access for this app.") {
     super(message);
@@ -45,9 +65,13 @@ export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
     }
 
     // High accuracy position
-    const position = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High,
-    });
+    const position = await withTimeout(
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      FIX_TIMEOUT_MS,
+      new LocationUnavailableError(
+        "Could not get a GPS position in time. Check that location is on, move to open sky and try again.",
+      ),
+    );
 
     const lat = position.coords.latitude;
     const lng = position.coords.longitude;

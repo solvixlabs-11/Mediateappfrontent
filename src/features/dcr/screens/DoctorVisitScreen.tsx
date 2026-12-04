@@ -37,6 +37,7 @@ import {
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
 import { formatDoctorName } from "../../../shared/utils/doctorName";
+import { ratingNeedsFollowUp, ratingRemark } from "../utils/rating";
 
 const STEPS = [
   { id: 1, title: "Visit Type", icon: "check-circle" as const },
@@ -175,12 +176,12 @@ export function DoctorVisitScreen() {
         is_mock_location: geo.mock_location_flag,
         // Stable per screen visit: a retry or double tap cannot create a duplicate visit
         client_uuid: submitUuid.current,
-        remarks: remarks || `Doctor call recorded with ${rating} star rating.`,
+        remarks: remarks || ratingRemark(rating, "Doctor call"),
         post_call_analysis: {
           doctor_feedback: remarks,
           call_outcome: rating >= 4 ? "HIGHLY_INTERESTED" : "MODERATE",
           prescription_commitment: rating >= 4 ? "HIGH" : "MEDIUM",
-          follow_up_required: rating < 3,
+          follow_up_required: ratingNeedsFollowUp(rating),
         },
       };
 
