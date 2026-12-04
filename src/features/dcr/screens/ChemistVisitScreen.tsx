@@ -451,8 +451,8 @@ export function ChemistVisitScreen() {
                   <Feather name="star" size={16} color={colors.successGreen} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Retail Feedback</Text>
-                  <Text style={styles.cardSubtitle}>Competitor stock &amp; retail insights</Text>
+                  <Text style={styles.cardTitle}>Call Feedback</Text>
+                  <Text style={styles.cardSubtitle}>Discussion points and chemist feedback</Text>
                 </View>
               </View>
 
@@ -460,7 +460,7 @@ export function ChemistVisitScreen() {
                 <Text style={styles.fieldLabel}>Visit Remarks / Discussion</Text>
                 <TextInput
                   style={[styles.inputField, styles.textArea]}
-                  placeholder="Detail retail feedback, competitor stocks, display status..."
+                  placeholder="Discussion points and chemist feedback..."
                   placeholderTextColor={colors.textFaint}
                   value={remarks}
                   onChangeText={setRemarks}
@@ -509,7 +509,7 @@ export function ChemistVisitScreen() {
         )}
 
         <View style={styles.stepIndicatorTextContainer}>
-          <Text style={styles.stepCurrentLabel}>STEP {currentStep} OF 3</Text>
+          <Text style={styles.stepCurrentLabel} numberOfLines={1} adjustsFontSizeToFit>STEP {currentStep} OF 3</Text>
         </View>
 
         {currentStep < 3 ? (
@@ -793,6 +793,8 @@ const styles = StyleSheet.create({
   },
   workingWithHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 8,
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 6,
@@ -1011,6 +1013,7 @@ const styles = StyleSheet.create({
     ...shadows.soft,
   },
   prevBtn: {
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -1027,6 +1030,8 @@ const styles = StyleSheet.create({
   },
   stepIndicatorTextContainer: {
     alignItems: "center",
+    flexShrink: 1,
+    minWidth: 0,
   },
   stepCurrentLabel: {
     ...typography.caption,
@@ -1036,6 +1041,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   nextBtn: {
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -1052,6 +1058,7 @@ const styles = StyleSheet.create({
     color: colors.surface,
   },
   finishBtn: {
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
