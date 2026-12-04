@@ -144,17 +144,17 @@ export function DoctorVisitScreen() {
       return;
     }
 
-    if (!gps.location) {
+    let geo: Awaited<ReturnType<typeof gps.ensureFresh>>;
+    try {
+      geo = await gps.ensureFresh();
+    } catch (err) {
       Alert.alert(
-        gps.status === "loading" ? "Getting Location" : "Location Required",
-        gps.status === "loading"
-          ? "Still detecting your location. Please wait a moment and try again."
-          : (gps.message ?? "Turn on GPS and allow location access to submit a visit."),
-        gps.status === "loading" ? [{ text: "OK" }] : [{ text: "Cancel", style: "cancel" }, { text: "Retry", onPress: () => void gps.refresh() }],
+        "Location Required",
+        err instanceof Error ? err.message : "Turn on GPS and allow location access to submit a visit.",
+        [{ text: "Cancel", style: "cancel" }, { text: "Retry", onPress: () => void gps.refresh() }],
       );
       return;
     }
-    const geo = gps.location;
 
     setIsSubmitting(true);
     try {

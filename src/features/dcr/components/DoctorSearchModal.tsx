@@ -2,6 +2,7 @@ import React from "react";
 import { FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { DoctorDto } from "../../customers/api/customersApi";
+import { formatDoctorName } from "../../../shared/utils/doctorName";
 
 interface DoctorSearchModalProps {
   visible: boolean;
@@ -54,7 +55,7 @@ export function DoctorSearchModal({
                   <FontAwesome5 name="user-md" size={16} color="#1B64DA" />
                 </View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={styles.itemName}>DR. {item.full_name.toUpperCase()}</Text>
+                  <Text style={styles.itemName}>{formatDoctorName(item.full_name).toUpperCase()}</Text>
                   <Text style={styles.itemSub}>
                     {item.specialization || "GENERAL"} • TIER {item.category || "A"}
                   </Text>
