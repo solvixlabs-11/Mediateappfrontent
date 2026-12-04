@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +23,7 @@ import { ROUTES } from "../../../navigation/routes";
 import { colors, radii, spacing } from "../../../shared/theme/tokens";
 import { getCurrentGeoLocation } from "../../../shared/utils/location";
 import { formatDateIST, formatTimeIST } from "../../../shared/utils/date";
+import { newClientUuid } from "../../../shared/utils/clientUuid";
 import { useHealthCheck } from "../../../shared/hooks/useHealthCheck";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
@@ -45,6 +46,8 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isPunchLoading, setIsPunchLoading] = useState(false);
+  // One idempotency key per punch-in attempt: reused on retry, cleared once settled.
+  const punchInUuid = useRef<string | null>(null);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [isNotifsOpen, setIsNotifsOpen] = useState(false);
 
@@ -109,6 +112,7 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
     setIsPunchLoading(true);
     try {
       const geo = await getCurrentGeoLocation();
+      if (!punchInUuid.current) punchInUuid.current = newClientUuid("att-in");
       const record = await attendanceApi.checkIn({
         latitude: geo.latitude,
         longitude: geo.longitude,
@@ -116,8 +120,9 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
         address: geo.address,
         mock_location_flag: geo.mock_location_flag,
         remarks: "Morning field punch",
-        client_uuid: `att-in-${Date.now()}`,
+        client_uuid: punchInUuid.current,
       });
+      punchInUuid.current = null;
       setAttendance(record);
       Alert.alert(
         "GPS Punch-In Recorded 🎉",
@@ -126,6 +131,7 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
     } catch (err: any) {
       if (err?.response?.status === 409) {
         // Idempotent: already checked in, re-fetch state
+        punchInUuid.current = null;
         const today = await attendanceApi.getToday();
         setAttendance(today);
       } else {

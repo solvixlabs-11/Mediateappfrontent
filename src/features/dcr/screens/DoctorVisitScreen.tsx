@@ -4,7 +4,6 @@ import {
   Alert,
   Dimensions,
   FlatList,
-  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -17,12 +16,13 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
-import * as ImagePicker from "expo-image-picker";
+import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../components/VisitPhotoEvidenceCard";
+import { VISIT_PHOTO_EVIDENCE_ENABLED } from "../../../shared/config/features";
 import { DoctorDto, customersApi } from "../../customers/api/customersApi";
 import { usersApi } from "../../users/api/usersApi";
-import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../api/dcrApi";
 import { useAuthStore } from "../../auth/store";
+import { SelectedCustomerVisitInfo } from "../components/SelectedCustomerVisitInfo";
 import { useCurrentLocation } from "../../../shared/hooks/useCurrentLocation";
 import { getTodayDateIST } from "../../../shared/utils/date";
 import { describeGeofenceResult } from "../../../shared/utils/location";
@@ -36,11 +36,12 @@ import {
 } from "../utils/callPurposes";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
+import { formatDoctorName } from "../../../shared/utils/doctorName";
 
 const STEPS = [
   { id: 1, title: "Visit Type", icon: "check-circle" as const },
   { id: 2, title: "Call Details", icon: "file-text" as const },
-  { id: 3, title: "Photo & Rating", icon: "camera" as const },
+  { id: 3, title: VISIT_PHOTO_EVIDENCE_ENABLED ? "Photo & Rating" : "Rating & Remarks", icon: "camera" as const },
 ];
 
 interface CompanionUser {
@@ -74,11 +75,6 @@ export function DoctorVisitScreen() {
   const [isWorkingWithPickerOpen, setIsWorkingWithPickerOpen] = useState(false);
   const [workingWithSearch, setWorkingWithSearch] = useState("");
 
-  // Division
-  const [divisionsList, setDivisionsList] = useState<string[]>([]);
-  const [division, setDivision] = useState<string>("DEFAULT DIVISION");
-  const [isDivisionPickerOpen, setIsDivisionPickerOpen] = useState(false);
-
   // Doctor Selection
   const [doctorsList, setDoctorsList] = useState<DoctorDto[]>([]);
   const [selectedDoctor, setSelectedDoctor] = useState<DoctorDto | null>(null);
@@ -86,7 +82,7 @@ export function DoctorVisitScreen() {
   const [doctorSearchQuery, setDoctorSearchQuery] = useState("");
 
   // Step 3: Photo Capture & Analysis
-  const [capturedPhotoUri, setCapturedPhotoUri] = useState<string | null>(null);
+  const [, setEvidence] = useState<VisitPhotoEvidence | null>(null);
   const [rating, setRating] = useState<number>(0);
   const [remarks, setRemarks] = useState<string>("");
 
@@ -106,24 +102,6 @@ export function DoctorVisitScreen() {
       })
       .catch(() => {
         setDoctorsList([]);
-      });
-
-    // 2. Load Divisions from Masters
-    mastersApi
-      .listItems("DIVISION")
-      .then((items) => {
-        if (items && items.length > 0) {
-          const names = items.map((i) => i.name);
-          setDivisionsList(names);
-          setDivision(names[0]);
-        } else {
-          setDivisionsList(["PHARMA CARDIO", "DIABETOLOGY", "GENERAL"]);
-          setDivision("PHARMA CARDIO");
-        }
-      })
-      .catch(() => {
-        setDivisionsList(["PHARMA CARDIO", "DIABETOLOGY", "GENERAL"]);
-        setDivision("PHARMA CARDIO");
       });
 
     // 3. Load Field Users for Joint Call
@@ -157,28 +135,6 @@ export function DoctorVisitScreen() {
     }
   }, [route.params, doctorsList]);
 
-  // Handle Photo Capture
-  const handleCapturePhoto = async () => {
-    try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert("Permission Required", "Camera access is needed to capture doctor call photo.");
-        return;
-      }
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.7,
-      });
-      if (!result.canceled && result.assets && result.assets[0]) {
-        setCapturedPhotoUri(result.assets[0].uri);
-      }
-    } catch {
-      setCapturedPhotoUri(
-        "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=600&auto=format&fit=crop&q=80"
-      );
-    }
-  };
 
   // Submit DCR Visit
   const handleSubmitDcr = async () => {
@@ -214,7 +170,8 @@ export function DoctorVisitScreen() {
         call_duration_minutes: 15,
         latitude: geo.latitude,
         longitude: geo.longitude,
-        location_accuracy: geo.accuracy,
+        location_accuracy: geo.accuracyKnown ? geo.accuracy : undefined,
+        location_timestamp: new Date(geo.timestamp).toISOString(),
         is_mock_location: geo.mock_location_flag,
         // Stable per screen visit: a retry or double tap cannot create a duplicate visit
         client_uuid: submitUuid.current,
@@ -230,7 +187,7 @@ export function DoctorVisitScreen() {
       const saved = await dcrApi.submitDcr(payload);
       Alert.alert(
         "Doctor Visit Submitted 🎉",
-        `Doctor call for Dr. ${selectedDoctor.full_name} has been recorded. ${describeGeofenceResult(saved)}`,
+        `Doctor call for ${formatDoctorName(selectedDoctor.full_name)} has been recorded. ${describeGeofenceResult(saved)}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
@@ -428,19 +385,6 @@ export function DoctorVisitScreen() {
                 )}
               </View>
 
-              {/* Division Dropdown */}
-              <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Division</Text>
-                <TouchableOpacity
-                  style={styles.dropdownField}
-                  onPress={() => setIsDivisionPickerOpen(true)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.dropdownValue}>{division}</Text>
-                  <Feather name="chevron-down" size={18} color={colors.textMuted} />
-                </TouchableOpacity>
-              </View>
-
               {/* Doctor Picker */}
               <View style={styles.fieldBlock}>
                 <Text style={styles.fieldLabelPrimary}>
@@ -454,7 +398,7 @@ export function DoctorVisitScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.dropdownValue, !selectedDoctor && { color: colors.textFaint }]}>
                       {selectedDoctor
-                        ? `Dr. ${selectedDoctor.full_name.toUpperCase()}`
+                        ? formatDoctorName(selectedDoctor.full_name).toUpperCase()
                         : "Choose Doctor from Directory..."}
                     </Text>
                     {selectedDoctor?.specialization ? (
@@ -472,12 +416,25 @@ export function DoctorVisitScreen() {
                     <Feather name="navigation" size={12} color={gps.location ? colors.successGreen : colors.textMuted} />
                     <Text style={styles.geofenceText}>
                       {gps.location
-                        ? `Location captured • ±${Math.round(gps.location.accuracy)} m accuracy`
+                        ? gps.location.accuracyKnown ? `Location detected • ±${Math.round(gps.location.accuracy)} m accuracy` : "Location detected"
                         : gps.status === "loading"
                           ? "Detecting your location..."
                           : "Location unavailable — enable GPS to submit"}
                     </Text>
                   </View>
+                )}
+
+                {selectedDoctor && (
+                  <SelectedCustomerVisitInfo
+                    customerType="DOCTOR"
+                    customerId={selectedDoctor.id}
+                    customerName={selectedDoctor.full_name}
+                    target={{
+                      latitude: selectedDoctor.latitude,
+                      longitude: selectedDoctor.longitude,
+                      address: selectedDoctor.address,
+                    }}
+                  />
                 )}
               </View>
             </View>
@@ -488,41 +445,12 @@ export function DoctorVisitScreen() {
         {currentStep === 3 && (
           <View style={{ gap: spacing.lg }}>
             {/* Photo Capture Card */}
-            <View style={styles.sectionCard}>
-              <View style={styles.cardHeaderRow}>
-                <View style={[styles.cardIconBox, { backgroundColor: colors.orangePastel }]}>
-                  <Feather name="camera" size={16} color={colors.orange} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Call Evidence / Photo</Text>
-                  <Text style={styles.cardSubtitle}>Capture clinic nameplate or prescription pad</Text>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={styles.photoDashedBox}
-                onPress={handleCapturePhoto}
-                activeOpacity={0.8}
-              >
-                {capturedPhotoUri ? (
-                  <View style={styles.photoPreviewWrapper}>
-                    <Image source={{ uri: capturedPhotoUri }} style={styles.capturedPhoto} />
-                    <View style={styles.retakeBadge}>
-                      <Feather name="refresh-cw" size={14} color={colors.surface} />
-                      <Text style={styles.retakeText}>Retake Photo</Text>
-                    </View>
-                  </View>
-                ) : (
-                  <View style={styles.photoPlaceholder}>
-                    <View style={styles.cameraIconCircle}>
-                      <Feather name="camera" size={28} color={colors.navy} />
-                    </View>
-                    <Text style={styles.photoTapText}>Tap to Capture Photo</Text>
-                    <Text style={styles.photoHintText}>GPS geotag & timestamp automatically linked</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            </View>
+            {VISIT_PHOTO_EVIDENCE_ENABLED && (
+              <VisitPhotoEvidenceCard
+                permissionMessage="Camera access is needed to capture doctor call photo."
+                onChange={setEvidence}
+              />
+            )}
 
             {/* Remarks & Rating Card */}
             <View style={styles.sectionCard}>
@@ -532,7 +460,7 @@ export function DoctorVisitScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>Call Feedback & Rating</Text>
-                  <Text style={styles.cardSubtitle}>Doctor reception and product interest</Text>
+                  <Text style={styles.cardSubtitle}>Doctor reception and feedback</Text>
                 </View>
               </View>
 
@@ -540,7 +468,7 @@ export function DoctorVisitScreen() {
                 <Text style={styles.fieldLabel}>Visit Remarks / Discussion</Text>
                 <TextInput
                   style={[styles.inputField, styles.textArea]}
-                  placeholder="Detail products detailed, sample kits given, doctor feedback..."
+                  placeholder="Discussion points and doctor feedback..."
                   placeholderTextColor={colors.textFaint}
                   value={remarks}
                   onChangeText={setRemarks}
@@ -638,43 +566,6 @@ export function DoctorVisitScreen() {
         }}
         onClose={() => setIsWorkingWithPickerOpen(false)}
       />
-
-      {/* 2. Division Picker Modal */}
-      <Modal visible={isDivisionPickerOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.pickerCard}>
-            <View style={styles.pickerHeader}>
-              <Text style={styles.pickerTitle}>Select Division</Text>
-              <TouchableOpacity onPress={() => setIsDivisionPickerOpen(false)}>
-                <Feather name="x" size={20} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-
-            {divisionsList.map((div) => (
-              <TouchableOpacity
-                key={div}
-                style={styles.itemRow}
-                onPress={() => {
-                  setDivision(div);
-                  setIsDivisionPickerOpen(false);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.itemName,
-                    division === div && styles.itemNameActive,
-                  ]}
-                >
-                  {div}
-                </Text>
-                {division === div && (
-                  <Feather name="check" size={18} color={colors.brandBlue} />
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      </Modal>
 
       {/* 3. Searchable Doctor Picker Modal */}
       <DoctorSearchModal

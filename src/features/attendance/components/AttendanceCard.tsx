@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -12,6 +12,7 @@ import { AttendanceDto, attendanceApi } from "../api/attendanceApi";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { getCurrentGeoLocation } from "../../../shared/utils/location";
 import { formatTimeIST } from "../../../shared/utils/date";
+import { newClientUuid } from "../../../shared/utils/clientUuid";
 
 interface AttendanceCardProps {
   onStatusChanged?: (attendance: AttendanceDto | null) => void;
@@ -21,6 +22,8 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
   const [attendance, setAttendance] = useState<AttendanceDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isActionLoading, setIsActionLoading] = useState(false);
+  // One idempotency key per punch-in attempt: reused if the request is retried, cleared once it is settled.
+  const checkInUuid = useRef<string | null>(null);
 
   const fetchToday = async () => {
     try {
@@ -42,6 +45,7 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
     setIsActionLoading(true);
     try {
       const geo = await getCurrentGeoLocation();
+      if (!checkInUuid.current) checkInUuid.current = newClientUuid("att-in");
       const record = await attendanceApi.checkIn({
         latitude: geo.latitude,
         longitude: geo.longitude,
@@ -49,8 +53,9 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
         address: geo.address,
         mock_location_flag: geo.mock_location_flag,
         remarks: "Started field work",
-        client_uuid: `att-in-${Date.now()}`,
+        client_uuid: checkInUuid.current,
       });
+      checkInUuid.current = null;
       setAttendance(record);
       if (onStatusChanged) onStatusChanged(record);
       Alert.alert(
@@ -59,6 +64,7 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
       );
     } catch (err: any) {
       if (err?.response?.status === 409) {
+        checkInUuid.current = null;
         const today = await attendanceApi.getToday();
         setAttendance(today);
         if (onStatusChanged) onStatusChanged(today);

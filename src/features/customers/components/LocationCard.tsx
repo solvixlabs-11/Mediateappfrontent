@@ -85,8 +85,14 @@ export function LocationCard({
           </View>
         ) : (
           <Text style={styles.emptyText}>
-            No GPS coordinates recorded yet. Click below to tag current position.
+            {isCapturing
+              ? "Detecting your location…"
+              : "Location not captured yet. Tap below to detect your current position."}
           </Text>
+        )}
+
+        {hasCoords && (
+          <Text style={styles.accuracyText}>Detected on this device. It is saved when you submit.</Text>
         )}
 
         {accuracy !== undefined && accuracy !== null && (

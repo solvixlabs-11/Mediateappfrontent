@@ -182,11 +182,8 @@ export const LoginScreen: React.FC = () => {
           showToast("Sign in with your email & password to set a new MPIN.", "info");
           setMode("password_login");
         }}
-        onBiometric={() => {
-          showToast("Biometric verification requested", "info");
-          console.log("[STUB] Biometric unlock invoked");
-        }}
-        isBiometricAvailable={true}
+        // Biometric unlock is not implemented, so the fingerprint key stays hidden.
+        isBiometricAvailable={false}
       />
     );
   }

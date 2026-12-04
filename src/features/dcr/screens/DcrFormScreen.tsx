@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -27,6 +27,7 @@ import { RootStackParamList } from "../../../navigation/types";
 import { colors, radii, spacing, typography } from "../../../shared/theme/tokens";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { formatDateISOIST, getTodayDateIST } from "../../../shared/utils/date";
+import { newClientUuid } from "../../../shared/utils/clientUuid";
 
 export function DcrFormScreen() {
   const navigation = useNavigation();
@@ -57,6 +58,7 @@ export function DcrFormScreen() {
   // GPS
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
 
   // Post-Call Analysis
   const [callOutcome, setCallOutcome] = useState("HIGHLY_INTERESTED");
@@ -66,12 +68,9 @@ export function DcrFormScreen() {
   const [followUpRequired, setFollowUpRequired] = useState(false);
   const [followUpNotes, setFollowUpNotes] = useState("");
 
-  // Product Discussion & Samples
-  const [productName, setProductName] = useState("");
-  const [sampleQuantity, setSampleQuantity] = useState("0");
-  const [giftQuantity, setGiftQuantity] = useState("0");
-
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Stable per form instance: a retried submit reuses it, so the backend de-duplicates instead of double-saving.
+  const submitUuid = useRef(newClientUuid("dcr"));
 
   useEffect(() => {
     customersApi.listDoctors({ limit: 100 }).then(setDoctors).catch(() => {});
@@ -139,7 +138,7 @@ export function DcrFormScreen() {
         latitude: latitude ?? undefined,
         longitude: longitude ?? undefined,
         remarks: remarks.trim() || undefined,
-        client_uuid: `dcr-uuid-${Date.now()}`,
+        client_uuid: submitUuid.current,
         post_call_analysis: {
           call_outcome: callOutcome,
           doctor_feedback: doctorFeedback.trim() || undefined,
@@ -148,15 +147,6 @@ export function DcrFormScreen() {
           follow_up_required: followUpRequired,
           follow_up_notes: followUpNotes.trim() || undefined,
         },
-        product_details: productName.trim()
-          ? [
-              {
-                product_name: productName.trim(),
-                sample_quantity: parseInt(sampleQuantity) || 0,
-                gift_quantity: parseInt(giftQuantity) || 0,
-              },
-            ]
-          : [],
       };
 
       if (customerType === "DOCTOR") payload.doctor_id = Number(selectedCustomerId);
@@ -193,7 +183,7 @@ export function DcrFormScreen() {
       {/* Header */}
       <ScreenHeader
         title="Daily Call Report (DCR)"
-        subtitle="Record field visit details & samples"
+        subtitle="Record field visit details"
         variant="navy"
         onBack={() => navigation.goBack()}
       />
@@ -275,47 +265,15 @@ export function DcrFormScreen() {
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>Live Geolocation Verification</Text>
           <LocationCard
+            latitude={latitude}
+            longitude={longitude}
+            accuracy={accuracy}
             onLocationCaptured={(loc) => {
               setLatitude(loc.latitude);
               setLongitude(loc.longitude);
+              setAccuracy(loc.accuracy ?? null);
             }}
           />
-        </View>
-
-        {/* Product Discussion & Detailing */}
-        <View style={styles.analysisCard}>
-          <Text style={styles.cardTitle}>Promoted Products & Detailing</Text>
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Key Brand / Molecule Promoted</Text>
-            <TextInput
-              style={styles.input}
-              value={productName}
-              onChangeText={setProductName}
-              placeholder="e.g. Mediate-Cardio 10mg / Amoxi-Clav"
-            />
-          </View>
-          <View style={styles.row}>
-            <View style={[styles.fieldGroup, { flex: 1, marginRight: spacing.sm }]}>
-              <Text style={styles.label}>Samples Given</Text>
-              <TextInput
-                style={styles.input}
-                value={sampleQuantity}
-                onChangeText={setSampleQuantity}
-                keyboardType="numeric"
-                placeholder="0"
-              />
-            </View>
-            <View style={[styles.fieldGroup, { flex: 1 }]}>
-              <Text style={styles.label}>Gifts / LBL Given</Text>
-              <TextInput
-                style={styles.input}
-                value={giftQuantity}
-                onChangeText={setGiftQuantity}
-                keyboardType="numeric"
-                placeholder="0"
-              />
-            </View>
-          </View>
         </View>
 
         {/* Post-Call Analysis (Structured MR Buddy Format) */}
@@ -375,7 +333,7 @@ export function DcrFormScreen() {
               style={[styles.input, { height: 60 }]}
               value={doctorFeedback}
               onChangeText={setDoctorFeedback}
-              placeholder="e.g. Doctor willing to switch 5 patients to our molecule; requested clinical trial reprint..."
+              placeholder="e.g. Doctor feedback, points discussed and follow-up needed..."
               multiline
             />
           </View>
@@ -411,7 +369,7 @@ export function DcrFormScreen() {
                 style={styles.input}
                 value={followUpNotes}
                 onChangeText={setFollowUpNotes}
-                placeholder="e.g. Deliver sample batch #401 to clinic assistant"
+                placeholder="e.g. Follow up with the clinic assistant"
               />
             </View>
           )}

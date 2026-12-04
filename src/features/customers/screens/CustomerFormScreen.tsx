@@ -29,6 +29,7 @@ import {
   validateEmail,
   validateLandlineOrPhone,
 } from "../../../shared/utils/validation";
+import { formatDoctorName } from "../../../shared/utils/doctorName";
 
 type CustomerFormRouteProp = RouteProp<RootStackParamList, "CustomerForm">;
 
@@ -112,7 +113,7 @@ export function CustomerFormScreen() {
           longitude: longitude ?? undefined,
         });
 
-        Alert.alert("Success", `Dr. ${newDoctor.full_name} has been added successfully!`, [
+        Alert.alert("Success", `${formatDoctorName(newDoctor.full_name)} has been added successfully!`, [
           { text: "OK", onPress: () => navigation.goBack() },
         ]);
       } else if (customerType === "CHEMIST") {

@@ -17,7 +17,8 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import * as ImagePicker from "expo-image-picker";
+import { captureVisitPhoto } from "../../../shared/utils/capturePhoto";
+import { VISIT_PHOTO_EVIDENCE_ENABLED } from "../../../shared/config/features";
 import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../../dcr/api/dcrApi";
@@ -33,6 +34,7 @@ import {
   validateEmail,
   validatePincode,
 } from "../../../shared/utils/validation";
+import { formatDoctorName } from "../../../shared/utils/doctorName";
 
 interface AreaMapping {
   id: number;
@@ -69,16 +71,16 @@ export function NewDoctorVisitScreen() {
   const [email, setEmail] = useState("");
 
   // Step 2: Qualification & Speciality
-  const [speciality, setSpeciality] = useState("GYN");
+  const [speciality, setSpeciality] = useState("");
   const [isSpecialityPickerOpen, setIsSpecialityPickerOpen] = useState(false);
 
-  const [qualification, setQualification] = useState("MD");
+  const [qualification, setQualification] = useState("");
   const [isQualificationPickerOpen, setIsQualificationPickerOpen] = useState(false);
 
-  const [category, setCategory] = useState("GYN");
+  const [category, setCategory] = useState("");
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
 
-  const [doctorType, setDoctorType] = useState("GYN");
+  const [doctorType, setDoctorType] = useState("");
   const [isDoctorTypePickerOpen, setIsDoctorTypePickerOpen] = useState(false);
 
   // Step 3: Address Details & Automatic Area Mapping
@@ -119,28 +121,24 @@ export function NewDoctorVisitScreen() {
     mastersApi.listItems("SPECIALIZATION").then((res) => {
       if (res && res.length > 0) {
         setSpecialitiesList(res.map((i) => i.name));
-        setSpeciality(res[0].name);
       }
     }).catch(() => {});
 
     mastersApi.listItems("QUALIFICATION").then((res) => {
       if (res && res.length > 0) {
         setQualificationsList(res.map((i) => i.code || i.name));
-        setQualification(res[0].code || res[0].name);
       }
     }).catch(() => {});
 
     mastersApi.listItems("CUSTOMER_CATEGORY").then((res) => {
       if (res && res.length > 0) {
         setCategoriesList(res.map((i) => i.name));
-        setCategory(res[0].name);
       }
     }).catch(() => {});
 
     mastersApi.listItems("DOCTOR_TYPE").then((res) => {
       if (res && res.length > 0) {
         setDoctorTypesList(res.map((i) => i.name));
-        setDoctorType(res[0].name);
       }
     }).catch(() => {});
 
@@ -226,25 +224,8 @@ export function NewDoctorVisitScreen() {
 
   // Photo Capture
   const handleCapturePhoto = async () => {
-    try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert("Permission Required", "Camera access is needed to capture doctor clinic photo.");
-        return;
-      }
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.7,
-      });
-      if (!result.canceled && result.assets && result.assets[0]) {
-        setCapturedPhotoUri(result.assets[0].uri);
-      }
-    } catch {
-      setCapturedPhotoUri(
-        "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=600&auto=format&fit=crop&q=80"
-      );
-    }
+    const uri = await captureVisitPhoto("Camera access is needed to capture doctor clinic photo.");
+    if (uri) setCapturedPhotoUri(uri);
   };
 
   // Submit New Doctor & First Visit
@@ -287,9 +268,9 @@ export function NewDoctorVisitScreen() {
         clinic_name: clinicName.trim() || undefined,
         phone: normalizeMobileNumber(phone),
         email: email.trim() || undefined,
-        qualification: qualification,
-        specialization: speciality,
-        category: category === "GYN" ? "A" : category,
+        qualification: qualification || undefined,
+        specialization: speciality || undefined,
+        category: category || undefined,
         address: `${addressLine1} ${addressLine2} ${addressLine3}`.trim() || areaText,
         pincode: pincodeText.trim() || undefined,
         latitude: gpsLocation?.latitude,
@@ -323,7 +304,7 @@ export function NewDoctorVisitScreen() {
 
       Alert.alert(
         "New Doctor Enrolled 🎉",
-        `Dr. ${newDoc.full_name} (${speciality} - ${areaText}) has been successfully created and initial visit recorded.`,
+        `${formatDoctorName(newDoc.full_name)} (${speciality ? speciality + " - " : ""}${areaText}) has been successfully created and initial visit recorded.`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
@@ -657,41 +638,43 @@ export function NewDoctorVisitScreen() {
         {currentStep === 4 && (
           <View style={{ gap: spacing.lg }}>
             {/* Photo Capture Card */}
-            <View style={styles.cardBox}>
-              <View style={styles.cardHeaderRow}>
-                <View style={[styles.cardIconBox, { backgroundColor: colors.orangePastel }]}>
-                  <Feather name="camera" size={16} color={colors.orange} />
+            {VISIT_PHOTO_EVIDENCE_ENABLED && (
+              <View style={styles.cardBox}>
+                <View style={styles.cardHeaderRow}>
+                  <View style={[styles.cardIconBox, { backgroundColor: colors.orangePastel }]}>
+                    <Feather name="camera" size={16} color={colors.orange} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle}>Clinic Verification Photo</Text>
+                    <Text style={styles.cardSubtitle}>Capture clinic nameboard or prescription pad</Text>
+                  </View>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Clinic Verification Photo</Text>
-                  <Text style={styles.cardSubtitle}>Capture clinic nameboard or prescription pad</Text>
-                </View>
-              </View>
 
-              <TouchableOpacity
-                style={styles.photoDashedBox}
-                onPress={handleCapturePhoto}
-                activeOpacity={0.8}
-              >
-                {capturedPhotoUri ? (
-                  <View style={styles.photoPreviewWrapper}>
-                    <Image source={{ uri: capturedPhotoUri }} style={styles.capturedPhoto} />
-                    <View style={styles.retakeBadge}>
-                      <Feather name="refresh-cw" size={14} color={colors.surface} />
-                      <Text style={styles.retakeText}>Retake Photo</Text>
+                <TouchableOpacity
+                  style={styles.photoDashedBox}
+                  onPress={handleCapturePhoto}
+                  activeOpacity={0.8}
+                >
+                  {capturedPhotoUri ? (
+                    <View style={styles.photoPreviewWrapper}>
+                      <Image source={{ uri: capturedPhotoUri }} style={styles.capturedPhoto} />
+                      <View style={styles.retakeBadge}>
+                        <Feather name="refresh-cw" size={14} color={colors.surface} />
+                        <Text style={styles.retakeText}>Retake Photo</Text>
+                      </View>
                     </View>
-                  </View>
-                ) : (
-                  <View style={styles.photoPlaceholder}>
-                    <View style={styles.cameraIconCircle}>
-                      <Feather name="camera" size={28} color={colors.navy} />
+                  ) : (
+                    <View style={styles.photoPlaceholder}>
+                      <View style={styles.cameraIconCircle}>
+                        <Feather name="camera" size={28} color={colors.navy} />
+                      </View>
+                      <Text style={styles.photoTapText}>Tap to Capture Photo</Text>
+                      <Text style={styles.photoHintText}>GPS timestamp & geotag will be embedded</Text>
                     </View>
-                    <Text style={styles.photoTapText}>Tap to Capture Photo</Text>
-                    <Text style={styles.photoHintText}>GPS timestamp & geotag will be embedded</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            </View>
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
 
             {/* Remarks & Rating Card */}
             <View style={styles.cardBox}>
@@ -908,7 +891,7 @@ export function NewDoctorVisitScreen() {
               </TouchableOpacity>
             </View>
             <FlatList
-              data={doctorTypesList.length > 0 ? doctorTypesList : ["Consultant", "Surgeon", "General"]}
+              data={doctorTypesList}
               keyExtractor={(item) => item}
               renderItem={({ item }) => (
                 <TouchableOpacity

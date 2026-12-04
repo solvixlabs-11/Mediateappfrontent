@@ -17,6 +17,7 @@ import { notificationsApi, type BroadcastTargetRole } from "../../notifications/
 import { useAuthStore } from "../../auth/store";
 import { getApiErrorMessage } from "../../../shared/utils/apiError";
 import { colors } from "../../../theme";
+import appConfig from "../../../../app.json";
 
 interface GenericModalProps {
   visible: boolean;
@@ -55,7 +56,10 @@ export function InductionModal({ visible, onClose }: GenericModalProps) {
 }
 
 // 7. What's New Modal
+// No release-note data source exists yet, so the screen shows the real installed version and an honest empty state
+// (it must never advertise features, report counts or versions that are not verified).
 export function WhatsNewModal({ visible, onClose }: GenericModalProps) {
+  const appVersion = appConfig?.expo?.version || "";
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
@@ -63,36 +67,24 @@ export function WhatsNewModal({ visible, onClose }: GenericModalProps) {
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <Ionicons name="sparkles" size={22} color="#DC2626" />
-              <Text style={styles.title}>What's New in v1.0.63</Text>
+              <Text style={styles.title} accessibilityRole="header">
+                {appVersion ? `What's New · v${appVersion}` : "What's New"}
+              </Text>
             </View>
-            <TouchableOpacity onPress={onClose}>
+            <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
               <Ionicons name="close" size={22} color="#64748B" />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.body}>
-            <View style={styles.updateItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16A34A" />
-              <View style={{ flex: 1, marginLeft: 8 }}>
-                <Text style={styles.updateTitle}>MR Buddy UI Integration</Text>
-                <Text style={styles.updateDesc}>High-speed 2-column action grid with dedicated quick cards.</Text>
-              </View>
-            </View>
-
-            <View style={styles.updateItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16A34A" />
-              <View style={{ flex: 1, marginLeft: 8 }}>
-                <Text style={styles.updateTitle}>Instant Biometric Attendance</Text>
-                <Text style={styles.updateDesc}>One-tap punch in and punch out from the top navigation bar.</Text>
-              </View>
-            </View>
-
-            <View style={styles.updateItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16A34A" />
-              <View style={{ flex: 1, marginLeft: 8 }}>
-                <Text style={styles.updateTitle}>26 Comprehensive Reports</Text>
-                <Text style={styles.updateDesc}>Group A to J reports with live filtering and instant export.</Text>
-              </View>
+            <View style={{ paddingVertical: 24, alignItems: "center" }}>
+              <Ionicons name="document-text-outline" size={36} color="#94A3B8" />
+              <Text style={{ fontSize: 15, fontWeight: "600", color: "#334155", marginTop: 12 }}>
+                No release notes yet
+              </Text>
+              <Text style={{ fontSize: 13, color: "#64748B", textAlign: "center", marginTop: 6, lineHeight: 18 }}>
+                Release notes will appear here when they are published for this version.
+              </Text>
             </View>
 
             <TouchableOpacity style={styles.submitBtn} onPress={onClose}>

@@ -16,7 +16,7 @@ describe("call purposes", () => {
   });
 
   it("keeps the doctor wording and uses plain call names for chemist and stockist", () => {
-    expect(callPurposeLabel("DOCTOR", "REGULAR")).toBe("Regular Sample Call");
+    expect(callPurposeLabel("DOCTOR", "REGULAR")).toBe("Regular Call");
     expect(callPurposeLabel("CHEMIST", "REMINDER")).toBe("Reminder Call");
     expect(callPurposeLabel("STOCKIST", "GROUP")).toBe("Group Call");
   });

@@ -250,7 +250,7 @@ export function TourPlannerScreen() {
                 style={styles.textArea}
                 value={objectives}
                 onChangeText={setObjectives}
-                placeholder="e.g. Launch new cardiovascular molecule to key cardiologists & follow up on chemist orders"
+                placeholder="e.g. Cover key cardiologists and follow up on pending visits"
                 placeholderTextColor="#94A3B8"
                 multiline
                 numberOfLines={3}

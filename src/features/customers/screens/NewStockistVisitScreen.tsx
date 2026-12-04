@@ -17,7 +17,8 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import * as ImagePicker from "expo-image-picker";
+import { captureVisitPhoto } from "../../../shared/utils/capturePhoto";
+import { VISIT_PHOTO_EVIDENCE_ENABLED } from "../../../shared/config/features";
 import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../../dcr/api/dcrApi";
@@ -206,25 +207,8 @@ export function NewStockistVisitScreen() {
   };
 
   const handleCapturePhoto = async () => {
-    try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert("Permission Required", "Camera access is needed to capture stockist godown photo.");
-        return;
-      }
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.7,
-      });
-      if (!result.canceled && result.assets && result.assets[0]) {
-        setCapturedPhotoUri(result.assets[0].uri);
-      }
-    } catch {
-      setCapturedPhotoUri(
-        "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&auto=format&fit=crop&q=80"
-      );
-    }
+    const uri = await captureVisitPhoto("Camera access is needed to capture stockist godown photo.");
+    if (uri) setCapturedPhotoUri(uri);
   };
 
   const handleSubmit = async () => {
@@ -631,41 +615,43 @@ export function NewStockistVisitScreen() {
         {/* ================= STEP 4: PHOTO, REMARKS & RATING ================= */}
         {currentStep === 4 && (
           <View style={{ gap: spacing.lg }}>
-            <View style={styles.cardBox}>
-              <View style={styles.cardHeaderRow}>
-                <View style={[styles.cardIconBox, { backgroundColor: colors.orangePastel }]}>
-                  <Feather name="camera" size={16} color={colors.orange} />
+            {VISIT_PHOTO_EVIDENCE_ENABLED && (
+              <View style={styles.cardBox}>
+                <View style={styles.cardHeaderRow}>
+                  <View style={[styles.cardIconBox, { backgroundColor: colors.orangePastel }]}>
+                    <Feather name="camera" size={16} color={colors.orange} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle}>Godown Verification Photo</Text>
+                    <Text style={styles.cardSubtitle}>Capture distributor office, godown or signage</Text>
+                  </View>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Godown Verification Photo</Text>
-                  <Text style={styles.cardSubtitle}>Capture distributor office, godown or signage</Text>
-                </View>
-              </View>
 
-              <TouchableOpacity
-                style={styles.photoDashedBox}
-                onPress={handleCapturePhoto}
-                activeOpacity={0.8}
-              >
-                {capturedPhotoUri ? (
-                  <View style={styles.photoPreviewWrapper}>
-                    <Image source={{ uri: capturedPhotoUri }} style={styles.capturedPhoto} />
-                    <View style={styles.retakeBadge}>
-                      <Feather name="refresh-cw" size={14} color={colors.surface} />
-                      <Text style={styles.retakeText}>Retake Photo</Text>
+                <TouchableOpacity
+                  style={styles.photoDashedBox}
+                  onPress={handleCapturePhoto}
+                  activeOpacity={0.8}
+                >
+                  {capturedPhotoUri ? (
+                    <View style={styles.photoPreviewWrapper}>
+                      <Image source={{ uri: capturedPhotoUri }} style={styles.capturedPhoto} />
+                      <View style={styles.retakeBadge}>
+                        <Feather name="refresh-cw" size={14} color={colors.surface} />
+                        <Text style={styles.retakeText}>Retake Photo</Text>
+                      </View>
                     </View>
-                  </View>
-                ) : (
-                  <View style={styles.photoPlaceholder}>
-                    <View style={styles.cameraIconCircle}>
-                      <Feather name="camera" size={28} color={colors.navy} />
+                  ) : (
+                    <View style={styles.photoPlaceholder}>
+                      <View style={styles.cameraIconCircle}>
+                        <Feather name="camera" size={28} color={colors.navy} />
+                      </View>
+                      <Text style={styles.photoTapText}>Tap to Capture Godown</Text>
+                      <Text style={styles.photoHintText}>GPS timestamp & geotag will be embedded</Text>
                     </View>
-                    <Text style={styles.photoTapText}>Tap to Capture Godown</Text>
-                    <Text style={styles.photoHintText}>GPS timestamp & geotag will be embedded</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            </View>
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
 
             {/* Remarks & Rating Card */}
             <View style={styles.cardBox}>

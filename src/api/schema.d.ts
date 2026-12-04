@@ -1582,6 +1582,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dcr/last-visit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Most recent submitted visit to one customer (within the caller's scope)
+         * @description Drives the "Last Visit Information" card on the visit form.
+         */
+        get: operations["get_last_visit_api_v1_dcr_last_visit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dcr/visits/{visit_id}": {
         parameters: {
             query?: never;
@@ -1591,7 +1611,7 @@ export interface paths {
         };
         /**
          * Get DCR visit details by ID
-         * @description Fetch full DCR record with post-call analysis and products.
+         * @description Fetch full DCR record with post-call analysis.
          */
         get: operations["get_dcr_visit_api_v1_dcr_visits__visit_id__get"];
         put?: never;
@@ -4265,28 +4285,8 @@ export interface components {
             created_at: string;
         };
         /**
-         * DcrProductDetailCreate
-         * @description Products discussed and samples given.
-         */
-        DcrProductDetailCreate: {
-            /** Product Name */
-            product_name: string;
-            /**
-             * Sample Quantity
-             * @default 0
-             */
-            sample_quantity: number;
-            /**
-             * Gift Quantity
-             * @default 0
-             */
-            gift_quantity: number;
-            /** Remarks */
-            remarks?: string | null;
-        };
-        /**
          * DcrProductDetailResponse
-         * @description Product discussion line item.
+         * @description Historical product line on an old visit (read only).
          */
         DcrProductDetailResponse: {
             /** Id */
@@ -4367,8 +4367,6 @@ export interface components {
             /** Remarks */
             remarks?: string | null;
             post_call_analysis?: components["schemas"]["DcrPostCallAnalysisCreate"] | null;
-            /** Product Details */
-            product_details?: components["schemas"]["DcrProductDetailCreate"][];
             /** Client Uuid */
             client_uuid?: string | null;
         };
@@ -5467,6 +5465,40 @@ export interface components {
             entity: string;
             /** Error Message */
             error_message: string;
+        };
+        /**
+         * LastVisitResponse
+         * @description Most recent submitted/approved visit to one customer, within the caller's visibility scope.
+         *
+         *     ``has_previous_visit`` is False (and every other field empty) when the customer was never visited by anyone the
+         *     caller may see. Only data that is really stored is returned: the star rating is not stored by the backend, so
+         *     the derived ``call_outcome`` is the only "response" indicator available.
+         */
+        LastVisitResponse: {
+            /** Has Previous Visit */
+            has_previous_visit: boolean;
+            /** Visit Id */
+            visit_id?: number | null;
+            /** Customer Type */
+            customer_type?: string | null;
+            /** Customer Id */
+            customer_id?: number | null;
+            /** Dcr Date */
+            dcr_date?: string | null;
+            /** Call Time */
+            call_time?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Call Purpose */
+            call_purpose?: string | null;
+            /** Remarks */
+            remarks?: string | null;
+            /** Call Outcome */
+            call_outcome?: string | null;
+            /** Is Geofence Verified */
+            is_geofence_verified?: boolean | null;
+            /** Visited By */
+            visited_by?: string | null;
         };
         /**
          * LeaveApplyRequest
@@ -7054,11 +7086,6 @@ export interface components {
              * @default 0
              */
             chemists_count: number;
-            /**
-             * Samples Count
-             * @default 0
-             */
-            samples_count: number;
             /**
              * Calls Target
              * @default 12
@@ -12308,6 +12335,14 @@ export interface operations {
                 customer_type?: string | null;
                 /** @description Filter by call purpose */
                 call_purpose?: ("GROUP" | "REGULAR" | "REMINDER") | null;
+                /** @description Only visits to this doctor */
+                doctor_id?: number | null;
+                /** @description Only visits to this chemist */
+                chemist_id?: number | null;
+                /** @description Only visits to this stockist */
+                stockist_id?: number | null;
+                /** @description Only visits to this hospital */
+                hospital_id?: number | null;
                 skip?: number;
                 limit?: number;
             };
@@ -12357,6 +12392,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DcrVisitResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_last_visit_api_v1_dcr_last_visit_get: {
+        parameters: {
+            query: {
+                customer_type: "DOCTOR" | "CHEMIST" | "STOCKIST" | "HOSPITAL";
+                customer_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastVisitResponse"];
                 };
             };
             /** @description Validation Error */

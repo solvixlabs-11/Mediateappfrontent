@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -18,6 +18,7 @@ import { attendanceApi, AttendanceDto } from "../../attendance/api/attendanceApi
 import { dcrApi } from "../../dcr/api/dcrApi";
 import { getCurrentGeoLocation } from "../../../shared/utils/location";
 import { formatDateTimeIST, parseUtcDate } from "../../../shared/utils/date";
+import { newClientUuid } from "../../../shared/utils/clientUuid";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 
@@ -38,6 +39,8 @@ export function BiometricAttendanceModal({
   const [attendance, setAttendance] = useState<AttendanceDto | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // One idempotency key per punch-in attempt: reused on retry, cleared once settled.
+  const punchInUuid = useRef<string | null>(null);
   const [locationName, setLocationName] = useState<string>("Detecting location…");
   const [punchOutRemarks, setPunchOutRemarks] = useState<string>("");
 
@@ -137,6 +140,7 @@ export function BiometricAttendanceModal({
     setIsSubmitting(true);
     try {
       const loc = await getCurrentGeoLocation();
+      if (!punchInUuid.current) punchInUuid.current = newClientUuid("att-in");
       await attendanceApi.checkIn({
         latitude: loc.latitude,
         longitude: loc.longitude,
@@ -144,8 +148,9 @@ export function BiometricAttendanceModal({
         address: loc.address,
         mock_location_flag: loc.mock_location_flag,
         remarks: "MR Daily Attendance Punch In",
-        client_uuid: `att-in-${Date.now()}`,
+        client_uuid: punchInUuid.current,
       });
+      punchInUuid.current = null;
 
       Alert.alert("Punch In Successful", "Your attendance has been recorded with GPS verification.");
       onAttendanceUpdated?.();

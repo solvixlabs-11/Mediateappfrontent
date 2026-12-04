@@ -11,25 +11,25 @@ export interface CallPurposeDef {
   code: string;
   title: string;
   description: string;
-  icon: "users" | "gift" | "bell" | "shopping-bag" | "truck" | "repeat" | "clipboard";
+  icon: "users" | "bell" | "shopping-bag" | "truck" | "repeat" | "clipboard";
 }
 
 const DOCTOR: CallPurposeDef[] = [
-  { key: "GROUP", code: "G", title: "Group Promotional Call", description: "Promote products to several doctors together", icon: "users" },
-  { key: "REGULAR", code: "R", title: "Regular Sample Call", description: "Routine visit with samples and product detailing", icon: "gift" },
+  { key: "GROUP", code: "G", title: "Group Call", description: "Joint call with several doctors together", icon: "users" },
+  { key: "REGULAR", code: "R", title: "Regular Call", description: "Routine visit to the doctor", icon: "clipboard" },
   { key: "REMINDER", code: "PR", title: "Prescription Reminder Call", description: "Follow up on prescriptions already committed", icon: "bell" },
 ];
 
 const CHEMIST: CallPurposeDef[] = [
   { key: "GROUP", code: "G", title: "Group Call", description: "Joint call with other reps or staff at the store", icon: "users" },
-  { key: "REGULAR", code: "R", title: "Regular Call", description: "Routine store visit - stock, orders and availability", icon: "shopping-bag" },
-  { key: "REMINDER", code: "RM", title: "Reminder Call", description: "Follow up on pending orders, supply or payment", icon: "bell" },
+  { key: "REGULAR", code: "R", title: "Regular Call", description: "Routine visit to the store", icon: "shopping-bag" },
+  { key: "REMINDER", code: "RM", title: "Reminder Call", description: "Follow up on a previous visit", icon: "bell" },
 ];
 
 const STOCKIST: CallPurposeDef[] = [
   { key: "GROUP", code: "G", title: "Group Call", description: "Joint call with other reps or staff", icon: "users" },
-  { key: "REGULAR", code: "R", title: "Regular Call", description: "Routine visit - stock position and orders", icon: "truck" },
-  { key: "REMINDER", code: "RM", title: "Reminder Call", description: "Follow up on pending orders, supply or payment", icon: "bell" },
+  { key: "REGULAR", code: "R", title: "Regular Call", description: "Routine visit to the stockist", icon: "truck" },
+  { key: "REMINDER", code: "RM", title: "Reminder Call", description: "Follow up on a previous visit", icon: "bell" },
 ];
 
 export const CALL_PURPOSES: Record<VisitCustomerType, CallPurposeDef[]> = {

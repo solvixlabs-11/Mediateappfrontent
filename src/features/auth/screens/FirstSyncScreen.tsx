@@ -74,7 +74,7 @@ export const FirstSyncScreen: React.FC<FirstSyncScreenProps> = ({ onComplete }) 
         )
       );
 
-      // Step 3: Products and stock
+      // Step 3: Attendance and visits
       await new Promise((resolve) => setTimeout(resolve, 700));
       setSteps((prev) =>
         prev.map((s, idx) =>
@@ -98,7 +98,7 @@ export const FirstSyncScreen: React.FC<FirstSyncScreenProps> = ({ onComplete }) 
         )
       );
 
-      // Step 5: Reports and targets
+      // Step 5: Reports and approvals
       await new Promise((resolve) => setTimeout(resolve, 600));
       setSteps((prev) =>
         prev.map((s, idx) => (idx === 4 ? { ...s, status: "done" } : s))

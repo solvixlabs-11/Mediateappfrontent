@@ -102,7 +102,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. Deliver sample batch to Dr. Sharma"
+                placeholder="e.g. Follow up with Dr. Sharma"
                 placeholderTextColor={colors.textFaint}
                 value={title}
                 onChangeText={setTitle}

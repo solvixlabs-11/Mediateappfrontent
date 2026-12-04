@@ -4,11 +4,11 @@ import { components } from "../../../api/schema";
 export type PlannedVisitDto = components["schemas"]["PlannedVisitResponse"];
 export type PlannedVisitCreatePayload = components["schemas"]["PlannedVisitCreate"];
 export type PostCallAnalysisDto = components["schemas"]["DcrPostCallAnalysisResponse"];
-export type ProductDetailDto = components["schemas"]["DcrProductDetailResponse"];
 export type DcrVisitDto = components["schemas"]["DcrVisitResponse"];
 export type DcrVisitCreatePayload = components["schemas"]["DcrVisitCreate"];
 export type FollowUpDto = components["schemas"]["FollowUpResponse"];
 export type FollowUpCreatePayload = components["schemas"]["FollowUpCreate"];
+export type LastVisitDto = components["schemas"]["LastVisitResponse"];
 export type DcrDailySummaryDto = components["schemas"]["DcrDailySummary"];
 
 export const dcrApi = {
@@ -40,6 +40,17 @@ export const dcrApi = {
     limit?: number;
   }): Promise<DcrVisitDto[]> => {
     const res = await apiClient.get<DcrVisitDto[]>("/api/v1/dcr/visits", { params });
+    return res.data;
+  },
+
+  /** Most recent submitted visit to one customer within the caller's scope (own for MR, team for Manager). */
+  getLastVisit: async (
+    customerType: "DOCTOR" | "CHEMIST" | "STOCKIST" | "HOSPITAL",
+    customerId: number,
+  ): Promise<LastVisitDto> => {
+    const res = await apiClient.get<LastVisitDto>("/api/v1/dcr/last-visit", {
+      params: { customer_type: customerType, customer_id: customerId },
+    });
     return res.data;
   },
 

@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useRoute } from "@react-navigation/native";
+import { formatDoctorName } from "../../../shared/utils/doctorName";
 import { useCan } from "../../../shared/utils/permissions";
 import {
   ActivityIndicator,
@@ -40,7 +42,10 @@ export function CustomersHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { fetchMasters, territories } = useMasterStore();
 
-  const [activeTab, setActiveTab] = useState<TabType>("DOCTORS");
+  // The "Near By Me" menu entry opens this screen under the Nearby route: land directly on the Nearby GPS tab.
+  const route = useRoute();
+  const [activeTab, setActiveTab] = useState<TabType>(route.name === ROUTES.Nearby ? "NEARBY" : "DOCTORS");
+  const tabsScrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTerritoryId, setSelectedTerritoryId] = useState<number | undefined>(undefined);
 
@@ -133,7 +138,7 @@ export function CustomersHomeScreen() {
         id: doc.id,
         type: "DOCTOR",
         code: doc.code,
-        name: doc.full_name,
+        name: formatDoctorName(doc.full_name),
         subheading: doc.qualification
           ? `${doc.qualification} • ${doc.specialization || "General"}`
           : doc.specialization || "General",
@@ -149,7 +154,7 @@ export function CustomersHomeScreen() {
             navigation.navigate(ROUTES.CustomerDetail, {
               customerType: "DOCTOR",
               customerId: doc.id,
-              customerName: doc.full_name,
+              customerName: formatDoctorName(doc.full_name),
             })
           }
           onCallPress={handleCall}
@@ -246,7 +251,7 @@ export function CustomersHomeScreen() {
     cardData = {
       id: nb.id,
       type: nb.customer_type,
-      name: nb.name,
+      name: nb.customer_type === "DOCTOR" ? formatDoctorName(nb.name) : nb.name,
       subheading: nb.category_or_type,
       address: nb.address,
       phone: nb.phone,
@@ -261,7 +266,7 @@ export function CustomersHomeScreen() {
           navigation.navigate(ROUTES.CustomerDetail, {
             customerType: nb.customer_type as any,
             customerId: nb.id,
-            customerName: nb.name,
+            customerName: nb.customer_type === "DOCTOR" ? formatDoctorName(nb.name) : nb.name,
           })
         }
         onCallPress={handleCall}
@@ -316,9 +321,13 @@ export function CustomersHomeScreen() {
       {/* Category Tabs */}
       <View style={styles.tabsWrap}>
         <ScrollView
+          ref={tabsScrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.tabsScrollContent}
+          onContentSizeChange={() => {
+            if (activeTab === "NEARBY") tabsScrollRef.current?.scrollToEnd({ animated: false });
+          }}
         >
           {(
             [

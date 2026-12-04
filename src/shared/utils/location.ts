@@ -13,7 +13,16 @@ export interface GeoLocationResult {
   state?: string;
   pincode?: string;
   mock_location_flag: boolean;
+  /** When the GPS fix was taken on the device (epoch ms). */
+  timestamp: number;
+  /** False when the device reported no accuracy (the `accuracy` value is then only a placeholder, do not display it). */
+  accuracyKnown: boolean;
+  /** False when no street address could be resolved (`address` is then only the raw coordinates). */
+  addressResolved: boolean;
 }
+
+/** A GPS fix older than this is not accepted as "the current visit location". */
+export const MAX_FIX_AGE_MS = 2 * 60 * 1000;
 
 /** Raised when a real device position cannot be obtained. Never substitute made-up coordinates. */
 export class LocationUnavailableError extends Error {
@@ -42,7 +51,13 @@ export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
 
     const lat = position.coords.latitude;
     const lng = position.coords.longitude;
-    const accuracy = position.coords.accuracy || 10.0;
+    const accuracyKnown = typeof position.coords.accuracy === "number" && position.coords.accuracy > 0;
+    const accuracy = accuracyKnown ? (position.coords.accuracy as number) : 10.0;
+    const timestamp = position.timestamp || Date.now();
+    if (Date.now() - timestamp > MAX_FIX_AGE_MS) {
+      // Never present an old cached position as the place of this visit.
+      throw new LocationUnavailableError("Could not get a fresh GPS position. Move to open sky and try again.");
+    }
     const isMock = position.mocked ?? false;
 
     let addressLine1 = "";
@@ -134,6 +149,7 @@ export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
       }
     }
 
+    const addressResolved = Boolean(fullAddress);
     if (!fullAddress) {
       const parts = [addressLine1, area, city, state, pincode].filter(Boolean);
       fullAddress = parts.length > 0 ? parts.join(", ") : `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`;
@@ -152,6 +168,9 @@ export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
       state,
       pincode,
       mock_location_flag: isMock,
+      timestamp,
+      accuracyKnown,
+      addressResolved,
     };
   } catch (err) {
     if (err instanceof LocationUnavailableError) throw err;
