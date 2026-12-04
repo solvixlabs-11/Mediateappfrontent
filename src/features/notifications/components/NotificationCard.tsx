@@ -66,13 +66,6 @@ export function getNotificationIconMeta(item: NotificationItemExtended) {
       bgColor: colors.purplePastel,
     };
   }
-  if (type === "EXPENSE" || text.includes("expense") || text.includes("allowance")) {
-    return {
-      iconName: "file-text" as const,
-      iconColor: colors.orange,
-      bgColor: colors.orangePastel,
-    };
-  }
   return {
     iconName: "bell" as const,
     iconColor: colors.navy,

@@ -131,8 +131,6 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
 
   const getEntityIcon = (type: string) => {
     switch (type) {
-      case "EXPENSE":
-        return { name: "credit-card" as const, color: colors.orange, bg: colors.orangePastel };
       case "LEAVE":
         return { name: "calendar" as const, color: colors.accentRed, bg: colors.dangerPastel };
       case "TOUR_PROGRAM":
