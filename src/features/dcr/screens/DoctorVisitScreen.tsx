@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  PixelRatio,
   Alert,
   Dimensions,
   FlatList,
@@ -223,7 +224,12 @@ export function DoctorVisitScreen() {
         variant="navy"
         onBack={() => {
           if (currentStep > 1) setCurrentStep(currentStep - 1);
-          else navigation.goBack();
+          else if (selectedDoctor || remarks.trim() || rating > 0) {
+            Alert.alert("Discard this visit?", "The details you entered will be lost.", [
+              { text: "Keep editing", style: "cancel" },
+              { text: "Discard", style: "destructive", onPress: () => navigation.goBack() },
+            ]);
+          } else navigation.goBack();
         }}
         rightElement={
           <View style={styles.stepBadge}>
@@ -518,7 +524,9 @@ export function DoctorVisitScreen() {
         )}
 
         <View style={styles.stepIndicatorTextContainer}>
-          <Text style={styles.stepCurrentLabel} numberOfLines={1} adjustsFontSizeToFit>STEP {currentStep} OF 3</Text>
+          {PixelRatio.getFontScale() <= 1.25 && (
+            <Text style={styles.stepCurrentLabel} numberOfLines={1}>STEP {currentStep} OF 3</Text>
+          )}
         </View>
 
         {currentStep < 3 ? (

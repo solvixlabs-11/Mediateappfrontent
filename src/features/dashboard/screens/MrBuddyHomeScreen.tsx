@@ -35,6 +35,7 @@ import {
   WhatsNewModal,
 } from "../components/QuickActionModals";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
+import { notificationsApi } from "../../notifications/api/notificationsApi";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 
 export function MrBuddyHomeScreen() {
@@ -61,6 +62,22 @@ export function MrBuddyHomeScreen() {
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [isTerritoryModalOpen, setIsTerritoryModalOpen] = useState(false);
   const [isNotifsOpen, setIsNotifsOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Real unread count; refreshed on mount and whenever the notifications sheet closes
+  useEffect(() => {
+    if (isNotifsOpen) return;
+    let cancelled = false;
+    notificationsApi
+      .getSummary()
+      .then((summary) => {
+        if (!cancelled) setUnreadCount(summary.unread_count);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isNotifsOpen]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showAllModules, setShowAllModules] = useState(false);
 
@@ -386,7 +403,7 @@ export function MrBuddyHomeScreen() {
           accessibilityLabel="Notifications"
         >
           <Feather name="bell" size={20} color={colors.textInk} />
-          <View style={styles.unreadDot} />
+          {unreadCount > 0 && <View style={styles.unreadDot} />}
         </TouchableOpacity>
       </View>
 
@@ -483,7 +500,7 @@ export function MrBuddyHomeScreen() {
                 onPress={() => setIsAttendanceModalOpen(true)}
                 activeOpacity={0.8}
               >
-                <Text style={styles.sliderText} numberOfLines={1}>
+                <Text style={styles.sliderText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                   {isCheckedIn
                     ? `${punchTimeFormatted ? `In at ${punchTimeFormatted}` : "Shift active"} · Slide to Punch Out`
                     : "Slide to punch in"}
@@ -541,7 +558,7 @@ export function MrBuddyHomeScreen() {
                 }
                 activeOpacity={0.8}
               >
-                <Text style={styles.callAvgCardLabel} numberOfLines={1}>
+                <Text style={styles.callAvgCardLabel} numberOfLines={2}>
                   {card.label}
                 </Text>
                 <Text style={styles.callAvgCardVal}>
