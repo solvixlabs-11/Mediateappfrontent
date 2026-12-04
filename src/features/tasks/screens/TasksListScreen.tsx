@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -20,8 +21,29 @@ import { TaskFormModal } from "./TaskFormScreen";
 import { useCan } from "../../../shared/utils/permissions";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
+import { parseIsoDate, prettyDate, todayIso } from "../../tours/utils/dates";
 
 type TabFilter = "TODAY" | "UPCOMING" | "OVERDUE" | "COMPLETED" | "ALL";
+
+const PRIORITY_COLOR: Record<string, string> = {
+  URGENT: colors.accentRed,
+  HIGH: colors.orange,
+  MEDIUM: colors.brandBlue,
+  LOW: colors.teal,
+};
+
+/** "Today", "Tomorrow", "Overdue by 3 days" or a readable date. */
+function dueLabel(due: string, done: boolean): { text: string; overdue: boolean } {
+  const d = parseIsoDate(due.slice(0, 10));
+  if (!d) return { text: due, overdue: false };
+  const t = parseIsoDate(todayIso());
+  if (!t) return { text: prettyDate(due.slice(0, 10)), overdue: false };
+  const diff = Math.round((d.getTime() - t.getTime()) / 86_400_000);
+  if (diff === 0) return { text: "Due today", overdue: false };
+  if (diff === 1) return { text: "Due tomorrow", overdue: false };
+  if (diff < 0 && !done) return { text: `Overdue by ${-diff} ${-diff === 1 ? "day" : "days"}`, overdue: true };
+  return { text: prettyDate(due.slice(0, 10)), overdue: false };
+}
 
 export const TasksListScreen: React.FC = () => {
   const canCreateTask = useCan("tasks:write");
@@ -121,7 +143,11 @@ export const TasksListScreen: React.FC = () => {
     const isCompleted = item.status === "COMPLETED";
     return (
       <TouchableOpacity
-        style={[styles.taskCard, isCompleted && styles.taskCardCompleted]}
+        style={[
+          styles.taskCard,
+          { borderLeftColor: PRIORITY_COLOR[item.priority] ?? colors.border },
+          isCompleted && styles.taskCardCompleted,
+        ]}
         activeOpacity={0.75}
         onPress={() => openDetail(item)}
       >
@@ -167,10 +193,15 @@ export const TasksListScreen: React.FC = () => {
               </View>
             ) : null}
 
-            <View style={styles.dateChip}>
-              <Feather name="calendar" size={12} color={colors.textMuted} />
-              <Text style={styles.dateText}>{item.due_date}</Text>
-            </View>
+            {(() => {
+              const due = dueLabel(String(item.due_date), isCompleted);
+              return (
+                <View style={[styles.dateChip, due.overdue && styles.dateChipOverdue]}>
+                  <Feather name="calendar" size={12} color={due.overdue ? colors.accentRed : colors.textMuted} />
+                  <Text style={[styles.dateText, due.overdue && styles.dateTextOverdue]}>{due.text}</Text>
+                </View>
+              );
+            })()}
           </View>
 
           <View style={styles.commentCount}>
@@ -208,62 +239,76 @@ export const TasksListScreen: React.FC = () => {
         }
       />
 
-      {/* Tabs */}
-      <View style={styles.tabsContainer}>
+      {/* Summary hero (tiles also act as quick filters) */}
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View>
+            <Text style={styles.heroKicker}>YOUR TASKS</Text>
+            <Text style={styles.heroTitle}>
+              {(summary?.today_count ?? 0) === 0
+                ? "Nothing due today"
+                : `${summary?.today_count} due today`}
+            </Text>
+          </View>
+          <View style={styles.heroIcon}>
+            <Feather name="check-square" size={22} color={colors.surface} />
+          </View>
+        </View>
+        <View style={styles.heroTiles}>
+          {(
+            [
+              { key: "TODAY" as const, label: "Today", count: summary?.today_count ?? 0 },
+              { key: "OVERDUE" as const, label: "Overdue", count: summary?.overdue_count ?? 0 },
+              { key: "COMPLETED" as const, label: "Done", count: summary?.completed_count ?? 0 },
+            ]
+          ).map((tile) => (
+            <TouchableOpacity
+              key={tile.key}
+              style={[
+                styles.heroTile,
+                activeTab === tile.key && styles.heroTileActive,
+                tile.key === "OVERDUE" && tile.count > 0 && styles.heroTileOverdue,
+              ]}
+              onPress={() => setActiveTab(tile.key)}
+              activeOpacity={0.8}
+              accessibilityLabel={`${tile.label}: ${tile.count}`}
+            >
+              <Text style={styles.heroTileCount}>{tile.count}</Text>
+              <Text style={styles.heroTileLabel}>{tile.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
+      {/* Filter chips */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipScroll}
+        contentContainerStyle={styles.chipRow}
+      >
         {(
           [
-            { key: "TODAY" as const, label: "Today", count: summary?.today_count },
-            { key: "UPCOMING" as const, label: "Upcoming", count: summary?.upcoming_count },
-            { key: "OVERDUE" as const, label: "Overdue", count: summary?.overdue_count },
-            { key: "COMPLETED" as const, label: "Done", count: summary?.completed_count },
-            { key: "ALL" as const, label: "All", count: undefined },
+            { key: "TODAY" as const, label: "Today" },
+            { key: "UPCOMING" as const, label: `Upcoming${summary ? ` (${summary.upcoming_count})` : ""}` },
+            { key: "OVERDUE" as const, label: "Overdue" },
+            { key: "COMPLETED" as const, label: "Done" },
+            { key: "ALL" as const, label: "All" },
           ]
-        ).map((tab) => {
-          const isSelected = activeTab === tab.key;
-          const isOverdueTab = tab.key === "OVERDUE" && (tab.count || 0) > 0;
+        ).map((c) => {
+          const on = activeTab === c.key;
           return (
             <TouchableOpacity
-              key={tab.key}
-              style={[
-                styles.tabPill,
-                isSelected && styles.tabPillActive,
-                isOverdueTab && !isSelected && styles.tabPillOverdue,
-              ]}
-              onPress={() => setActiveTab(tab.key)}
+              key={c.key}
+              style={[styles.filterChip, on && styles.filterChipOn]}
+              onPress={() => setActiveTab(c.key)}
               activeOpacity={0.8}
             >
-              <Text
-                style={[
-                  styles.tabLabel,
-                  isSelected && styles.tabLabelActive,
-                  isOverdueTab && !isSelected && styles.tabLabelOverdue,
-                ]}
-              >
-                {tab.label}
-              </Text>
-              {tab.count !== undefined ? (
-                <View
-                  style={[
-                    styles.tabCountBadge,
-                    isSelected && styles.tabCountBadgeActive,
-                    isOverdueTab && styles.tabCountBadgeOverdue,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.tabCountText,
-                      isSelected && styles.tabCountTextActive,
-                      isOverdueTab && styles.tabCountTextOverdue,
-                    ]}
-                  >
-                    {tab.count}
-                  </Text>
-                </View>
-              ) : null}
+              <Text style={[styles.filterChipText, on && styles.filterChipTextOn]}>{c.label}</Text>
             </TouchableOpacity>
           );
         })}
-      </View>
+      </ScrollView>
 
       {/* Search Bar */}
       <View style={styles.searchBarContainer}>
@@ -400,6 +445,52 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "700",
   },
+  hero: {
+    backgroundColor: colors.navy,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    paddingTop: spacing.xs,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+  },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heroKicker: { fontSize: 11, fontWeight: "800", letterSpacing: 1, color: "rgba(255,255,255,0.65)" },
+  heroTitle: { fontSize: 22, fontWeight: "800", color: colors.surface, marginTop: 2 },
+  heroIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroTiles: { flexDirection: "row", gap: 10, marginTop: spacing.md },
+  heroTile: {
+    flex: 1,
+    borderRadius: radii.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  heroTileActive: { borderColor: "rgba(255,255,255,0.8)", backgroundColor: "rgba(255,255,255,0.2)" },
+  heroTileOverdue: { backgroundColor: "rgba(229,51,63,0.35)" },
+  heroTileCount: { fontSize: 22, fontWeight: "800", color: colors.surface },
+  heroTileLabel: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.85)" },
+  chipScroll: { flexGrow: 0 },
+  chipRow: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 8 },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radii.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  filterChipOn: { backgroundColor: colors.brandBlue, borderColor: colors.brandBlue },
+  filterChipText: { fontSize: 13, fontWeight: "700", color: colors.textMuted },
+  filterChipTextOn: { color: colors.surface },
   tabsContainer: {
     flexDirection: "row",
     backgroundColor: colors.surface,
@@ -462,15 +553,14 @@ const styles = StyleSheet.create({
   },
   searchBarContainer: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingBottom: spacing.sm,
   },
   searchInputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
     height: 44,
@@ -502,6 +592,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
+    borderLeftWidth: 5,
     ...shadows.sm,
   },
   taskCardCompleted: {
@@ -593,9 +684,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
+  dateChipOverdue: {
+    backgroundColor: colors.accentRedPastel,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radii.full,
+  },
   dateText: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textMuted,
+    fontWeight: "600",
+  },
+  dateTextOverdue: {
+    color: colors.accentRed,
+    fontWeight: "700",
   },
   commentCount: {
     flexDirection: "row",

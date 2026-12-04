@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,473 +11,379 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { territoriesApi, TerritoryDto } from "../../territories/api/territoriesApi";
+import { deviationsApi, DeviationDto } from "../../deviations/api/deviationsApi";
 import { mastersApi, CityDto, AreaDto } from "../../masters/api/mastersApi";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
+import { colors, radii, shadows, spacing } from "../../../theme";
 
+type PickerKind = "route" | "city" | "area" | null;
+type Named = { id: number; name: string };
+
+const STATUS_STYLE: Record<string, { bg: string; fg: string; label: string }> = {
+  SUBMITTED: { bg: colors.orangePastel, fg: colors.orange, label: "Pending" },
+  APPROVED: { bg: colors.successGreenPastel, fg: colors.successGreen, label: "Approved" },
+  REJECTED: { bg: colors.accentRedPastel, fg: colors.accentRed, label: "Rejected" },
+};
+
+const toIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * A "deviation" is when the MR works a route, city or area other than the one in the
+ * approved plan. The MR states where they are going instead and why; the manager
+ * (or admin) approves or rejects it.
+ */
 export function DeviationScreen() {
   const navigation = useNavigation();
 
-  // Date
-  const [date, setDate] = useState<string>(
-    new Date()
-      .toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })
-      .replace(/\//g, "-")
-  );
+  const todayDate = new Date();
+  const today = todayDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
-  // Std. Route
   const [routes, setRoutes] = useState<TerritoryDto[]>([]);
-  const [selectedRoute, setSelectedRoute] = useState<TerritoryDto | null>(null);
-  const [isRoutePickerOpen, setIsRoutePickerOpen] = useState(false);
-  const [routeSearch, setRouteSearch] = useState("");
-
-  // City
   const [cities, setCities] = useState<CityDto[]>([]);
-  const [selectedCity, setSelectedCity] = useState<CityDto | null>(null);
-  const [isCityPickerOpen, setIsCityPickerOpen] = useState(false);
-  const [citySearch, setCitySearch] = useState("");
-
-  // Area
   const [areas, setAreas] = useState<AreaDto[]>([]);
-  const [selectedArea, setSelectedArea] = useState<AreaDto | null>(null);
-  const [isAreaPickerOpen, setIsAreaPickerOpen] = useState(false);
-  const [areaSearch, setAreaSearch] = useState("");
+  const [route, setRoute] = useState<Named | null>(null);
+  const [city, setCity] = useState<Named | null>(null);
+  const [area, setArea] = useState<Named | null>(null);
+  const [reason, setReason] = useState("");
+  const [picker, setPicker] = useState<PickerKind>(null);
+  const [search, setSearch] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [history, setHistory] = useState<DeviationDto[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
 
-  const [isSaving, setIsSaving] = useState(false);
-
-  // Load data from API
-  useEffect(() => {
-    // 1. Load Routes / Territories
-    territoriesApi
-      .listTerritories({ limit: 50 })
-      .then((terr) => {
-        setRoutes(terr || []);
-      })
-      .catch(() => {
-        setRoutes([]);
-      });
-
-    // 2. Load Cities
-    mastersApi
-      .getCities()
-      .then((cList) => {
-        setCities(cList || []);
-      })
-      .catch(() => {
-        setCities([]);
-      });
-
-    // 3. Load Areas
-    mastersApi
-      .getAreas()
-      .then((aList) => {
-        setAreas(aList || []);
-      })
-      .catch(() => {
-        setAreas([]);
-      });
+  const loadHistory = useCallback(() => {
+    setHistoryLoading(true);
+    deviationsApi
+      .list({ limit: 20 })
+      .then((r) => setHistory(r || []))
+      .catch(() => setHistory([]))
+      .finally(() => setHistoryLoading(false));
   }, []);
 
-  const handleSave = () => {
-    if (!selectedRoute) {
-      Alert.alert("Required", "Please select a Standard Route.");
-      return;
-    }
-    if (!selectedCity) {
-      Alert.alert("Required", "Please select a City.");
-      return;
-    }
-    if (!selectedArea) {
-      Alert.alert("Required", "Please select an Area.");
-      return;
-    }
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
 
-    Alert.alert(
-      "Deviation Logged",
-      `Route deviation for ${selectedRoute.name} (${selectedCity.name} - ${selectedArea.name}) on ${date} recorded locally. Manager authorization endpoint pending backend activation.`,
-      [{ text: "OK", onPress: () => navigation.goBack() }]
-    );
+  useEffect(() => {
+    territoriesApi.listTerritories({ limit: 50 }).then((r) => setRoutes(r || [])).catch(() => setRoutes([]));
+    mastersApi.getCities().then((r) => setCities(r || [])).catch(() => setCities([]));
+    mastersApi.getAreas().then((r) => setAreas(r || [])).catch(() => setAreas([]));
+  }, []);
+
+  const options: Named[] = picker === "route" ? routes : picker === "city" ? cities : picker === "area" ? areas : [];
+  const filtered = useMemo(
+    () => options.filter((o) => o.name.toLowerCase().includes(search.toLowerCase().trim())),
+    [options, search]
+  );
+  const selectedId = picker === "route" ? route?.id : picker === "city" ? city?.id : picker === "area" ? area?.id : undefined;
+  const pickerTitle = picker === "route" ? "Select standard route" : picker === "city" ? "Select city" : "Select area";
+
+  const choose = (item: Named) => {
+    if (picker === "route") setRoute(item);
+    else if (picker === "city") setCity(item);
+    else if (picker === "area") setArea(item);
+    closePicker();
+  };
+  const closePicker = () => {
+    setPicker(null);
+    setSearch("");
   };
 
-  const filteredRoutes = routes.filter((r) =>
-    r.name.toLowerCase().includes(routeSearch.toLowerCase().trim())
-  );
+  const filled = [route, city, area].filter(Boolean).length;
 
-  const filteredCities = cities.filter((c) =>
-    c.name.toLowerCase().includes(citySearch.toLowerCase().trim())
-  );
-
-  const filteredAreas = areas.filter((a) =>
-    a.name.toLowerCase().includes(areaSearch.toLowerCase().trim())
-  );
+  const handleSubmit = async () => {
+    if (!route && !city && !area) {
+      Alert.alert("Choose a place", "Pick the route, city or area you will work instead.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await deviationsApi.create({
+        deviation_date: toIso(todayDate),
+        territory_id: route?.id ?? null,
+        city_id: city?.id ?? null,
+        area_id: area?.id ?? null,
+        reason: reason.trim() || null,
+      });
+      setRoute(null);
+      setCity(null);
+      setArea(null);
+      setReason("");
+      loadHistory();
+      Alert.alert("Sent for approval", "Your manager will approve or reject this deviation.");
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { detail?: unknown } } };
+      const detail = err?.response?.data?.detail;
+      Alert.alert("Could not submit", typeof detail === "string" ? detail : "Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <StatusBar style="light" />
-
-      {/* Header */}
       <ScreenHeader
-        title="Deviation"
-        subtitle="Beat & route deviation approval"
+        title="Route Deviation"
+        subtitle="Working outside your planned route"
         variant="navy"
         onBack={() => navigation.goBack()}
       />
 
-      {/* Form Content */}
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Date Field */}
-        <View style={styles.fieldBlock}>
-          <Text style={styles.fieldLabel}>Date</Text>
-          <View style={styles.underlineInput}>
-            <Text style={styles.valueText}>{date}</Text>
+        {/* What this is */}
+        <View style={styles.explainer}>
+          <View style={styles.explainerIcon}>
+            <Feather name="corner-up-right" size={18} color={colors.brandBlue} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.explainerTitle}>What is a deviation?</Text>
+            <Text style={styles.explainerText}>
+              When you will cover a route, city or area that is not in today&apos;s plan, record it here so your manager can
+              approve the change.
+            </Text>
           </View>
         </View>
 
-        {/* Std. Route Dropdown */}
-        <View style={styles.fieldBlock}>
-          <Text style={styles.fieldLabel}>Std. Route *</Text>
-          <TouchableOpacity
-            style={styles.underlineDropdown}
-            onPress={() => setIsRoutePickerOpen(true)}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.valueText,
-                !selectedRoute && { color: "#94A3B8", fontWeight: "400" },
-              ]}
-            >
-              {selectedRoute ? selectedRoute.name : ""}
-            </Text>
-            <Ionicons name="chevron-down" size={18} color="#64748B" />
-          </TouchableOpacity>
+        {/* Form */}
+        <View style={styles.card}>
+          <View style={styles.cardHead}>
+            <Text style={styles.cardTitle}>Deviation details</Text>
+            <Text style={styles.progress}>{filled}/3 selected · pick at least 1</Text>
+          </View>
+
+          <Text style={styles.label}>Date</Text>
+          <View style={[styles.field, styles.fieldReadonly]}>
+            <Feather name="calendar" size={16} color={colors.textMuted} />
+            <Text style={styles.fieldValue}>{today}</Text>
+            <Text style={styles.fieldHint}>Today</Text>
+          </View>
+
+          <PickRow label="Standard route" icon="map" value={route?.name} placeholder="Choose planned route" onPress={() => setPicker("route")} />
+          <PickRow label="City" icon="home" value={city?.name} placeholder="Choose city you will visit" onPress={() => setPicker("city")} />
+          <PickRow label="Area" icon="map-pin" value={area?.name} placeholder="Choose area you will visit" onPress={() => setPicker("area")} />
+
+          <Text style={styles.label}>Reason for deviation</Text>
+          <TextInput
+            style={[styles.field, styles.reasonInput]}
+            value={reason}
+            onChangeText={setReason}
+            placeholder="e.g. Doctor shifted clinic, hospital camp, joint call with manager"
+            placeholderTextColor={colors.textFaint}
+            multiline
+            textAlignVertical="top"
+          />
         </View>
 
-        {/* City Dropdown */}
-        <View style={styles.fieldBlock}>
-          <Text style={styles.fieldLabel}>City *</Text>
-          <TouchableOpacity
-            style={styles.underlineDropdown}
-            onPress={() => setIsCityPickerOpen(true)}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.valueText,
-                !selectedCity && { color: "#94A3B8", fontWeight: "400" },
-              ]}
-            >
-              {selectedCity ? selectedCity.name : ""}
-            </Text>
-            <Ionicons name="chevron-down" size={18} color="#64748B" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Area Dropdown */}
-        <View style={styles.fieldBlock}>
-          <Text style={styles.fieldLabel}>Area *</Text>
-          <TouchableOpacity
-            style={styles.underlineDropdown}
-            onPress={() => setIsAreaPickerOpen(true)}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.valueText,
-                !selectedArea && { color: "#94A3B8", fontWeight: "400" },
-              ]}
-            >
-              {selectedArea ? selectedArea.name : ""}
-            </Text>
-            <Ionicons name="chevron-down" size={18} color="#64748B" />
-          </TouchableOpacity>
-        </View>
-
-        {/* SAVE Button */}
         <TouchableOpacity
-          style={styles.saveBtn}
-          onPress={handleSave}
-          disabled={isSaving}
-          activeOpacity={0.8}
+          style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
+          onPress={handleSubmit}
+          disabled={submitting}
+          activeOpacity={0.85}
         >
-          {isSaving ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+          {submitting ? (
+            <ActivityIndicator size="small" color={colors.surface} />
           ) : (
-            <Text style={styles.saveBtnText}>SAVE</Text>
+            <Feather name="send" size={16} color={colors.surface} />
           )}
+          <Text style={styles.submitText}>Submit for approval</Text>
         </TouchableOpacity>
+
+        {/* My deviations */}
+        <Text style={styles.sectionTitle}>Recent deviations</Text>
+        {historyLoading ? (
+          <ActivityIndicator color={colors.brandBlue} style={{ marginVertical: 12 }} />
+        ) : history.length === 0 ? (
+          <Text style={styles.emptyText}>No deviations yet.</Text>
+        ) : (
+          history.map((d) => {
+            const st = STATUS_STYLE[d.status] ?? STATUS_STYLE.SUBMITTED;
+            const where = [d.territory_name, d.city_name, d.area_name].filter(Boolean).join(" • ");
+            return (
+              <View key={d.id} style={styles.histCard}>
+                <View style={styles.histTop}>
+                  <Text style={styles.histDate}>
+                    {new Date(`${d.deviation_date}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                  </Text>
+                  <View style={[styles.statusPill, { backgroundColor: st.bg }]}>
+                    <Text style={[styles.statusText, { color: st.fg }]}>{st.label}</Text>
+                  </View>
+                </View>
+                <Text style={styles.histWhere}>{where || "—"}</Text>
+                {d.reason ? <Text style={styles.histNote}>{d.reason}</Text> : null}
+                {d.status === "REJECTED" && d.decision_remarks ? (
+                  <Text style={[styles.histNote, { color: colors.accentRed }]}>Manager: {d.decision_remarks}</Text>
+                ) : null}
+              </View>
+            );
+          })
+        )}
       </ScrollView>
 
-      {/* 1. Route Picker Modal */}
-      <Modal visible={isRoutePickerOpen} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Std. Route</Text>
-              <TouchableOpacity onPress={() => setIsRoutePickerOpen(false)}>
-                <Ionicons name="close" size={22} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.searchBox}>
-              <Ionicons name="search" size={18} color="#94A3B8" />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search route..."
-                value={routeSearch}
-                onChangeText={setRouteSearch}
-              />
-            </View>
-
-            <FlatList
-              data={filteredRoutes}
-              keyExtractor={(item) => item.id.toString()}
-              style={{ maxHeight: 320 }}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.itemRow}
-                  onPress={() => {
-                    setSelectedRoute(item);
-                    setIsRoutePickerOpen(false);
-                  }}
-                >
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  {selectedRoute?.id === item.id && (
-                    <Ionicons name="checkmark-circle" size={20} color="#1B64DA" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
+      <KeyboardSafeSheet visible={picker !== null} title={pickerTitle} onClose={closePicker}>
+        <View style={styles.searchBox}>
+          <Feather name="search" size={16} color={colors.textMuted} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search..."
+            placeholderTextColor={colors.textFaint}
+            value={search}
+            onChangeText={setSearch}
+            autoCorrect={false}
+          />
         </View>
-      </Modal>
-
-      {/* 2. City Picker Modal */}
-      <Modal visible={isCityPickerOpen} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select City</Text>
-              <TouchableOpacity onPress={() => setIsCityPickerOpen(false)}>
-                <Ionicons name="close" size={22} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.searchBox}>
-              <Ionicons name="search" size={18} color="#94A3B8" />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search city..."
-                value={citySearch}
-                onChangeText={setCitySearch}
-              />
-            </View>
-
-            <FlatList
-              data={filteredCities}
-              keyExtractor={(item) => item.id.toString()}
-              style={{ maxHeight: 320 }}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.itemRow}
-                  onPress={() => {
-                    setSelectedCity(item);
-                    setIsCityPickerOpen(false);
-                  }}
-                >
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  {selectedCity?.id === item.id && (
-                    <Ionicons name="checkmark-circle" size={20} color="#1B64DA" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* 3. Area Picker Modal */}
-      <Modal visible={isAreaPickerOpen} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Area</Text>
-              <TouchableOpacity onPress={() => setIsAreaPickerOpen(false)}>
-                <Ionicons name="close" size={22} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.searchBox}>
-              <Ionicons name="search" size={18} color="#94A3B8" />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search area..."
-                value={areaSearch}
-                onChangeText={setAreaSearch}
-              />
-            </View>
-
-            <FlatList
-              data={filteredAreas}
-              keyExtractor={(item) => item.id.toString()}
-              style={{ maxHeight: 320 }}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.itemRow}
-                  onPress={() => {
-                    setSelectedArea(item);
-                    setIsAreaPickerOpen(false);
-                  }}
-                >
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  {selectedArea?.id === item.id && (
-                    <Ionicons name="checkmark-circle" size={20} color="#1B64DA" />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
+        {filtered.length === 0 ? (
+          <Text style={styles.emptyText}>{options.length === 0 ? "Nothing to choose from yet." : "No match."}</Text>
+        ) : (
+          filtered.map((o) => (
+            <TouchableOpacity key={o.id} style={styles.optionRow} onPress={() => choose(o)} activeOpacity={0.7}>
+              <Text style={styles.optionName}>{o.name}</Text>
+              {selectedId === o.id ? <Feather name="check-circle" size={20} color={colors.brandBlue} /> : null}
+            </TouchableOpacity>
+          ))
+        )}
+      </KeyboardSafeSheet>
     </SafeAreaView>
   );
 }
 
+function PickRow(props: {
+  label: string;
+  icon: keyof typeof Feather.glyphMap;
+  value?: string;
+  placeholder: string;
+  onPress: () => void;
+}) {
+  return (
+    <>
+      <Text style={styles.label}>{props.label}</Text>
+      <TouchableOpacity style={styles.field} onPress={props.onPress} activeOpacity={0.75}>
+        <Feather name={props.icon} size={16} color={props.value ? colors.brandBlue : colors.textMuted} />
+        <Text style={[styles.fieldValue, !props.value && styles.fieldPlaceholder]} numberOfLines={1}>
+          {props.value || props.placeholder}
+        </Text>
+        <Feather name="chevron-down" size={18} color={colors.textMuted} />
+      </TouchableOpacity>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#1E293B",
-  },
-  header: {
-    height: 56,
-    backgroundColor: "#1E293B",
+  safeArea: { flex: 1, backgroundColor: colors.navy },
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.lg, paddingBottom: 40, gap: 12 },
+
+  explainer: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    gap: 16,
+    gap: 12,
+    backgroundColor: colors.bluePastel,
+    borderRadius: radii.xl,
+    padding: spacing.md,
   },
-  backBtn: {
-    padding: 4,
-  },
-  headerTitle: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  content: {
-    padding: 20,
-    paddingTop: 24,
-  },
-  fieldBlock: {
-    marginBottom: 24,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#64748B",
-    marginBottom: 6,
-  },
-  underlineInput: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#CBD5E1",
-    paddingVertical: 8,
-  },
-  underlineDropdown: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: "#CBD5E1",
-    paddingVertical: 10,
-    minHeight: 40,
-  },
-  valueText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#1E293B",
-    flex: 1,
-  },
-  saveBtn: {
-    backgroundColor: "#E11D48",
-    paddingVertical: 13,
-    borderRadius: 6,
+  explainerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 20,
-    elevation: 2,
-    shadowColor: "#E11D48",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
   },
-  saveBtnText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+  explainerTitle: { fontSize: 14, fontWeight: "800", color: colors.navy },
+  explainerText: { fontSize: 13, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
+  notice: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: colors.orangePastel,
+    borderRadius: radii.lg,
+    padding: 12,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
+  noticeText: { flex: 1, fontSize: 12, color: colors.orange, fontWeight: "600", lineHeight: 17 },
+
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.sm,
   },
-  modalCard: {
-    width: "100%",
-    maxWidth: 340,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 16,
-    elevation: 8,
-  },
-  modalHeader: {
+  cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  cardTitle: { fontSize: 16, fontWeight: "800", color: colors.textInk },
+  progress: { fontSize: 12, fontWeight: "700", color: colors.brandBlue },
+  label: { fontSize: 13, fontWeight: "700", color: colors.textInk, marginTop: spacing.md, marginBottom: 6 },
+  field: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
+    gap: 10,
+    backgroundColor: colors.inputBackground,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingHorizontal: 14,
+    minHeight: 50,
   },
-  modalTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#1E293B",
+  fieldReadonly: { opacity: 0.85 },
+  fieldValue: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.textInk },
+  fieldPlaceholder: { fontWeight: "400", color: colors.textFaint },
+  fieldHint: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  reasonInput: { minHeight: 90, paddingVertical: 12, fontSize: 15, color: colors.textInk, alignItems: "flex-start" },
+
+  sectionTitle: { fontSize: 15, fontWeight: "800", color: colors.textInk, marginTop: spacing.md },
+  histCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 4,
   },
+  histTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  histDate: { fontSize: 14, fontWeight: "800", color: colors.textInk, flexShrink: 1 },
+  statusPill: { borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 3 },
+  statusText: { fontSize: 12, fontWeight: "800" },
+  histWhere: { fontSize: 13, fontWeight: "600", color: colors.navy },
+  histNote: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
+  submitBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: colors.navy,
+    borderRadius: radii.xl,
+    paddingVertical: 15,
+  },
+  submitText: { color: colors.surface, fontSize: 15, fontWeight: "800" },
+
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 10,
     gap: 8,
+    backgroundColor: colors.inputBackground,
+    borderRadius: radii.lg,
+    paddingHorizontal: 12,
+    height: 46,
+    marginBottom: 6,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    color: "#1E293B",
-  },
-  itemRow: {
+  searchInput: { flex: 1, fontSize: 15, color: colors.textInk },
+  optionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 12,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: colors.borderLight,
   },
-  itemName: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#1E293B",
-  },
+  optionName: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.textInk },
+  emptyText: { textAlign: "center", color: colors.textMuted, paddingVertical: 24 },
 });

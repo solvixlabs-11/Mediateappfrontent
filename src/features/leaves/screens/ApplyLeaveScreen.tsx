@@ -2,8 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -17,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { LeaveBalanceDto, leavesApi } from "../api/leavesApi";
+import { useKeyboardInset } from "../../../shared/hooks/useKeyboardInset";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
 import { validateDateRange, validateIsoDate } from "../../../shared/utils/validation";
@@ -32,6 +31,7 @@ const LEAVE_TYPES: Array<{
 ];
 
 export function ApplyLeaveScreen() {
+  const { inset: keyboardInset, onLayout: onKeyboardLayout } = useKeyboardInset();
   const navigation = useNavigation();
   const todayStr = new Date().toISOString().split("T")[0];
   const [balance, setBalance] = useState<LeaveBalanceDto | null>(null);
@@ -129,10 +129,7 @@ export function ApplyLeaveScreen() {
         onBack={() => navigation.goBack()}
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <View style={{ flex: 1, paddingBottom: keyboardInset }} onLayout={onKeyboardLayout}>
       <ScrollView
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}
@@ -312,7 +309,6 @@ export function ApplyLeaveScreen() {
           </View>
         </View>
       </ScrollView>
-      </KeyboardAvoidingView>
 
       {/* Footer Submit Bar */}
       <View style={styles.footer}>
@@ -340,6 +336,7 @@ export function ApplyLeaveScreen() {
             </>
           )}
         </TouchableOpacity>
+      </View>
       </View>
     </SafeAreaView>
   );

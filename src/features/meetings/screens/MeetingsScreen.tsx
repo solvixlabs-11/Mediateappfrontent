@@ -3,9 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -36,6 +34,7 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { EmptyState, ErrorState, Loader } from "../../../shared/components/StateViews";
 import { useToastStore } from "../../../shared/components/Toast";
 import { getApiErrorMessage } from "../../../shared/utils/apiError";
+import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
 import { colors, radii, shadows, spacing } from "../../../theme";
 
 const STATUS_TONE: Record<MeetingStatus, { fg: string; bg: string }> = {
@@ -398,17 +397,31 @@ export function MeetingsScreen() {
       </View>
 
       {/* Create meeting */}
-      <Modal visible={isFormOpen} animationType="slide" transparent onRequestClose={() => setIsFormOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.overlay}>
-          <View style={styles.sheet}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Schedule a meeting</Text>
-              <TouchableOpacity onPress={() => setIsFormOpen(false)} accessibilityRole="button" accessibilityLabel="Close">
-                <Feather name="x" size={22} color={colors.textMuted} />
+      <KeyboardSafeSheet
+        visible={isFormOpen}
+        title="Schedule a meeting"
+        onClose={() => setIsFormOpen(false)}
+        footer={
+          <>
+              <TouchableOpacity
+                style={[styles.btn, styles.btnGhost, isSaving && { opacity: 0.6 }]}
+                onPress={() => void save("DRAFT")}
+                disabled={isSaving}
+                accessibilityRole="button"
+              >
+                <Text style={styles.btnGhostText}>Save draft</Text>
               </TouchableOpacity>
-            </View>
-
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <TouchableOpacity
+                style={[styles.btn, styles.btnPrimary, { flex: 1 }, isSaving && { opacity: 0.6 }]}
+                onPress={() => void save("APPLIED")}
+                disabled={isSaving}
+                accessibilityRole="button"
+              >
+                {isSaving ? <ActivityIndicator color={colors.textLight} /> : <Text style={styles.btnPrimaryText}>Submit for approval</Text>}
+              </TouchableOpacity>
+          </>
+        }
+      >
               <Field label="Agenda *" error={formErrors.agenda}>
                 <TextInput
                   style={[styles.input, formErrors.agenda && styles.inputError]}
@@ -510,29 +523,7 @@ export function MeetingsScreen() {
                   multiline
                 />
               </Field>
-            </ScrollView>
-
-            <View style={styles.sheetFooter}>
-              <TouchableOpacity
-                style={[styles.btn, styles.btnGhost, isSaving && { opacity: 0.6 }]}
-                onPress={() => void save("DRAFT")}
-                disabled={isSaving}
-                accessibilityRole="button"
-              >
-                <Text style={styles.btnGhostText}>Save draft</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.btn, styles.btnPrimary, { flex: 1 }, isSaving && { opacity: 0.6 }]}
-                onPress={() => void save("APPLIED")}
-                disabled={isSaving}
-                accessibilityRole="button"
-              >
-                {isSaving ? <ActivityIndicator color={colors.textLight} /> : <Text style={styles.btnPrimaryText}>Submit for approval</Text>}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </KeyboardSafeSheet>
 
       {/* Reject with reason */}
       <Modal visible={!!rejecting} animationType="fade" transparent onRequestClose={() => setRejecting(null)}>

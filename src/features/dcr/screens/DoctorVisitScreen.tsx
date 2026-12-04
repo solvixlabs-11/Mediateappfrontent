@@ -419,9 +419,9 @@ export function DoctorVisitScreen() {
 
                 {/* Location status (distance to the customer is verified by the server on submit) */}
                 {selectedDoctor && (
-                  <View style={styles.geofencePill}>
-                    <Feather name="navigation" size={12} color={gps.location ? colors.successGreen : colors.textMuted} />
-                    <Text style={styles.geofenceText}>
+                  <View style={[styles.geofencePill, !gps.location && gps.status !== "loading" && { backgroundColor: colors.accentRedPastel }]}>
+                    <Feather name="navigation" size={12} color={gps.location ? colors.successGreen : gps.status === "loading" ? colors.textMuted : colors.accentRed} />
+                    <Text style={[styles.geofenceText, !gps.location && gps.status !== "loading" && { color: colors.accentRed }]}>
                       {gps.location
                         ? gps.location.accuracyKnown ? `Location detected • ±${Math.round(gps.location.accuracy)} m accuracy` : "Location detected"
                         : gps.status === "loading"

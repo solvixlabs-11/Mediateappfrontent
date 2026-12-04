@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,11 +11,32 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { TourProgramDto, toursApi } from "../api/toursApi";
-import { colors, radii, spacing } from "../../../shared/theme/tokens";
+import { colors, radii, shadows, spacing } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
+import {
+  addDaysIso,
+  formatDateInput,
+  inclusiveDays,
+  parseIsoDate,
+  prettyDate,
+  todayIso,
+} from "../utils/dates";
+
+type StatusKey = "PENDING" | "APPROVED" | "REJECTED";
+
+const STATUS_STYLE: Record<StatusKey, { bg: string; fg: string; icon: keyof typeof Feather.glyphMap; label: string }> = {
+  PENDING: { bg: colors.orangePastel, fg: colors.orange, icon: "clock", label: "Pending" },
+  APPROVED: { bg: colors.successGreenPastel, fg: colors.successGreen, icon: "check-circle", label: "Approved" },
+  REJECTED: { bg: colors.accentRedPastel, fg: colors.accentRed, icon: "x-circle", label: "Rejected" },
+};
+
+function statusOf(raw: string): StatusKey {
+  return raw === "APPROVED" || raw === "REJECTED" ? raw : "PENDING";
+}
 
 export function TourPlannerScreen() {
   const navigation = useNavigation();
@@ -32,6 +52,7 @@ export function TourPlannerScreen() {
   const [routeDetails, setRouteDetails] = useState<string>("");
   const [objectives, setObjectives] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [showErrors, setShowErrors] = useState<boolean>(false);
 
   const loadTours = useCallback(async () => {
     try {
@@ -49,16 +70,46 @@ export function TourPlannerScreen() {
     loadTours();
   }, [loadTours]);
 
+  const counts = useMemo(() => {
+    const c: Record<StatusKey, number> = { PENDING: 0, APPROVED: 0, REJECTED: 0 };
+    tours.forEach((t) => {
+      c[statusOf(t.status)] += 1;
+    });
+    return c;
+  }, [tours]);
+
   const onRefresh = () => {
     setIsRefreshing(true);
     loadTours();
   };
 
+  // ---- form validation -------------------------------------------------
+  const titleError = !title.trim() ? "Enter a tour name" : null;
+  const startError = !parseIsoDate(startDate) ? "Use a valid date, YYYY-MM-DD" : null;
+  const endError = !parseIsoDate(endDate)
+    ? "Use a valid date, YYYY-MM-DD"
+    : parseIsoDate(startDate) && inclusiveDays(startDate, endDate) === null
+      ? "End date is before the start date"
+      : null;
+  const days = inclusiveDays(startDate, endDate);
+
+  const resetForm = () => {
+    setTitle("");
+    setStartDate("");
+    setEndDate("");
+    setRouteDetails("");
+    setObjectives("");
+    setShowErrors(false);
+  };
+
+  const closeSheet = () => {
+    if (isSubmitting) return;
+    setIsCreateOpen(false);
+  };
+
   const handleCreateTour = async () => {
-    if (!title.trim() || !startDate.trim() || !endDate.trim()) {
-      Alert.alert("Required Fields", "Please enter Tour Title, Start Date, and End Date.");
-      return;
-    }
+    setShowErrors(true);
+    if (titleError || startError || endError) return;
 
     setIsSubmitting(true);
     try {
@@ -69,36 +120,29 @@ export function TourPlannerScreen() {
         route_details: routeDetails.trim() || null,
         objectives: objectives.trim() || null,
       });
-
-      Alert.alert("Success", "Tour Program submitted for approval.");
       setIsCreateOpen(false);
-      setTitle("");
-      setStartDate("");
-      setEndDate("");
-      setRouteDetails("");
-      setObjectives("");
+      resetForm();
       loadTours();
+      Alert.alert("Submitted", "Your tour program was sent to your manager for approval.");
     } catch (err: any) {
-      Alert.alert("Submission Failed", err?.response?.data?.detail || "Could not submit tour plan.");
+      Alert.alert("Submission failed", err?.response?.data?.detail || "Could not submit the tour plan.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "APPROVED":
-        return { bg: "#D1FAE5", text: "#059669" };
-      case "REJECTED":
-        return { bg: "#FEE2E2", text: "#DC2626" };
-      default:
-        return { bg: "#FEF3C7", text: "#B45309" };
-    }
+  const setStartQuick = (offset: number) => {
+    const iso = addDaysIso(todayIso(), offset);
+    if (iso) setStartDate(iso);
+  };
+  const setEndQuick = (offset: number) => {
+    const base = parseIsoDate(startDate) ? startDate : todayIso();
+    const iso = addDaysIso(base, offset);
+    if (iso) setEndDate(iso);
   };
 
   return (
-    <SafeAreaView style={styles.screenContainer} edges={["top", "bottom"]}>
-      {/* Top Header */}
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <ScreenHeader
         title="Tour Planner"
         subtitle="Plan field beats & doctor itineraries"
@@ -107,66 +151,97 @@ export function TourPlannerScreen() {
       />
 
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading tour plans...</Text>
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.navy} />
+          <Text style={styles.mutedText}>Loading tour plans...</Text>
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scrollList}
+          contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
           showsVerticalScrollIndicator={false}
         >
+          {/* Summary */}
+          <View style={styles.summaryRow}>
+            {(Object.keys(STATUS_STYLE) as StatusKey[]).map((key) => {
+              const s = STATUS_STYLE[key];
+              return (
+                <View key={key} style={[styles.summaryTile, { backgroundColor: s.bg }]}>
+                  <Feather name={s.icon} size={16} color={s.fg} />
+                  <Text style={[styles.summaryCount, { color: s.fg }]}>{counts[key]}</Text>
+                  <Text style={[styles.summaryLabel, { color: s.fg }]} numberOfLines={1}>
+                    {s.label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
           {tours.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <Ionicons name="map-outline" size={48} color="#CBD5E1" />
-              <Text style={styles.emptyTitle}>No Tour Programs</Text>
-              <Text style={styles.emptySubtitle}>
-                Tap &quot;+ Plan New Tour Program&quot; below to propose your upcoming route beats.
+            <View style={styles.empty}>
+              <View style={styles.emptyIcon}>
+                <Feather name="map" size={30} color={colors.brandBlue} />
+              </View>
+              <Text style={styles.emptyTitle}>No tour programs yet</Text>
+              <Text style={styles.emptyText}>
+                Plan the routes and doctors you will cover. Your manager approves it before the tour starts.
               </Text>
             </View>
           ) : (
             tours.map((item) => {
-              const badge = getStatusBadge(item.status);
+              const st = STATUS_STYLE[statusOf(item.status)];
+              const span = inclusiveDays(item.start_date, item.end_date);
               return (
-                <View key={item.id} style={styles.tourCard}>
-                  <View style={styles.tourHeader}>
-                    <Text style={styles.tourTitle}>{item.title}</Text>
-                    <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-                      <Text style={[styles.badgeText, { color: badge.text }]}>
-                        {item.status}
+                <View key={item.id} style={styles.card}>
+                  <View style={[styles.stripe, { backgroundColor: st.fg }]} />
+                  <View style={styles.cardBody}>
+                    <View style={styles.cardTop}>
+                      <Text style={styles.cardTitle} numberOfLines={2}>
+                        {item.title}
                       </Text>
+                      <View style={[styles.chip, { backgroundColor: st.bg }]}>
+                        <Feather name={st.icon} size={12} color={st.fg} />
+                        <Text style={[styles.chipText, { color: st.fg }]}>{st.label}</Text>
+                      </View>
                     </View>
-                  </View>
 
-                  <View style={styles.datesRow}>
-                    <Ionicons name="calendar-outline" size={14} color="#0D5C46" />
-                    <Text style={styles.datesText}>
-                      {item.start_date} &rarr; {item.end_date}
-                    </Text>
-                  </View>
-
-                  {item.route_details ? (
-                    <View style={styles.routeRow}>
-                      <Ionicons name="trail-sign-outline" size={14} color="#64748B" />
-                      <Text style={styles.routeText}>{item.route_details}</Text>
-                    </View>
-                  ) : null}
-
-                  {item.objectives ? (
-                    <Text style={styles.objectivesText} numberOfLines={2}>
-                      🎯 {item.objectives}
-                    </Text>
-                  ) : null}
-
-                  {item.rejection_reason ? (
-                    <View style={styles.rejectionNotice}>
-                      <Ionicons name="alert-circle" size={14} color="#DC2626" />
-                      <Text style={styles.rejectionReasonText}>
-                        Manager Feedback: {item.rejection_reason}
+                    <View style={styles.metaRow}>
+                      <Feather name="calendar" size={14} color={colors.textMuted} />
+                      <Text style={styles.metaText}>
+                        {prettyDate(item.start_date)} → {prettyDate(item.end_date)}
                       </Text>
+                      {span ? (
+                        <View style={styles.daysPill}>
+                          <Text style={styles.daysPillText}>
+                            {span} {span === 1 ? "day" : "days"}
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
-                  ) : null}
+
+                    {item.route_details ? (
+                      <View style={styles.metaRow}>
+                        <Feather name="map-pin" size={14} color={colors.textMuted} />
+                        <Text style={styles.metaText}>{item.route_details}</Text>
+                      </View>
+                    ) : null}
+
+                    {item.objectives ? (
+                      <View style={styles.metaRow}>
+                        <Feather name="target" size={14} color={colors.textMuted} />
+                        <Text style={styles.metaText} numberOfLines={3}>
+                          {item.objectives}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {item.rejection_reason ? (
+                      <View style={styles.feedback}>
+                        <Feather name="message-circle" size={14} color={colors.accentRed} />
+                        <Text style={styles.feedbackText}>Manager feedback: {item.rejection_reason}</Text>
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
               );
             })
@@ -174,364 +249,283 @@ export function TourPlannerScreen() {
         </ScrollView>
       )}
 
-      {/* Bottom Action Footer */}
       <View style={styles.footer}>
         <TouchableOpacity
           style={styles.createBtn}
           activeOpacity={0.85}
           onPress={() => setIsCreateOpen(true)}
+          accessibilityLabel="Plan a new tour program"
         >
-          <Ionicons name="add-circle" size={20} color="#FFFFFF" />
-          <Text style={styles.createBtnText}>+ Plan New Tour Program</Text>
+          <Feather name="plus" size={20} color={colors.surface} />
+          <Text style={styles.createBtnText}>Plan new tour</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Real Modal Dialog for New Tour (Permitted Bottom Sheet) */}
-      <Modal visible={isCreateOpen} animationType="slide" transparent>
-        <View style={styles.overlay}>
-          <View style={styles.sheetContainer}>
-            <View style={styles.sheetHeader}>
-              <View>
-                <Text style={styles.title}>Submit Tour Program</Text>
-                <Text style={styles.subtitle}>Enforces no tour overlap rules (BR-09)</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setIsCreateOpen(false)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Ionicons name="close" size={24} color="#64748B" />
-              </TouchableOpacity>
-            </View>
+      <KeyboardSafeSheet
+        visible={isCreateOpen}
+        title="Plan a tour"
+        subtitle="Your manager approves it. Tours cannot overlap."
+        onClose={closeSheet}
+        footer={
+          <>
+            <TouchableOpacity style={styles.cancelBtn} onPress={closeSheet} disabled={isSubmitting}>
+              <Text style={styles.cancelBtnText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.submitBtn, isSubmitting && { opacity: 0.7 }]}
+              onPress={handleCreateTour}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color={colors.surface} />
+              ) : (
+                <>
+                  <Feather name="send" size={16} color={colors.surface} />
+                  <Text style={styles.submitBtnText}>Submit for approval</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </>
+        }
+      >
+        <Text style={styles.label}>Tour name *</Text>
+        <TextInput
+          style={[styles.input, showErrors && titleError ? styles.inputError : null]}
+          value={title}
+          onChangeText={setTitle}
+          placeholder="e.g. Dadar–Bandra fortnightly beat"
+          placeholderTextColor={colors.textFaint}
+          returnKeyType="next"
+        />
+        {showErrors && titleError ? <Text style={styles.errorText}>{titleError}</Text> : null}
 
-            <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-              <Text style={styles.label}>Tour Title / Name *</Text>
-              <TextInput
-                style={styles.textInput}
-                value={title}
-                onChangeText={setTitle}
-                placeholder="e.g. October Dadar-Bandra Fortnightly Beat"
-                placeholderTextColor="#94A3B8"
-              />
-
-              <View style={styles.dateInputsRow}>
-                <View style={styles.dateField}>
-                  <Text style={styles.label}>Start Date (YYYY-MM-DD) *</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={startDate}
-                    onChangeText={setStartDate}
-                    placeholder="2026-10-05"
-                    placeholderTextColor="#94A3B8"
-                  />
-                </View>
-                <View style={styles.dateField}>
-                  <Text style={styles.label}>End Date (YYYY-MM-DD) *</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={endDate}
-                    onChangeText={setEndDate}
-                    placeholder="2026-10-10"
-                    placeholderTextColor="#94A3B8"
-                  />
-                </View>
-              </View>
-
-              <Text style={styles.label}>Target Routes / Territories</Text>
-              <TextInput
-                style={styles.textInput}
-                value={routeDetails}
-                onChangeText={setRouteDetails}
-                placeholder="e.g. Dadar East, Parel Hospital belt, Lower Parel"
-                placeholderTextColor="#94A3B8"
-              />
-
-              <Text style={styles.label}>Tour Objectives & Target Doctors</Text>
-              <TextInput
-                style={styles.textArea}
-                value={objectives}
-                onChangeText={setObjectives}
-                placeholder="e.g. Cover key cardiologists and follow up on pending visits"
-                placeholderTextColor="#94A3B8"
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-              />
-            </ScrollView>
-
-            <View style={styles.sheetFooter}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setIsCreateOpen(false)}
-                disabled={isSubmitting}
-              >
-                <Text style={styles.cancelBtnText}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.submitBtn}
-                onPress={handleCreateTour}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Ionicons name="send" size={16} color="#FFFFFF" />
-                    <Text style={styles.submitBtnText}>Submit Tour Plan</Text>
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
+        <Text style={styles.sectionTitle}>When</Text>
+        <Text style={styles.label}>Start date *</Text>
+        <TextInput
+          style={[styles.input, showErrors && startError ? styles.inputError : null]}
+          value={startDate}
+          onChangeText={(v) => setStartDate(formatDateInput(v))}
+          placeholder="YYYY-MM-DD"
+          placeholderTextColor={colors.textFaint}
+          keyboardType="number-pad"
+          maxLength={10}
+        />
+        <View style={styles.quickRow}>
+          <QuickChip label="Today" onPress={() => setStartQuick(0)} />
+          <QuickChip label="Tomorrow" onPress={() => setStartQuick(1)} />
+          <QuickChip label="Next week" onPress={() => setStartQuick(7)} />
         </View>
-      </Modal>
+        {showErrors && startError ? <Text style={styles.errorText}>{startError}</Text> : null}
+
+        <Text style={styles.label}>End date *</Text>
+        <TextInput
+          style={[styles.input, showErrors && endError ? styles.inputError : null]}
+          value={endDate}
+          onChangeText={(v) => setEndDate(formatDateInput(v))}
+          placeholder="YYYY-MM-DD"
+          placeholderTextColor={colors.textFaint}
+          keyboardType="number-pad"
+          maxLength={10}
+        />
+        <View style={styles.quickRow}>
+          <QuickChip label="+3 days" onPress={() => setEndQuick(3)} />
+          <QuickChip label="+1 week" onPress={() => setEndQuick(6)} />
+          <QuickChip label="+2 weeks" onPress={() => setEndQuick(13)} />
+        </View>
+        {showErrors && endError ? <Text style={styles.errorText}>{endError}</Text> : null}
+        {days ? (
+          <View style={styles.durationBox}>
+            <Feather name="clock" size={14} color={colors.brandBlue} />
+            <Text style={styles.durationText}>
+              {days} {days === 1 ? "day" : "days"} · {prettyDate(startDate)} to {prettyDate(endDate)}
+            </Text>
+          </View>
+        ) : null}
+
+        <Text style={styles.sectionTitle}>Plan</Text>
+        <Text style={styles.label}>Routes / territories</Text>
+        <TextInput
+          style={styles.input}
+          value={routeDetails}
+          onChangeText={setRouteDetails}
+          placeholder="e.g. Dadar East, Parel, Lower Parel"
+          placeholderTextColor={colors.textFaint}
+        />
+
+        <Text style={styles.label}>Objectives & target doctors</Text>
+        <TextInput
+          style={[styles.input, styles.textArea]}
+          value={objectives}
+          onChangeText={setObjectives}
+          placeholder="e.g. Cover key cardiologists and follow up pending visits"
+          placeholderTextColor={colors.textFaint}
+          multiline
+          numberOfLines={3}
+          textAlignVertical="top"
+        />
+      </KeyboardSafeSheet>
     </SafeAreaView>
   );
 }
 
+function QuickChip({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <TouchableOpacity style={styles.quickChip} onPress={onPress} activeOpacity={0.75}>
+      <Text style={styles.quickChipText}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
-  screenContainer: {
+  screen: { flex: 1, backgroundColor: colors.background },
+  centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
+  mutedText: { fontSize: 14, color: colors.textMuted },
+  list: { padding: spacing.lg, paddingBottom: 24, gap: 12 },
+
+  summaryRow: { flexDirection: "row", gap: 10 },
+  summaryTile: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    borderRadius: radii.xl,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    alignItems: "flex-start",
+    gap: 2,
   },
-  header: {
+  summaryCount: { fontSize: 24, fontWeight: "800" },
+  summaryLabel: { fontSize: 12, fontWeight: "700" },
+
+  card: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
-    gap: 12,
-  },
-  backButton: {
-    padding: 4,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#0F172A",
-  },
-  subtitle: {
-    fontSize: 12,
-    color: "#64748B",
-    marginTop: 2,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 12,
-  },
-  loadingText: {
-    fontSize: 14,
-    color: "#64748B",
-  },
-  scrollList: {
-    padding: spacing.lg,
-    paddingBottom: 40,
-    gap: 10,
-  },
-  emptyContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 60,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#334155",
-    marginTop: spacing.md,
-  },
-  emptySubtitle: {
-    fontSize: 12,
-    color: "#64748B",
-    textAlign: "center",
-    marginTop: 6,
-    paddingHorizontal: spacing.xl,
-  },
-  tourCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: radii.lg,
-    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
+    ...shadows.sm,
   },
-  tourHeader: {
+  stripe: { width: 5 },
+  cardBody: { flex: 1, padding: spacing.md, gap: 8 },
+  cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  cardTitle: { flex: 1, fontSize: 16, fontWeight: "800", color: colors.textInk },
+  chip: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: radii.full,
   },
-  tourTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#0F172A",
-    flexShrink: 1,
-    marginRight: 8,
-  },
-  badge: {
-    paddingHorizontal: 6,
+  chipText: { fontSize: 11, fontWeight: "800" },
+  metaRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, flexWrap: "wrap" },
+  metaText: { flexShrink: 1, fontSize: 13, color: colors.textMuted, lineHeight: 18 },
+  daysPill: {
+    backgroundColor: colors.bluePastel,
+    borderRadius: radii.full,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 8,
   },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: "700",
-  },
-  datesRow: {
+  daysPillText: { fontSize: 11, fontWeight: "700", color: colors.brandBlue },
+  feedback: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 6,
-  },
-  datesText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#0D5C46",
-  },
-  routeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 6,
-  },
-  routeText: {
-    fontSize: 12,
-    color: "#475569",
-    fontWeight: "600",
-  },
-  objectivesText: {
-    fontSize: 12,
-    color: "#64748B",
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  rejectionNotice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#FEF2F2",
-    padding: 8,
+    gap: 8,
+    alignItems: "flex-start",
+    backgroundColor: colors.accentRedPastel,
     borderRadius: radii.md,
-    marginTop: 8,
+    padding: 10,
   },
-  rejectionReasonText: {
-    fontSize: 11,
-    color: "#DC2626",
-    fontWeight: "600",
-    flexShrink: 1,
+  feedbackText: { flex: 1, fontSize: 12, color: colors.accentRed, lineHeight: 17 },
+
+  empty: { alignItems: "center", paddingVertical: 48, paddingHorizontal: spacing.xl },
+  emptyIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.bluePastel,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.md,
   },
+  emptyTitle: { fontSize: 18, fontWeight: "800", color: colors.textInk },
+  emptyText: { fontSize: 13, color: colors.textMuted, textAlign: "center", marginTop: 6, lineHeight: 19 },
+
   footer: {
     padding: spacing.lg,
+    paddingTop: spacing.sm,
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    borderTopColor: colors.borderLight,
   },
   createBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.navy,
+    borderRadius: radii.xl,
     paddingVertical: 14,
-    borderRadius: radii.lg,
   },
-  createBtnText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.6)",
-    justifyContent: "flex-end",
-  },
-  sheetContainer: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
-    maxHeight: "90%",
-  },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
-  },
-  body: {
-    padding: spacing.lg,
-    gap: 10,
-  },
-  label: {
+  createBtnText: { color: colors.surface, fontSize: 15, fontWeight: "800" },
+
+  sectionTitle: {
     fontSize: 12,
-    fontWeight: "700",
-    color: "#334155",
-    marginBottom: 4,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: colors.brandBlue,
+    marginTop: spacing.lg,
+    marginBottom: 2,
   },
-  textInput: {
+  label: { fontSize: 13, fontWeight: "700", color: colors.textInk, marginTop: spacing.md, marginBottom: 6 },
+  input: {
+    backgroundColor: colors.inputBackground,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    borderRadius: radii.md,
-    backgroundColor: "#F8FAFC",
-    paddingHorizontal: spacing.sm,
-    height: 44,
-    fontSize: 14,
-    color: "#0F172A",
-  },
-  dateInputsRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  dateField: {
-    flex: 1,
-  },
-  textArea: {
-    borderWidth: 1,
-    borderColor: "#CBD5E1",
-    borderRadius: radii.md,
-    backgroundColor: "#F8FAFC",
-    padding: spacing.sm,
-    fontSize: 14,
-    color: "#0F172A",
-    minHeight: 70,
-  },
-  sheetFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 12,
-    padding: spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
-    backgroundColor: "#FFFFFF",
-  },
-  cancelBtn: {
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    fontSize: 15,
+    color: colors.textInk,
   },
-  cancelBtnText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#64748B",
+  inputError: { borderColor: colors.accentRed, backgroundColor: colors.accentRedPastel },
+  textArea: { minHeight: 90 },
+  errorText: { fontSize: 12, color: colors.accentRed, marginTop: 4 },
+  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
+  quickChip: {
+    backgroundColor: colors.bluePastel,
+    borderRadius: radii.full,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  submitBtn: {
+  quickChipText: { fontSize: 12, fontWeight: "700", color: colors.brandBlue },
+  durationBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: colors.primary,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
+    marginTop: spacing.md,
+    backgroundColor: colors.bluePastel,
     borderRadius: radii.md,
+    padding: 10,
   },
-  submitBtnText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#FFFFFF",
+  durationText: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.brandBlue },
+
+  cancelBtn: {
+    paddingVertical: 13,
+    paddingHorizontal: 18,
+    borderRadius: radii.lg,
+    backgroundColor: colors.background,
+    alignItems: "center",
+    justifyContent: "center",
   },
+  cancelBtnText: { fontSize: 14, fontWeight: "700", color: colors.textMuted },
+  submitBtn: {
+    flex: 1,
+    flexDirection: "row",
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: radii.lg,
+    backgroundColor: colors.navy,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  submitBtnText: { fontSize: 14, fontWeight: "800", color: colors.surface },
 });

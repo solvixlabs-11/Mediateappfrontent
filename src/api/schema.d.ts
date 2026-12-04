@@ -3093,6 +3093,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deviations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List route deviations (scoped to caller) */
+        get: operations["list_deviations_api_v1_deviations_get"];
+        put?: never;
+        /** Submit a route deviation */
+        post: operations["create_deviation_api_v1_deviations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deviations/{deviation_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a deviation */
+        post: operations["approve_deviation_api_v1_deviations__deviation_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deviations/{deviation_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a deviation */
+        post: operations["reject_deviation_api_v1_deviations__deviation_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/visits/delete-preview": {
         parameters: {
             query?: never;
@@ -4568,6 +4620,76 @@ export interface components {
             label: string;
             /** Description */
             description?: string | null;
+        };
+        /**
+         * DeviationCreateRequest
+         * @description MR submits a deviation for approval.
+         */
+        DeviationCreateRequest: {
+            /**
+             * Deviation Date
+             * Format: date
+             */
+            deviation_date: string;
+            /** Territory Id */
+            territory_id?: number | null;
+            /** City Id */
+            city_id?: number | null;
+            /** Area Id */
+            area_id?: number | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * DeviationDecisionRequest
+         * @description Manager / admin decision note (required when rejecting).
+         */
+        DeviationDecisionRequest: {
+            /** Remarks */
+            remarks?: string | null;
+        };
+        /** DeviationResponse */
+        DeviationResponse: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** User Name */
+            user_name?: string | null;
+            /**
+             * Deviation Date
+             * Format: date
+             */
+            deviation_date: string;
+            /** Territory Id */
+            territory_id?: number | null;
+            /** Territory Name */
+            territory_name?: string | null;
+            /** City Id */
+            city_id?: number | null;
+            /** City Name */
+            city_name?: string | null;
+            /** Area Id */
+            area_id?: number | null;
+            /** Area Name */
+            area_name?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Status */
+            status: string;
+            /** Decided By Id */
+            decided_by_id?: number | null;
+            /** Decided By Name */
+            decided_by_name?: string | null;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Decision Remarks */
+            decision_remarks?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * DeviceInfo
@@ -15144,6 +15266,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deviations_api_v1_deviations_get: {
+        parameters: {
+            query?: {
+                /** @description SUBMITTED, APPROVED or REJECTED */
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviationResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_deviation_api_v1_deviations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_deviation_api_v1_deviations__deviation_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeviationDecisionRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_deviation_api_v1_deviations__deviation_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviationResponse"];
                 };
             };
             /** @description Validation Error */
