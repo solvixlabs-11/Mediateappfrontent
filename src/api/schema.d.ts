@@ -1993,50 +1993,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/expenses": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List expense claims scoped to user role
-         * @description Fetch expense claims history.
-         */
-        get: operations["list_expenses_api_v1_expenses_get"];
-        put?: never;
-        /**
-         * Submit a field expense claim (DA/TA/Lodging)
-         * @description Submit a daily expense claim for manager approval.
-         */
-        post: operations["create_expense_api_v1_expenses_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expenses/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get monthly expense claim summary
-         * @description Fetch monthly claimed vs approved totals.
-         */
-        get: operations["get_monthly_summary_api_v1_expenses_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/leaves/balance": {
         parameters: {
             query?: never;
@@ -4337,22 +4293,6 @@ export interface components {
             created_at: string;
         };
         /**
-         * DcrProductDetailResponse
-         * @description Historical product line on an old visit (read only).
-         */
-        DcrProductDetailResponse: {
-            /** Id */
-            id: number;
-            /** Product Name */
-            product_name: string;
-            /** Sample Quantity */
-            sample_quantity: number;
-            /** Gift Quantity */
-            gift_quantity: number;
-            /** Remarks */
-            remarks?: string | null;
-        };
-        /**
          * DcrVisitCreate
          * @description Complete DCR submission payload with GPS and post-call feedback.
          */
@@ -4501,11 +4441,6 @@ export interface components {
              */
             created_at: string;
             post_call_analysis?: components["schemas"]["DcrPostCallAnalysisResponse"] | null;
-            /**
-             * Product Details
-             * @default []
-             */
-            product_details: components["schemas"]["DcrProductDetailResponse"][];
         };
         /**
          * DeleteVisitsExecuteRequest
@@ -5063,78 +4998,6 @@ export interface components {
             work_duration_minutes?: number | null;
             /** Metrics */
             metrics?: components["schemas"]["MetricCardRowItem"][];
-        };
-        /**
-         * ExpenseCreateRequest
-         * @description Payload to log a daily field expense claim.
-         */
-        ExpenseCreateRequest: {
-            /**
-             * Expense Date
-             * Format: date
-             * @description Date expense occurred
-             */
-            expense_date: string;
-            /**
-             * Expense Type
-             * @description 'DAILY_ALLOWANCE', 'TRAVEL_FARE', 'LODGING', or 'MISCELLANEOUS'
-             */
-            expense_type: string;
-            /**
-             * Amount
-             * @description Amount claimed in INR
-             */
-            amount: number;
-            /** Description */
-            description?: string | null;
-            /**
-             * Receipt File Id
-             * @description Optional uploaded receipt file ID
-             */
-            receipt_file_id?: number | null;
-            /** Client Uuid */
-            client_uuid?: string | null;
-        };
-        /**
-         * ExpenseResponse
-         * @description Expense record response.
-         */
-        ExpenseResponse: {
-            /** Id */
-            id: number;
-            /** User Id */
-            user_id: number;
-            /** User Name */
-            user_name?: string | null;
-            /**
-             * Expense Date
-             * Format: date
-             */
-            expense_date: string;
-            /** Expense Type */
-            expense_type: string;
-            /** Amount */
-            amount: number;
-            /** Description */
-            description?: string | null;
-            /** Receipt File Id */
-            receipt_file_id?: number | null;
-            /** Status */
-            status: string;
-            /** Approval Request Id */
-            approval_request_id?: number | null;
-            /** Rejection Reason */
-            rejection_reason?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /**
          * FileResponse
@@ -6162,11 +6025,6 @@ export interface components {
              */
             credit_terms: components["schemas"]["MasterItemResponse"][];
             /**
-             * Expense Types
-             * @default []
-             */
-            expense_types: components["schemas"]["MasterItemResponse"][];
-            /**
              * Zones
              * @default []
              */
@@ -6609,26 +6467,6 @@ export interface components {
             route: string;
             /** Badge */
             badge?: string | null;
-        };
-        /**
-         * MonthlyExpenseSummaryResponse
-         * @description Summary of monthly expenses for reporting and claim tracking.
-         */
-        MonthlyExpenseSummaryResponse: {
-            /** Year */
-            year: number;
-            /** Month */
-            month: number;
-            /** Total Claimed */
-            total_claimed: number;
-            /** Total Approved */
-            total_approved: number;
-            /** Total Rejected */
-            total_rejected: number;
-            /** Total Pending */
-            total_pending: number;
-            /** Claim Count */
-            claim_count: number;
         };
         /**
          * MrActivityAttendanceItem
@@ -7434,11 +7272,6 @@ export interface components {
              * @default 0
              */
             tours_count: number;
-            /**
-             * Expenses Count
-             * @default 0
-             */
-            expenses_count: number;
             /**
              * Leaves Count
              * @default 0
@@ -13298,103 +13131,6 @@ export interface operations {
             };
         };
     };
-    list_expenses_api_v1_expenses_get: {
-        parameters: {
-            query?: {
-                start_date?: string | null;
-                end_date?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExpenseResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_expense_api_v1_expenses_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExpenseCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExpenseResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_monthly_summary_api_v1_expenses_summary_get: {
-        parameters: {
-            query?: {
-                year?: number | null;
-                month?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MonthlyExpenseSummaryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_leave_balances_api_v1_leaves_balance_get: {
         parameters: {
             query?: {
@@ -13826,7 +13562,7 @@ export interface operations {
             query?: {
                 /** @description Filter only unread notifications */
                 unread_only?: boolean;
-                /** @description APPROVAL, TASK, LEAVE, TOUR, EXPENSE, SYSTEM */
+                /** @description APPROVAL, TASK, LEAVE, TOUR, SYSTEM */
                 notification_type?: string | null;
                 skip?: number;
                 limit?: number;
