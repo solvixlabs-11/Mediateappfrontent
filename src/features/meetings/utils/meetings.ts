@@ -8,7 +8,22 @@ export const MEETING_TYPES: { value: string; label: string }[] = [
   { value: "BUSINESS_REVIEW", label: "Business Review" },
   { value: "FIELD_TRAINING", label: "Field Training" },
   { value: "ANNUAL_CONFERENCE", label: "Annual Conference" },
+  { value: "CONFERENCE_MEETING", label: "Conference Meeting" },
+  { value: "STAFF_MEETING", label: "Staff Meeting" },
+  { value: "MANAGER_MEETING", label: "Manager Meeting" },
 ];
+
+/** Type-specific input definition served by GET /meetings/types (the backend is the source of truth). */
+export interface MeetingFieldDef {
+  key: string;
+  label: string;
+  kind: string; // text | textarea | number
+  required: boolean;
+  max_length: number;
+  min_value?: number | null;
+  max_value?: number | null;
+  placeholder?: string | null;
+}
 
 export function meetingTypeLabel(value: string): string {
   return (
@@ -41,6 +56,7 @@ export interface MeetingFormInput {
   endTime: string; // HH:MM (24h)
   location: string;
   remarks: string;
+  details?: Record<string, string>;
 }
 
 export interface MeetingPayload {
@@ -50,6 +66,7 @@ export interface MeetingPayload {
   end_date: string;
   location?: string;
   remarks?: string;
+  details?: Record<string, string | number>;
   status: "DRAFT" | "APPLIED";
 }
 
@@ -77,8 +94,30 @@ export function normalizeTime(value: string): string | null {
 export function buildMeetingPayload(
   input: MeetingFormInput,
   status: "DRAFT" | "APPLIED",
-): { payload: MeetingPayload | null; errors: Partial<Record<keyof MeetingFormInput, string>> } {
+  fields: MeetingFieldDef[] = [],
+): {
+  payload: MeetingPayload | null;
+  errors: Partial<Record<keyof MeetingFormInput, string>>;
+  detailErrors: Record<string, string>;
+} {
   const errors: Partial<Record<keyof MeetingFormInput, string>> = {};
+  const detailErrors: Record<string, string> = {};
+  const details: Record<string, string | number> = {};
+  for (const f of fields) {
+    const raw = (input.details?.[f.key] ?? "").trim();
+    if (!raw) {
+      if (f.required) detailErrors[f.key] = `${f.label} is required.`;
+      continue;
+    }
+    if (f.kind === "number") {
+      const n = Number(raw);
+      if (!/^\d+$/.test(raw) || (f.min_value != null && n < f.min_value) || (f.max_value != null && n > f.max_value)) {
+        detailErrors[f.key] = `${f.label} must be a whole number${f.min_value != null ? ` of at least ${f.min_value}` : ""}.`;
+      } else details[f.key] = n;
+    } else if (raw.length > f.max_length) {
+      detailErrors[f.key] = `${f.label} must be ${f.max_length} characters or fewer.`;
+    } else details[f.key] = raw;
+  }
   const agenda = input.agenda.trim();
   if (agenda.length < 3) errors.agenda = "Enter an agenda (at least 3 characters).";
   if (agenda.length > 255) errors.agenda = "Agenda must be 255 characters or fewer.";
@@ -90,11 +129,14 @@ export function buildMeetingPayload(
   if (start && end && !errors.date && end <= start) errors.endTime = "End time must be after the start time.";
   if (input.location.trim().length > 255) errors.location = "Location must be 255 characters or fewer.";
 
-  if (Object.keys(errors).length > 0) return { payload: null, errors };
+  if (Object.keys(errors).length > 0 || Object.keys(detailErrors).length > 0) {
+    return { payload: null, errors, detailErrors };
+  }
 
   const day = input.date.trim();
   return {
     errors,
+    detailErrors,
     payload: {
       agenda,
       meeting_type: input.meetingType,
@@ -103,6 +145,7 @@ export function buildMeetingPayload(
       end_date: `${day}T${end}:00`,
       location: input.location.trim() || undefined,
       remarks: input.remarks.trim() || undefined,
+      details: Object.keys(details).length > 0 ? details : undefined,
       status,
     },
   };

@@ -17,7 +17,7 @@ import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useAuthStore } from "../../auth/store";
-import { meetingsApi, type MeetingDto, type MeetingSummaryDto } from "../api/meetingsApi";
+import { meetingsApi, type MeetingDto, type MeetingSummaryDto, type MeetingTypeDto } from "../api/meetingsApi";
 import {
   MEETING_STATUS_LABEL,
   MEETING_TYPES,
@@ -63,6 +63,7 @@ const EMPTY_FORM: MeetingFormInput = {
   endTime: "11:00",
   location: "",
   remarks: "",
+  details: {},
 };
 
 export function MeetingsScreen() {
@@ -86,6 +87,8 @@ export function MeetingsScreen() {
   const [form, setForm] = useState<MeetingFormInput>(EMPTY_FORM);
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof MeetingFormInput, string>>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [types, setTypes] = useState<MeetingTypeDto[]>([]);
+  const [detailErrors, setDetailErrors] = useState<Record<string, string>>({});
 
   const [rejecting, setRejecting] = useState<MeetingDto | null>(null);
   const [rejectRemarks, setRejectRemarks] = useState("");
@@ -117,6 +120,20 @@ export function MeetingsScreen() {
     }, [load]),
   );
 
+  useEffect(() => {
+    meetingsApi.getTypes().then(setTypes).catch(() => setTypes([]));
+  }, []);
+
+  // Falls back to the original four types if the types call failed; the server still enforces who may create what.
+  const creatableTypes = useMemo(
+    () =>
+      types.length > 0
+        ? types.filter((t) => t.can_create)
+        : MEETING_TYPES.slice(0, 4).map((t) => ({ ...t, can_create: true, fields: [] })),
+    [types],
+  );
+  const typeFields = useMemo(() => types.find((t) => t.value === form.meetingType)?.fields ?? [], [types, form.meetingType]);
+
   const tabs: { key: MeetingTab; label: string; count?: number }[] = useMemo(
     () => [
       { key: "ALL", label: "All", count: summary?.total },
@@ -130,6 +147,7 @@ export function MeetingsScreen() {
   const openForm = () => {
     setForm({ ...EMPTY_FORM, date: todayIso() });
     setFormErrors({});
+    setDetailErrors({});
     setIsFormOpen(true);
   };
 
@@ -139,9 +157,10 @@ export function MeetingsScreen() {
   };
 
   const save = async (status: "DRAFT" | "APPLIED") => {
-    const { payload, errors } = buildMeetingPayload(form, status);
+    const { payload, errors, detailErrors: dErrors } = buildMeetingPayload(form, status, typeFields);
     if (!payload) {
       setFormErrors(errors);
+      setDetailErrors(dErrors);
       return;
     }
     setIsSaving(true);
@@ -240,6 +259,14 @@ export function MeetingsScreen() {
             {item.organiser_name && item.organiser_id !== item.created_by_id ? ` · Organiser ${item.organiser_name}` : ""}
           </Text>
         </View>
+        {(types.find((t) => t.value === item.meeting_type)?.fields ?? [])
+          .filter((f) => item.details?.[f.key] !== undefined)
+          .map((f) => (
+            <Text key={f.key} style={styles.detailText}>
+              <Text style={styles.detailLabel}>{f.label}: </Text>
+              {String(item.details?.[f.key])}
+            </Text>
+          ))}
         {!!item.remarks && (
           <Text style={styles.remarks} numberOfLines={3}>
             “{item.remarks}”
@@ -435,13 +462,17 @@ export function MeetingsScreen() {
 
               <Field label="Type">
                 <View style={styles.pillRow}>
-                  {MEETING_TYPES.map((t) => {
+                  {creatableTypes.map((t) => {
                     const active = form.meetingType === t.value;
                     return (
                       <TouchableOpacity
                         key={t.value}
                         style={[styles.pill, active && styles.pillActive]}
-                        onPress={() => setField("meetingType", t.value)}
+                        onPress={() => {
+                          setField("meetingType", t.value);
+                          setForm((prev) => ({ ...prev, details: {} }));
+                          setDetailErrors({});
+                        }}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
                       >
@@ -451,6 +482,28 @@ export function MeetingsScreen() {
                   })}
                 </View>
               </Field>
+
+              {typeFields.map((f) => (
+                <Field key={f.key} label={`${f.label}${f.required ? " *" : ""}`} error={detailErrors[f.key]}>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      f.kind === "textarea" && { height: 80, textAlignVertical: "top" },
+                      !!detailErrors[f.key] && styles.inputError,
+                    ]}
+                    value={form.details?.[f.key] ?? ""}
+                    onChangeText={(v) => {
+                      setForm((prev) => ({ ...prev, details: { ...prev.details, [f.key]: v } }));
+                      setDetailErrors((prev) => ({ ...prev, [f.key]: "" }));
+                    }}
+                    placeholder={f.placeholder ?? undefined}
+                    placeholderTextColor={colors.textFaint}
+                    keyboardType={f.kind === "number" ? "number-pad" : "default"}
+                    multiline={f.kind === "textarea"}
+                    maxLength={f.kind === "number" ? 7 : f.max_length}
+                  />
+                </Field>
+              ))}
 
               <Field label="Date *" error={formErrors.date}>
                 <TextInput
@@ -632,6 +685,8 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 4 },
   metaText: { flex: 1, color: colors.textMuted, fontSize: 13 },
   remarks: { color: colors.textMuted, fontSize: 12.5, fontStyle: "italic", marginTop: spacing.sm },
+  detailText: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
+  detailLabel: { color: colors.textInk, fontWeight: "700" },
   actionsRow: {
     flexDirection: "row",
     justifyContent: "flex-end",

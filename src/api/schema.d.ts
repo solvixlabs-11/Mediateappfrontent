@@ -2965,6 +2965,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meetings/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meeting types with per-type form fields and create permission
+         * @description Drives the web/mobile create forms; ``can_create`` is advisory, create is enforced server-side.
+         */
+        get: operations["list_meeting_types_api_v1_meetings_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/meetings": {
         parameters: {
             query?: never;
@@ -6177,12 +6197,38 @@ export interface components {
             location?: string | null;
             /** Remarks */
             remarks?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Status
              * @description DRAFT or APPLIED
              * @default DRAFT
              */
             status: string;
+        };
+        /**
+         * MeetingFieldDef
+         * @description One type-specific input on a meeting form.
+         */
+        MeetingFieldDef: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Kind */
+            kind: string;
+            /** Required */
+            required: boolean;
+            /** Max Length */
+            max_length: number;
+            /** Min Value */
+            min_value?: number | null;
+            /** Max Value */
+            max_value?: number | null;
+            /** Placeholder */
+            placeholder?: string | null;
         };
         /**
          * MeetingResponse
@@ -6219,6 +6265,10 @@ export interface components {
             status: string;
             /** Remarks */
             remarks?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Created At
              * Format: date-time
@@ -6243,6 +6293,20 @@ export interface components {
             received: number;
             /** Total */
             total: number;
+        };
+        /**
+         * MeetingTypeInfo
+         * @description A meeting type, its form fields and whether the caller may create it.
+         */
+        MeetingTypeInfo: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+            /** Can Create */
+            can_create: boolean;
+            /** Fields */
+            fields: components["schemas"]["MeetingFieldDef"][];
         };
         /**
          * MessageResponse
@@ -9006,10 +9070,14 @@ export interface components {
         UserUpdate: {
             /** Full Name */
             full_name?: string | null;
+            /** Email */
+            email?: string | null;
             /** Phone */
             phone?: string | null;
             /** Role Code */
             role_code?: string | null;
+            /** Manager Id */
+            manager_id?: number | null;
             /** Password */
             password?: string | null;
             /** Profile Picture File Id */
@@ -14845,6 +14913,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingSummaryResponse"];
+                };
+            };
+        };
+    };
+    list_meeting_types_api_v1_meetings_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingTypeInfo"][];
                 };
             };
         };

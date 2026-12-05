@@ -93,3 +93,33 @@ describe("availableMeetingActions", () => {
     });
   });
 });
+
+describe("type-specific details", () => {
+  const base = { agenda: "Annual summit", meetingType: "CONFERENCE_MEETING", date: "2026-12-10", startTime: "10:00", endTime: "12:00", location: "", remarks: "" };
+  const fields = [
+    { key: "organising_body", label: "Organising body", kind: "text", required: true, max_length: 150 },
+    { key: "expected_attendees", label: "Expected attendees", kind: "number", required: true, max_length: 500, min_value: 1, max_value: 100000 },
+    { key: "speakers", label: "Speakers", kind: "textarea", required: false, max_length: 1000 },
+  ];
+
+  it("requires mandatory detail fields", () => {
+    const r = buildMeetingPayload({ ...base, details: {} }, "DRAFT", fields);
+    expect(r.payload).toBeNull();
+    expect(Object.keys(r.detailErrors)).toEqual(["organising_body", "expected_attendees"]);
+  });
+
+  it("rejects a non-numeric / out-of-range number", () => {
+    const r = buildMeetingPayload({ ...base, details: { organising_body: "IMA", expected_attendees: "0" } }, "DRAFT", fields);
+    expect(r.detailErrors.expected_attendees).toBeDefined();
+  });
+
+  it("sends cleaned details with numbers coerced", () => {
+    const r = buildMeetingPayload({ ...base, details: { organising_body: " IMA ", expected_attendees: "120", speakers: "" } }, "APPLIED", fields);
+    expect(r.payload?.details).toEqual({ organising_body: "IMA", expected_attendees: 120 });
+  });
+
+  it("labels the new types", () => {
+    expect(meetingTypeLabel("STAFF_MEETING")).toBe("Staff Meeting");
+    expect(meetingTypeLabel("MANAGER_MEETING")).toBe("Manager Meeting");
+  });
+});
