@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { PlannedVisitDto } from "../../dcr/api/dcrApi";
-import { ROUTES } from "../../../navigation/routes";
+import { getVisitRouteTarget } from "../../dcr/utils/visitNavigation";
 
 interface MrDailyVisitTargetCardProps {
   totalPlanned: number;
@@ -107,11 +107,11 @@ export function MrDailyVisitTargetCard({
               onPress={() => {
                 onRequirePunchIn(() => {
                   if (navigation) {
-                    navigation.navigate(ROUTES.DcrForm, {
-                      initialPlannedVisitId: nextVisit.id,
-                      initialCustomerType: nextVisit.customer_type,
-                      initialCustomerId: nextVisit.doctor_id || undefined,
+                    const target = getVisitRouteTarget(nextVisit.customer_type, {
+                      plannedVisitId: nextVisit.id,
+                      customerId: nextVisit.doctor_id || undefined,
                     });
+                    navigation.navigate(target.screen, target.params);
                   }
                 });
               }}

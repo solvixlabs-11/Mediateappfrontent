@@ -22,32 +22,6 @@ export function MrQuickActionsGrid({
       </View>
 
       <View style={styles.quickActionsGrid}>
-        {/* Tile 1: New Visit Report */}
-        <TouchableOpacity
-          style={[styles.actionTile, !isCheckedIn && styles.actionTileLocked]}
-          activeOpacity={0.8}
-          onPress={() => {
-            onRequirePunchIn(() => {
-              if (navigation) navigation.navigate(ROUTES.DcrForm);
-            });
-          }}
-        >
-          <View style={styles.tileLeft}>
-            <View style={[styles.tileIconCircle, { backgroundColor: "#D1FAE5" }]}>
-              <Ionicons name="clipboard-outline" size={20} color="#059669" />
-            </View>
-            <Text style={styles.tileTitle}>New Visit Report</Text>
-          </View>
-          {!isCheckedIn ? (
-            <View style={styles.lockTag}>
-              <Ionicons name="lock-closed" size={12} color="#DC2626" />
-              <Text style={styles.lockTagText}>Locked</Text>
-            </View>
-          ) : (
-            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
-          )}
-        </TouchableOpacity>
-
         {/* Tile 2: Plan Tour / Visit */}
         <TouchableOpacity
           style={[styles.actionTile, !isCheckedIn && styles.actionTileLocked]}

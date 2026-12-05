@@ -22,7 +22,6 @@ import {
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../../navigation/types";
-import { ROUTES } from "../../../navigation/routes";
 import { getVisitRouteTarget } from "../utils/visitNavigation";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
@@ -121,26 +120,6 @@ export function PlanVisitsScreen() {
         subtitle="Daily schedule, calls & follow-ups"
         variant="navy"
         onBack={navigation?.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
-        rightElement={
-          <TouchableOpacity
-            style={styles.newDcrBtn}
-            onPress={() => {
-              if (!isPunchedIn) {
-                Alert.alert(
-                  "Punch-In Required 🔒",
-                  "You cannot log visits before punching in. Please complete your morning attendance check-in above first."
-                );
-                return;
-              }
-              navigation.navigate(ROUTES.DcrForm);
-            }}
-            activeOpacity={0.8}
-            accessibilityLabel="Log Call"
-          >
-            <Feather name="plus" size={15} color={colors.surface} />
-            <Text style={styles.newDcrBtnText}>Log Call</Text>
-          </TouchableOpacity>
-        }
       />
 
       <FlatList
@@ -430,20 +409,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-  },
-  newDcrBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radii.full,
-  },
-  newDcrBtnText: {
-    color: colors.surface,
-    fontSize: 12,
-    fontWeight: "700",
   },
   scrollHeader: {
     padding: spacing.md,
