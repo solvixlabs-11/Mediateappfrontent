@@ -756,6 +756,35 @@ export function MrBuddyHomeScreen() {
           </TouchableOpacity>
         </View>
 
+        {userRole === "MANAGER" && (
+          <View style={styles.workspaceRow}>
+            <TouchableOpacity
+              style={styles.workspaceCard}
+              onPress={() => navigation.navigate("Customers" as any)}
+              activeOpacity={0.8}
+              accessibilityLabel="Open Customers Directory"
+            >
+              <View style={[styles.workspaceIconBox, { backgroundColor: colors.tealPastel }]}>
+                <Feather name="users" size={22} color={colors.teal} />
+              </View>
+              <Text style={styles.workspaceCardTitle}>Customers</Text>
+              <Text style={styles.workspaceCardSubtitle}>Doctors, chemists & stockists</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.workspaceCard}
+              onPress={() => navigation.navigate("Plan" as any)}
+              activeOpacity={0.8}
+              accessibilityLabel="Open Plan and Visits"
+            >
+              <View style={[styles.workspaceIconBox, { backgroundColor: colors.bluePastel }]}>
+                <Feather name="map-pin" size={22} color={colors.brandBlue} />
+              </View>
+              <Text style={styles.workspaceCardTitle}>Plan & Visits</Text>
+              <Text style={styles.workspaceCardSubtitle}>My visits & DCR</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         <View style={styles.workspaceRow}>
           <TouchableOpacity
             style={styles.workspaceCard}

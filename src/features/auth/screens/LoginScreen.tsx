@@ -10,32 +10,20 @@ import { StatusBar } from "expo-status-bar";
 import { useLogin } from "../hooks/useLogin";
 import { useToastStore } from "../../../shared/components/Toast";
 import { colors } from "../../../theme";
-import { API_BASE_URL, apiClient } from "../../../api/client";
-import { authApi, DemoAccount } from "../api/authApi";
-import { LoginHeroBanner } from "../components/LoginHeroBanner";
 import { LoginForm } from "../components/LoginForm";
-import { DemoSwitcherPill } from "../components/DemoSwitcherPill";
-import { LoginFooter } from "../components/LoginFooter";
 import { CreateMpinScreen } from "./CreateMpinScreen";
 import { MpinUnlockScreen } from "./MpinUnlockScreen";
 import { FirstSyncScreen } from "./FirstSyncScreen";
 import { secureStorage } from "../../../shared/services/secureStore";
 import { useAuthStore } from "../store";
 
-type AuthScreenMode = "password_login" | "mpin_unlock" | "create_mpin" | "first_sync";
+type AuthScreenMode = "login" | "mpin_unlock" | "create_mpin" | "first_sync";
 
+/** The single sign-in screen for Admin, Manager and MR (Registration Code + mobile number). */
 export const LoginScreen: React.FC = () => {
-  const [mode, setMode] = useState<AuthScreenMode>("password_login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(true);
+  const [mode, setMode] = useState<AuthScreenMode>("login");
 
-  // Dynamic backend metadata
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
-  const [selectedRoleCode, setSelectedRoleCode] = useState<string>("MR");
-  const [isServerOnline, setIsServerOnline] = useState<boolean | null>(null);
-
-  const { login, isLoading, errorMessage } = useLogin();
+  const { login, clearError, isLoading, errorMessage } = useLogin();
   const showToast = useToastStore((s: { showToast: any }) => s.showToast);
 
   // Check if an MPIN exists alongside an active stored session
@@ -53,55 +41,18 @@ export const LoginScreen: React.FC = () => {
     void checkMpinSession();
   }, []);
 
-  // Load dynamic configuration from backend
-  useEffect(() => {
-    let isMounted = true;
-    const fetchConfig = async () => {
-      try {
-        const config = await authApi.getConfig();
-        if (isMounted) {
-          if (config.demo_accounts && config.demo_accounts.length > 0) {
-            setDemoAccounts(config.demo_accounts);
-            const defaultAcc =
-              config.demo_accounts.find((a) => a.role === "MR") || config.demo_accounts[0];
-            setEmail(defaultAcc.email);
-            setSelectedRoleCode(defaultAcc.role);
-          }
-          setIsServerOnline(true);
-        }
-      } catch {
-        if (isMounted) {
-          setIsServerOnline(false);
-        }
-      }
-    };
-
-    fetchConfig();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleFormLogin = async () => {
-    if (!email.trim() || !password) {
-      showToast("Please enter both email and password", "warning");
-      return;
-    }
-
-    const success = await login({
-      email: email.trim(),
-      password,
-    });
-
+  const handleLogin = async (regCode: string, mobile: string) => {
+    const success = await login({ reg_code: regCode, mobile });
     if (success) {
-      // Check if MPIN is already created
+      // First sign-in on this phone creates the MPIN; later ones go straight to sync
       const storedPin = await secureStorage.getMpin();
-      if (!storedPin) {
-        setMode("create_mpin");
-      } else {
-        setMode("first_sync");
-      }
+      setMode(storedPin ? "first_sync" : "create_mpin");
     }
+  };
+
+  const toLogin = () => {
+    clearError();
+    setMode("login");
   };
 
   const handleMpinCreated = async (pin: string) => {
@@ -113,7 +64,7 @@ export const LoginScreen: React.FC = () => {
   const handleMpinUnlockComplete = async (enteredPin: string): Promise<boolean> => {
     const storedPin = await secureStorage.getMpin();
     if (!storedPin || enteredPin !== storedPin) {
-      showToast("Incorrect MPIN. Please try again or use password.", "error");
+      showToast("Incorrect MPIN. Please try again.", "error");
       return false;
     }
 
@@ -124,8 +75,8 @@ export const LoginScreen: React.FC = () => {
 
     if (!accessToken && !refreshToken) {
       await secureStorage.clearMpin();
-      showToast("Session expired or account signed out. Please log in with email & password.", "warning");
-      setMode("password_login");
+      showToast("Session expired or account signed out. Please sign in again.", "warning");
+      toLogin();
       return false;
     }
 
@@ -135,9 +86,10 @@ export const LoginScreen: React.FC = () => {
       return true;
     }
 
+    // The server ended this session (logout elsewhere, admin revoke, deactivation)
     await secureStorage.clearMpin();
-    showToast("Session revoked or account deactivated. Please sign in again.", "error");
-    setMode("password_login");
+    showToast("Your session has ended. Please sign in again.", "error");
+    toLogin();
     return false;
   };
 
@@ -146,41 +98,15 @@ export const LoginScreen: React.FC = () => {
     showToast("Workspace ready!", "success");
   };
 
-  const handleSelectDemo = (demo: DemoAccount) => {
-    setEmail(demo.email);
-    setPassword("");
-    setSelectedRoleCode(demo.role);
-    showToast(`Loaded ${demo.label || demo.role} e-mail`, "info");
-  };
-
-  const checkServerHealth = async () => {
-    try {
-      await apiClient.get("/api/v1/health");
-      setIsServerOnline(true);
-      showToast("Server is connected and operational", "success");
-    } catch {
-      try {
-        await apiClient.get("/health");
-        setIsServerOnline(true);
-        showToast("Server is connected and operational", "success");
-      } catch (err: any) {
-        const errDetail = err?.message || err?.code || "Unreachable";
-        setIsServerOnline(false);
-        showToast(`Cannot reach ${API_BASE_URL} (${errDetail})`, "error");
-      }
-    }
-  };
-
-  // Render MPIN Unlock Screen (Screenshot 3)
   if (mode === "mpin_unlock") {
     return (
       <MpinUnlockScreen
         onComplete={handleMpinUnlockComplete}
-        onUsePassword={() => setMode("password_login")}
+        onUsePassword={toLogin}
         onForgot={async () => {
           await secureStorage.clearMpin();
-          showToast("Sign in with your email & password to set a new MPIN.", "info");
-          setMode("password_login");
+          showToast("Sign in again to set a new MPIN.", "info");
+          toLogin();
         }}
         // Biometric unlock is not implemented, so the fingerprint key stays hidden.
         isBiometricAvailable={false}
@@ -188,22 +114,14 @@ export const LoginScreen: React.FC = () => {
     );
   }
 
-  // Render Create MPIN Screen (Screenshot 2)
   if (mode === "create_mpin") {
-    return (
-      <CreateMpinScreen
-        onBack={() => setMode("password_login")}
-        onMpinCreated={handleMpinCreated}
-      />
-    );
+    return <CreateMpinScreen onBack={toLogin} onMpinCreated={handleMpinCreated} />;
   }
 
-  // Render First Sync Screen (Screenshot 4)
   if (mode === "first_sync") {
     return <FirstSyncScreen onComplete={handleFirstSyncComplete} />;
   }
 
-  // Render Password Sign In Screen (Screenshot 1)
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
@@ -217,38 +135,12 @@ export const LoginScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          <LoginHeroBanner
-            isServerOnline={isServerOnline}
-            onCheckHealth={checkServerHealth}
-          />
-
           <LoginForm
-            email={email}
-            setEmail={setEmail}
-            password={password}
-            setPassword={setPassword}
-            rememberMe={rememberMe}
-            setRememberMe={setRememberMe}
             isLoading={isLoading}
             errorMessage={errorMessage}
-            onSubmit={handleFormLogin}
-            onForgotPassword={() =>
-              showToast(
-                "To reset password, contact your Area Manager or Mediate IT desk.",
-                "info"
-              )
-            }
+            onSubmit={handleLogin}
+            onClearError={clearError}
           />
-
-          {process.env.EXPO_PUBLIC_DEV_LOGIN === "true" && (
-            <DemoSwitcherPill
-              demoAccounts={demoAccounts}
-              selectedRoleCode={selectedRoleCode}
-              onSelectDemo={handleSelectDemo}
-            />
-          )}
-
-          <LoginFooter />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -258,13 +150,12 @@ export const LoginScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.navy,
   },
   keyboardView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    backgroundColor: colors.surface,
   },
 });

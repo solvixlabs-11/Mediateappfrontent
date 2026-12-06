@@ -1,8 +1,18 @@
 import { useState } from "react";
 import { useToastStore } from "../../../shared/components/Toast";
 import { buildLoginDeviceInfo } from "../../../shared/security/deviceSecurity";
-import { authApi, LoginRequest } from "../api/authApi";
+import { authApi, LoginRequest, TokenResponse } from "../api/authApi";
 import { Role, useAuthStore } from "../store";
+
+function errorDetail(err: unknown): string {
+  if (typeof err === "object" && err !== null && "response" in err) {
+    const response = (err as { response?: { status?: number; data?: { detail?: unknown } } }).response;
+    if (typeof response?.data?.detail === "string") return response.data.detail;
+    if (response?.status === 422) return "Please check the details you entered.";
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return "Failed to authenticate. Please check your credentials.";
+}
 
 export const useLogin = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -11,13 +21,16 @@ export const useLogin = () => {
   const setAuth = useAuthStore((s) => s.setAuth);
   const showToast = useToastStore((s) => s.showToast);
 
-  const login = async (credentials: LoginRequest): Promise<boolean> => {
+  /** Shared flow: device registration -> server verification -> secure token storage. */
+  const run = async (
+    request: (device: LoginRequest["device"]) => Promise<TokenResponse>
+  ): Promise<boolean> => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      // Registers this phone with the server (device limit, block list, session binding)
+      // Registers this phone with the server (single active device, block list, session binding)
       const device = await buildLoginDeviceInfo().catch(() => undefined);
-      const data = await authApi.login({ ...credentials, device });
+      const data = await request(device);
       await setAuth(
         {
           id: data.user.id,
@@ -32,18 +45,7 @@ export const useLogin = () => {
       showToast(`Welcome back, ${data.user.full_name}!`, "success");
       return true;
     } catch (err: unknown) {
-      let detail = "Failed to authenticate. Please check your credentials.";
-      if (
-        typeof err === "object" &&
-        err !== null &&
-        "response" in err &&
-        typeof (err as { response?: { data?: { detail?: string } } }).response?.data?.detail ===
-          "string"
-      ) {
-        detail = (err as { response: { data: { detail: string } } }).response.data.detail;
-      } else if (err instanceof Error) {
-        detail = err.message;
-      }
+      const detail = errorDetail(err);
       setErrorMessage(detail);
       showToast(detail, "error");
       return false;
@@ -52,8 +54,15 @@ export const useLogin = () => {
     }
   };
 
+  /** Every role: Registration Code + registered mobile number. */
+  const login = (credentials: Omit<LoginRequest, "device">) =>
+    run((device) => authApi.login({ ...credentials, device }));
+
+  const clearError = () => setErrorMessage(null);
+
   return {
     login,
+    clearError,
     isLoading,
     errorMessage,
   };

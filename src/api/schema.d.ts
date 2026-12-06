@@ -114,8 +114,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * User login with email and password
-         * @description Authenticates credentials, issues a short-lived JWT access token and rotating refresh token.
+         * Sign in with Registration Code and registered mobile number (all roles)
+         * @description The only sign-in method for Admin, Manager and MR. Verifies the Registration Code (e.g. MED01) and registered mobile number, enforces one active mobile device per user, then issues a short-lived JWT access token and a rotating refresh token.
          */
         post: operations["login_api_v1_auth_login_post"];
         delete?: never;
@@ -244,46 +244,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/change-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change user password
-         * @description Validates current password, applies new password, and revokes all active sessions.
-         */
-        post: operations["change_password_api_v1_auth_change_password_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Register a new user account (authorized administrators only)
-         * @description Creates a new account with the specified role. Requires an authenticated caller holding 'users:write'; creating ADMIN accounts additionally requires an ADMIN caller.
-         */
-        post: operations["register_api_v1_auth_register_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/users/roles": {
         parameters: {
             query?: never;
@@ -364,6 +324,46 @@ export interface paths {
          * @description List eligible managers and administrators for MR assignment.
          */
         get: operations["list_managers_api_v1_users_managers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/login-mappings/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Registration Code / mobile mapping problems (Admin)
+         * @description Missing, invalid or duplicate MR Registration Codes and mobile numbers that block MR sign-in.
+         */
+        get: operations["list_login_mapping_issues_api_v1_users_login_mappings_issues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/next-reg-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Next free MR Registration Code (Admin)
+         * @description The next code in the MED sequence (MED01, MED02, ...), used to prefill a new MR.
+         */
+        get: operations["get_next_reg_code_api_v1_users_next_reg_code_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3354,6 +3354,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/active-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Users with a live mobile device session
+         * @description One row per user who is currently signed in on a mobile device (the single-device rule).
+         */
+        get: operations["list_active_sessions_api_v1_security_active_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/sessions/{session_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke one session (lost phone / changed device)
+         * @description Ends the session immediately; the user can then sign in again from a new device.
+         */
+        post: operations["revoke_session_api_v1_security_sessions__session_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/users/{user_id}/revoke-sessions": {
         parameters: {
             query?: never;
@@ -3412,6 +3452,47 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActiveSessionOut
+         * @description A user's live mobile session. Never contains tokens or token hashes.
+         */
+        ActiveSessionOut: {
+            /** Session Id */
+            session_id: string;
+            /** User Id */
+            user_id: number;
+            /** User Name */
+            user_name: string;
+            /** Reg Code */
+            reg_code?: string | null;
+            /** Role */
+            role: string;
+            /** Device Id */
+            device_id?: string | null;
+            /** Platform */
+            platform?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Os Version */
+            os_version?: string | null;
+            /** App Version */
+            app_version?: string | null;
+            /** Ip Address */
+            ip_address?: string | null;
+            /** Signed In At */
+            signed_in_at?: string | null;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+        };
+        /** ActiveSessionPage */
+        ActiveSessionPage: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["ActiveSessionOut"][];
+        };
         /**
          * AdminLiveActivityResponse
          * @description Full Admin Home Live Field Activity response (Section 8.2).
@@ -3933,11 +4014,6 @@ export interface components {
             company_code?: string | null;
             /** Logo Url */
             logo_url?: string | null;
-            /**
-             * Demo Accounts
-             * @default []
-             */
-            demo_accounts: components["schemas"]["DemoAccount"][];
         };
         /** BlockDeviceRequest */
         BlockDeviceRequest: {
@@ -3964,19 +4040,6 @@ export interface components {
             first_invalid_id?: number | null;
             /** Reason */
             reason?: string | null;
-        };
-        /**
-         * ChangePasswordRequest
-         * @description Request payload for updating password.
-         */
-        ChangePasswordRequest: {
-            /** Old Password */
-            old_password: string;
-            /**
-             * New Password
-             * @description Minimum 8 characters
-             */
-            new_password: string;
         };
         /**
          * ChemistCreate
@@ -4563,20 +4626,6 @@ export interface components {
             sample_visits: components["schemas"]["VisitSampleItem"][];
         };
         /**
-         * DemoAccount
-         * @description Development-only demo account hint. Passwords are never returned by the API.
-         */
-        DemoAccount: {
-            /** Role */
-            role: string;
-            /** Email */
-            email: string;
-            /** Label */
-            label: string;
-            /** Description */
-            description?: string | null;
-        };
-        /**
          * DeviationCreateRequest
          * @description MR submits a deviation for approval.
          */
@@ -4733,7 +4782,10 @@ export interface components {
             gps_enforcement_mode: string;
             /** Gps Max Accuracy M */
             gps_max_accuracy_m: number;
-            /** Max Active Devices */
+            /**
+             * Max Active Devices
+             * @default 1
+             */
             max_active_devices: number;
             /**
              * Device Blocked
@@ -5673,20 +5725,47 @@ export interface components {
             route_history: components["schemas"]["LiveTrackingCoordinates"][];
         };
         /**
+         * LoginMappingIssue
+         * @description A Registration Code / mobile mapping that blocks or endangers sign-in.
+         */
+        LoginMappingIssue: {
+            /** User Id */
+            user_id: number;
+            /** Full Name */
+            full_name: string;
+            /** Reg Code */
+            reg_code?: string | null;
+            /** Role */
+            role: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Login Enabled */
+            login_enabled: boolean;
+            /**
+             * Issue
+             * @enum {string}
+             */
+            issue: "MISSING_REG_CODE" | "INVALID_REG_CODE" | "DUPLICATE_REG_CODE" | "MISSING_MOBILE" | "INVALID_MOBILE" | "DUPLICATE_MOBILE";
+            /** Detail */
+            detail: string;
+        };
+        /**
          * LoginRequest
-         * @description User credentials for standard email/password authentication.
+         * @description Sign-in for every role (Admin, Manager, MR): Registration Code + registered mobile number.
+         *
+         *     Format checks only; whether the pair belongs to an active MR is decided by the server.
          */
         LoginRequest: {
             /**
-             * Email
-             * Format: email
+             * Reg Code
+             * @description Registration Code, e.g. MED01
              */
-            email: string;
+            reg_code: string;
             /**
-             * Password
-             * @description Plaintext login password
+             * Mobile
+             * @description Registered 10-digit mobile number
              */
-            password: string;
+            mobile: string;
             device?: components["schemas"]["DeviceInfo"] | null;
         };
         /**
@@ -7244,6 +7323,14 @@ export interface components {
             in_geofence: boolean;
         };
         /**
+         * NextRegCodeResponse
+         * @description Next free Registration Code in the MED sequence.
+         */
+        NextRegCodeResponse: {
+            /** Reg Code */
+            reg_code: string;
+        };
+        /**
          * NotificationBroadcastRequest
          * @description Payload to broadcast an announcement to multiple employees.
          */
@@ -7505,29 +7592,6 @@ export interface components {
              * @description The opaque refresh token string
              */
             refresh_token: string;
-        };
-        /**
-         * RegisterRequest
-         * @description Self-registration request for new personnel.
-         */
-        RegisterRequest: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /** Password */
-            password: string;
-            /** Full Name */
-            full_name: string;
-            /** Phone */
-            phone?: string | null;
-            /**
-             * Role Code
-             * @description Role to assign: MR, MANAGER, or ADMIN (ADMIN requires an admin caller)
-             * @default MR
-             */
-            role_code: string;
         };
         /**
          * ReportCatalogV3Response
@@ -8830,23 +8894,20 @@ export interface components {
              */
             role_code: string;
             /**
-             * Password
-             * @description Initial password
-             * @default Secret@123
-             */
-            password: string;
-            /**
-             * Force Password Change
-             * @default false
-             */
-            force_password_change: boolean;
-            /**
              * Manager Id
              * @description Assigned Manager ID if creating an MR
              */
             manager_id?: number | null;
-            /** Reg Code */
+            /**
+             * Reg Code
+             * @description Registration Code (MED01...), the sign-in ID. Next free code when omitted.
+             */
             reg_code?: string | null;
+            /**
+             * Login Enabled
+             * @default true
+             */
+            login_enabled: boolean;
             /** Dob */
             dob?: string | null;
             /** Doj */
@@ -9038,6 +9099,8 @@ export interface components {
             full_name: string;
             /** Phone */
             phone?: string | null;
+            /** Reg Code */
+            reg_code?: string | null;
             /** Role */
             role: string;
             /**
@@ -9078,12 +9141,12 @@ export interface components {
             role_code?: string | null;
             /** Manager Id */
             manager_id?: number | null;
-            /** Password */
-            password?: string | null;
             /** Profile Picture File Id */
             profile_picture_file_id?: number | null;
             /** Reg Code */
             reg_code?: string | null;
+            /** Login Enabled */
+            login_enabled?: boolean | null;
             /** Dob */
             dob?: string | null;
             /** Doj */
@@ -9583,72 +9646,6 @@ export interface operations {
             };
         };
     };
-    change_password_api_v1_auth_change_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangePasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    register_api_v1_auth_register_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_roles_api_v1_users_roles_get: {
         parameters: {
             query?: never;
@@ -9806,6 +9803,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManagerSummary"][];
+                };
+            };
+        };
+    };
+    list_login_mapping_issues_api_v1_users_login_mappings_issues_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginMappingIssue"][];
+                };
+            };
+        };
+    };
+    get_next_reg_code_api_v1_users_next_reg_code_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextRegCodeResponse"];
                 };
             };
         };
@@ -15750,6 +15787,57 @@ export interface operations {
             header?: never;
             path: {
                 device_pk: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_active_sessions_api_v1_security_active_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveSessionPage"];
+                };
+            };
+        };
+    };
+    revoke_session_api_v1_security_sessions__session_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
             };
             cookie?: never;
         };

@@ -27,11 +27,7 @@ import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { PinDots } from "../../../shared/components/PinDots";
 import { Keypad } from "../../../shared/components/Keypad";
 import { secureStorage } from "../../../shared/services/secureStore";
-import {
-  mobileNumberValidationMessage,
-  normalizeMobileNumber,
-  sanitizeMobileInput,
-} from "../../../shared/utils/validation";
+import { normalizeMobileNumber } from "../../../shared/utils/validation";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import appConfig from "../../../../app.json";
 
@@ -50,13 +46,6 @@ export function ProfileScreen() {
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-
-  // Change Password Modal State
-  const [isPwModalVisible, setIsPwModalVisible] = useState(false);
-  const [currentPw, setCurrentPw] = useState("");
-  const [newPw, setNewPw] = useState("");
-  const [confirmPw, setConfirmPw] = useState("");
-  const [isChangingPw, setIsChangingPw] = useState(false);
 
   // Change MPIN Modal State
   const [isMpinModalVisible, setIsMpinModalVisible] = useState(false);
@@ -129,20 +118,11 @@ export function ProfileScreen() {
       return;
     }
 
-    const phoneError = mobileNumberValidationMessage(editPhone, {
-      required: false,
-      label: "Phone number",
-    });
-    if (phoneError) {
-      Alert.alert("Invalid Mobile Number", phoneError);
-      return;
-    }
-
     try {
       setIsSaving(true);
       const updated = await usersApi.updateProfile({
         full_name: editName.trim(),
-        phone: normalizeMobileNumber(editPhone) || undefined,
+        // The registered mobile is a sign-in credential for every role; only an Admin can change it
       });
       setProfile(updated);
       setIsEditModalVisible(false);
@@ -151,42 +131,6 @@ export function ProfileScreen() {
       Alert.alert("Error", "Failed to update profile.");
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handleChangePassword = async () => {
-    if (!currentPw || !newPw) {
-      Alert.alert("Validation", "Please fill in all fields.");
-      return;
-    }
-    if (newPw.length < 6) {
-      Alert.alert("Validation", "New password must be at least 6 characters.");
-      return;
-    }
-    if (newPw !== confirmPw) {
-      Alert.alert("Validation", "New passwords do not match.");
-      return;
-    }
-
-    try {
-      setIsChangingPw(true);
-      await authApi.changePassword({
-        old_password: currentPw,
-        new_password: newPw,
-      });
-      setIsPwModalVisible(false);
-      setCurrentPw("");
-      setNewPw("");
-      setConfirmPw("");
-      Alert.alert("Success", "Password changed successfully!");
-    } catch (err: unknown) {
-      const errorMsg =
-        err && typeof err === "object" && "response" in err
-          ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
-          : "Failed to change password";
-      Alert.alert("Error", errorMsg || "Failed to change password.");
-    } finally {
-      setIsChangingPw(false);
     }
   };
 
@@ -554,21 +498,6 @@ export function ProfileScreen() {
 
             <TouchableOpacity
               style={styles.menuItem}
-              onPress={() => setIsPwModalVisible(true)}
-              activeOpacity={0.7}
-              accessibilityLabel="Change Login Password"
-            >
-              <View style={[styles.menuIconBox, { backgroundColor: colors.inputBackground }]}>
-                <Feather name="lock" size={17} color={colors.navy} />
-              </View>
-              <Text style={styles.menuLabel}>Change Login Password</Text>
-              <Feather name="chevron-right" size={18} color={colors.textFaint} />
-            </TouchableOpacity>
-
-            <View style={styles.cardDivider} />
-
-            <TouchableOpacity
-              style={styles.menuItem}
               onPress={handleLogoutAll}
               activeOpacity={0.7}
               accessibilityLabel="Log Out All Other Devices"
@@ -626,20 +555,17 @@ export function ProfileScreen() {
 
             <Text style={styles.fieldLabel}>PHONE NUMBER</Text>
             <TextInput
-              style={styles.inputField}
+              style={[styles.inputField, { opacity: 0.6 }]}
               value={editPhone}
-              onChangeText={(text) => setEditPhone(sanitizeMobileInput(text))}
               placeholder="e.g. 9876543210"
               placeholderTextColor={colors.textFaint}
               keyboardType="phone-pad"
               maxLength={10}
+              editable={false}
             />
-            {editPhone.trim().length > 0 &&
-              mobileNumberValidationMessage(editPhone, { required: false }) && (
-                <Text style={{ color: colors.danger, fontSize: 12, marginTop: -8, marginBottom: 10 }}>
-                  {mobileNumberValidationMessage(editPhone, { required: false })}
-                </Text>
-              )}
+            <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: -8, marginBottom: 10 }}>
+              Your registered mobile number is part of your sign-in. Ask your administrator to change it.
+            </Text>
 
             <View style={styles.modalActionRow}>
               <TouchableOpacity
@@ -657,73 +583,6 @@ export function ProfileScreen() {
                   <ActivityIndicator size="small" color={colors.surface} />
                 ) : (
                   <Text style={styles.modalSaveBtnText}>Save Changes</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* CHANGE LOGIN PASSWORD MODAL */}
-      <Modal visible={isPwModalVisible} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalSheetContent}>
-            <View style={styles.modalHeaderRow}>
-              <Text style={styles.modalTitle}>Change Password</Text>
-              <TouchableOpacity
-                onPress={() => setIsPwModalVisible(false)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Feather name="x" size={22} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
-            <TextInput
-              style={styles.inputField}
-              value={currentPw}
-              onChangeText={setCurrentPw}
-              placeholder="••••••••"
-              placeholderTextColor={colors.textFaint}
-              secureTextEntry
-            />
-
-            <Text style={styles.fieldLabel}>NEW PASSWORD</Text>
-            <TextInput
-              style={styles.inputField}
-              value={newPw}
-              onChangeText={setNewPw}
-              placeholder="Minimum 6 characters"
-              placeholderTextColor={colors.textFaint}
-              secureTextEntry
-            />
-
-            <Text style={styles.fieldLabel}>CONFIRM NEW PASSWORD</Text>
-            <TextInput
-              style={styles.inputField}
-              value={confirmPw}
-              onChangeText={setConfirmPw}
-              placeholder="Re-enter new password"
-              placeholderTextColor={colors.textFaint}
-              secureTextEntry
-            />
-
-            <View style={styles.modalActionRow}>
-              <TouchableOpacity
-                style={styles.modalCancelBtn}
-                onPress={() => setIsPwModalVisible(false)}
-              >
-                <Text style={styles.modalCancelBtnText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalSaveBtn}
-                onPress={handleChangePassword}
-                disabled={isChangingPw}
-              >
-                {isChangingPw ? (
-                  <ActivityIndicator size="small" color={colors.surface} />
-                ) : (
-                  <Text style={styles.modalSaveBtnText}>Update Password</Text>
                 )}
               </TouchableOpacity>
             </View>

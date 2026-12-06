@@ -12,10 +12,8 @@ export type LoginRequest = components["schemas"]["LoginRequest"] & {
 };
 export type TokenResponse = components["schemas"]["TokenResponse"];
 export type UserSummary = components["schemas"]["UserSummary"];
-export type ChangePasswordRequest = components["schemas"]["ChangePasswordRequest"];
 export type MessageResponse = components["schemas"]["MessageResponse"];
 export type AuthConfigResponse = components["schemas"]["AuthConfigResponse"];
-export type DemoAccount = components["schemas"]["DemoAccount"];
 
 export const authApi = {
   getConfig: async (): Promise<AuthConfigResponse> => {
@@ -23,6 +21,7 @@ export const authApi = {
     return res.data;
   },
 
+  /** The only sign-in: Registration Code + registered mobile number, for every role. */
   login: async (credentials: LoginRequest): Promise<TokenResponse> => {
     const res = await apiClient.post<TokenResponse>("/api/v1/auth/login", credentials);
     return res.data;
@@ -45,8 +44,4 @@ export const authApi = {
     return res.data;
   },
 
-  changePassword: async (payload: ChangePasswordRequest): Promise<MessageResponse> => {
-    const res = await apiClient.post<MessageResponse>("/api/v1/auth/change-password", payload);
-    return res.data;
-  },
 };
