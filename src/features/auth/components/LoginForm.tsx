@@ -1,68 +1,67 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { colors, radii, spacing, typography } from "../../../theme";
 import { TextField } from "../../../shared/components/TextField";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 
 export interface LoginFormProps {
-  email: string;
-  setEmail: (email: string) => void;
-  password: string;
-  setPassword: (password: string) => void;
-  rememberMe?: boolean;
-  setRememberMe?: (val: boolean) => void;
+  regCode: string;
+  setRegCode: (code: string) => void;
+  mobile: string;
+  setMobile: (mobile: string) => void;
+  regCodeError?: string | null;
+  mobileError?: string | null;
   isLoading: boolean;
   errorMessage: string | null;
   onSubmit: () => void;
-  onForgotPassword: () => void;
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({
-  email,
-  setEmail,
-  password,
-  setPassword,
+  regCode,
+  setRegCode,
+  mobile,
+  setMobile,
+  regCodeError,
+  mobileError,
   isLoading,
   errorMessage,
   onSubmit,
-  onForgotPassword,
 }) => {
   return (
     <View style={styles.sheetContainer}>
       <Text style={styles.sheetTitle}>Sign in</Text>
 
-      {/* Email Input */}
+      {/* Registration Code */}
       <TextField
-        label="WORK EMAIL"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="pranjal@mediatehealthcare.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        leadingIcon={<Feather name="mail" size={19} color={colors.textFaint} />}
+        label="REGISTRATION CODE"
+        value={regCode}
+        onChangeText={(t) => setRegCode(t.toUpperCase().replace(/\s/g, ""))}
+        placeholder="e.g. MED01"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={20}
+        returnKeyType="next"
+        error={regCodeError}
+        leadingIcon={<Feather name="hash" size={19} color={colors.textFaint} />}
       />
 
-      {/* Password Input */}
+      {/* Registered Mobile Number */}
       <TextField
-        label="PASSWORD"
-        value={password}
-        onChangeText={setPassword}
-        placeholder="••••••••••"
-        isPassword
-        leadingIcon={<Feather name="lock" size={19} color={colors.textFaint} />}
+        label="REGISTERED MOBILE NUMBER"
+        value={mobile}
+        onChangeText={setMobile}
+        placeholder="10-digit mobile number"
+        isMobile
+        returnKeyType="done"
+        onSubmitEditing={onSubmit}
+        error={mobileError}
+        leadingIcon={<Feather name="smartphone" size={19} color={colors.textFaint} />}
       />
 
-      {/* Forgot Password Link */}
-      <View style={styles.forgotRow}>
-        <TouchableOpacity
-          onPress={onForgotPassword}
-          activeOpacity={0.7}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={styles.forgotText}>Forgot password?</Text>
-        </TouchableOpacity>
-      </View>
+      <Text style={styles.helpText}>
+        Don't know your code? Ask your manager or admin.
+      </Text>
 
       {/* Inline Error Message */}
       {errorMessage ? (
@@ -113,16 +112,13 @@ const styles = StyleSheet.create({
     color: colors.textInk,
     marginBottom: 20,
   },
-  forgotRow: {
-    alignItems: "flex-end",
+  helpText: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontSize: 12,
+    textAlign: "right",
     marginBottom: 20,
     marginTop: -4,
-  },
-  forgotText: {
-    ...typography.bodyMedium,
-    color: colors.brandBlue,
-    fontWeight: "700",
-    fontSize: 13,
   },
   errorBanner: {
     flexDirection: "row",

@@ -1,7 +1,13 @@
 import { apiClient } from "../../../api/client";
 import { components } from "../../../api/schema";
 
-export type LoginRequest = components["schemas"]["LoginRequest"] & {
+// Matches backend POST /api/v1/auth/login (Registration Code + registered mobile, all roles).
+// Defined here instead of from schema.d.ts until `npm run gen:api` is re-run against the new openapi.json.
+export type LoginRequest = {
+  /** Registration Code, e.g. MED01 */
+  reg_code: string;
+  /** Registered 10-digit mobile number */
+  mobile: string;
   device?: {
     device_id: string;
     platform?: string;

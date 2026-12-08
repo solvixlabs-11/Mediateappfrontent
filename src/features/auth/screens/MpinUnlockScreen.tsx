@@ -147,7 +147,7 @@ export const MpinUnlockScreen: React.FC<MpinUnlockScreenProps> = ({
           }
         />
 
-        {/* Bottom Links: Forgot MPIN & Use password */}
+        {/* Bottom Links: Forgot MPIN & Sign in with code */}
         <View style={styles.bottomLinksRow}>
           <TouchableOpacity
             onPress={handleForgotMpin}
@@ -162,7 +162,7 @@ export const MpinUnlockScreen: React.FC<MpinUnlockScreenProps> = ({
             activeOpacity={0.7}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <Text style={styles.linkText}>Use password</Text>
+            <Text style={styles.linkText}>Sign in with code</Text>
           </TouchableOpacity>
         </View>
       </View>

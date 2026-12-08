@@ -11,28 +11,28 @@ import { useLogin } from "../hooks/useLogin";
 import { useToastStore } from "../../../shared/components/Toast";
 import { colors } from "../../../theme";
 import { API_BASE_URL, apiClient } from "../../../api/client";
-import { authApi, DemoAccount } from "../api/authApi";
 import { LoginHeroBanner } from "../components/LoginHeroBanner";
 import { LoginForm } from "../components/LoginForm";
-import { DemoSwitcherPill } from "../components/DemoSwitcherPill";
 import { LoginFooter } from "../components/LoginFooter";
 import { CreateMpinScreen } from "./CreateMpinScreen";
 import { MpinUnlockScreen } from "./MpinUnlockScreen";
 import { FirstSyncScreen } from "./FirstSyncScreen";
 import { secureStorage } from "../../../shared/services/secureStore";
 import { useAuthStore } from "../store";
+import { INDIAN_MOBILE_REGEX } from "../../../shared/utils/validation";
+
+// Same shape the backend accepts: MED + number (MED01, med1, MED-001 are all fine).
+const REG_CODE_REGEX = /^MED-?\d+$/i;
 
 type AuthScreenMode = "password_login" | "mpin_unlock" | "create_mpin" | "first_sync";
 
 export const LoginScreen: React.FC = () => {
   const [mode, setMode] = useState<AuthScreenMode>("password_login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(true);
+  const [regCode, setRegCode] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [regCodeError, setRegCodeError] = useState<string | null>(null);
+  const [mobileError, setMobileError] = useState<string | null>(null);
 
-  // Dynamic backend metadata
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
-  const [selectedRoleCode, setSelectedRoleCode] = useState<string>("MR");
   const [isServerOnline, setIsServerOnline] = useState<boolean | null>(null);
 
   const { login, isLoading, errorMessage } = useLogin();
@@ -53,45 +53,31 @@ export const LoginScreen: React.FC = () => {
     void checkMpinSession();
   }, []);
 
-  // Load dynamic configuration from backend
+  // Probe the backend once so the hero banner can show online/offline
   useEffect(() => {
     let isMounted = true;
-    const fetchConfig = async () => {
-      try {
-        const config = await authApi.getConfig();
-        if (isMounted) {
-          if (config.demo_accounts && config.demo_accounts.length > 0) {
-            setDemoAccounts(config.demo_accounts);
-            const defaultAcc =
-              config.demo_accounts.find((a) => a.role === "MR") || config.demo_accounts[0];
-            setEmail(defaultAcc.email);
-            setSelectedRoleCode(defaultAcc.role);
-          }
-          setIsServerOnline(true);
-        }
-      } catch {
-        if (isMounted) {
-          setIsServerOnline(false);
-        }
-      }
-    };
-
-    fetchConfig();
+    apiClient
+      .get("/api/v1/health")
+      .then(() => isMounted && setIsServerOnline(true))
+      .catch(() => isMounted && setIsServerOnline(false));
     return () => {
       isMounted = false;
     };
   }, []);
 
   const handleFormLogin = async () => {
-    if (!email.trim() || !password) {
-      showToast("Please enter both email and password", "warning");
-      return;
-    }
+    const code = regCode.trim();
+    let codeErr: string | null = null;
+    let mobileErr: string | null = null;
+    if (!code) codeErr = "Enter your registration code";
+    else if (!REG_CODE_REGEX.test(code)) codeErr = "Code looks like MED01";
+    if (!mobile) mobileErr = "Enter your registered mobile number";
+    else if (!INDIAN_MOBILE_REGEX.test(mobile)) mobileErr = "Enter a valid 10-digit mobile number";
+    setRegCodeError(codeErr);
+    setMobileError(mobileErr);
+    if (codeErr || mobileErr) return;
 
-    const success = await login({
-      email: email.trim(),
-      password,
-    });
+    const success = await login({ reg_code: code, mobile });
 
     if (success) {
       // Check if MPIN is already created
@@ -113,7 +99,7 @@ export const LoginScreen: React.FC = () => {
   const handleMpinUnlockComplete = async (enteredPin: string): Promise<boolean> => {
     const storedPin = await secureStorage.getMpin();
     if (!storedPin || enteredPin !== storedPin) {
-      showToast("Incorrect MPIN. Please try again or use password.", "error");
+      showToast("Incorrect MPIN. Please try again or sign in with your code.", "error");
       return false;
     }
 
@@ -124,7 +110,7 @@ export const LoginScreen: React.FC = () => {
 
     if (!accessToken && !refreshToken) {
       await secureStorage.clearMpin();
-      showToast("Session expired or account signed out. Please log in with email & password.", "warning");
+      showToast("Session expired or account signed out. Please sign in with your registration code and mobile.", "warning");
       setMode("password_login");
       return false;
     }
@@ -144,13 +130,6 @@ export const LoginScreen: React.FC = () => {
   const handleFirstSyncComplete = () => {
     // Sync complete, AppTabs are displayed automatically via isAuthenticated store
     showToast("Workspace ready!", "success");
-  };
-
-  const handleSelectDemo = (demo: DemoAccount) => {
-    setEmail(demo.email);
-    setPassword("");
-    setSelectedRoleCode(demo.role);
-    showToast(`Loaded ${demo.label || demo.role} e-mail`, "info");
   };
 
   const checkServerHealth = async () => {
@@ -179,7 +158,7 @@ export const LoginScreen: React.FC = () => {
         onUsePassword={() => setMode("password_login")}
         onForgot={async () => {
           await secureStorage.clearMpin();
-          showToast("Sign in with your email & password to set a new MPIN.", "info");
+          showToast("Sign in with your registration code and mobile to set a new MPIN.", "info");
           setMode("password_login");
         }}
         // Biometric unlock is not implemented, so the fingerprint key stays hidden.
@@ -203,7 +182,7 @@ export const LoginScreen: React.FC = () => {
     return <FirstSyncScreen onComplete={handleFirstSyncComplete} />;
   }
 
-  // Render Password Sign In Screen (Screenshot 1)
+  // Render Sign In Screen: Registration Code + registered mobile (Screenshot 1)
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
@@ -223,30 +202,22 @@ export const LoginScreen: React.FC = () => {
           />
 
           <LoginForm
-            email={email}
-            setEmail={setEmail}
-            password={password}
-            setPassword={setPassword}
-            rememberMe={rememberMe}
-            setRememberMe={setRememberMe}
+            regCode={regCode}
+            setRegCode={(v) => {
+              setRegCode(v);
+              if (regCodeError) setRegCodeError(null);
+            }}
+            mobile={mobile}
+            setMobile={(v) => {
+              setMobile(v);
+              if (mobileError) setMobileError(null);
+            }}
+            regCodeError={regCodeError}
+            mobileError={mobileError}
             isLoading={isLoading}
             errorMessage={errorMessage}
             onSubmit={handleFormLogin}
-            onForgotPassword={() =>
-              showToast(
-                "To reset password, contact your Area Manager or Mediate IT desk.",
-                "info"
-              )
-            }
           />
-
-          {process.env.EXPO_PUBLIC_DEV_LOGIN === "true" && (
-            <DemoSwitcherPill
-              demoAccounts={demoAccounts}
-              selectedRoleCode={selectedRoleCode}
-              onSelectDemo={handleSelectDemo}
-            />
-          )}
 
           <LoginFooter />
         </ScrollView>
