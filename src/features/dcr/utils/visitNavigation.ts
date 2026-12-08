@@ -4,8 +4,7 @@ export interface VisitRouteTarget {
   screen:
     | typeof ROUTES.DoctorVisit
     | typeof ROUTES.ChemistVisit
-    | typeof ROUTES.StockistVisit
-    | typeof ROUTES.DcrForm;
+    | typeof ROUTES.StockistVisit;
   params: {
     initialPlannedVisitId?: number;
     initialCustomerId?: number;
@@ -37,11 +36,6 @@ export function getVisitRouteTarget(
   if (typeUpper === "STOCKIST") {
     return { screen: ROUTES.StockistVisit, params: baseParams };
   }
-  return {
-    screen: ROUTES.DcrForm,
-    params: {
-      ...baseParams,
-      ...(customerType ? { initialCustomerType: customerType } : {}),
-    },
-  };
+  // Unknown/other types (e.g. hospital) use the doctor visit screen until the DCR form returns.
+  return { screen: ROUTES.DoctorVisit, params: baseParams };
 }

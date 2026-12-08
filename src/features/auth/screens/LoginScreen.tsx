@@ -24,8 +24,9 @@ import { INDIAN_MOBILE_REGEX } from "../../../shared/utils/validation";
 // Same shape the backend accepts: MED + number (MED01, med1, MED-001 are all fine).
 const REG_CODE_REGEX = /^MED-?\d+$/i;
 
-type AuthScreenMode = "password_login" | "mpin_unlock" | "create_mpin" | "first_sync";
+type AuthScreenMode = "login" | "mpin_unlock" | "create_mpin" | "first_sync";
 
+/** The single sign-in screen for Admin, Manager and MR (Registration Code + mobile number). */
 export const LoginScreen: React.FC = () => {
   const [mode, setMode] = useState<AuthScreenMode>("password_login");
   const [regCode, setRegCode] = useState("");
@@ -80,14 +81,15 @@ export const LoginScreen: React.FC = () => {
     const success = await login({ reg_code: code, mobile });
 
     if (success) {
-      // Check if MPIN is already created
+      // First sign-in on this phone creates the MPIN; later ones go straight to sync
       const storedPin = await secureStorage.getMpin();
-      if (!storedPin) {
-        setMode("create_mpin");
-      } else {
-        setMode("first_sync");
-      }
+      setMode(storedPin ? "first_sync" : "create_mpin");
     }
+  };
+
+  const toLogin = () => {
+    clearError();
+    setMode("login");
   };
 
   const handleMpinCreated = async (pin: string) => {
@@ -121,9 +123,10 @@ export const LoginScreen: React.FC = () => {
       return true;
     }
 
+    // The server ended this session (logout elsewhere, admin revoke, deactivation)
     await secureStorage.clearMpin();
-    showToast("Session revoked or account deactivated. Please sign in again.", "error");
-    setMode("password_login");
+    showToast("Your session has ended. Please sign in again.", "error");
+    toLogin();
     return false;
   };
 
@@ -155,7 +158,7 @@ export const LoginScreen: React.FC = () => {
     return (
       <MpinUnlockScreen
         onComplete={handleMpinUnlockComplete}
-        onUsePassword={() => setMode("password_login")}
+        onUsePassword={toLogin}
         onForgot={async () => {
           await secureStorage.clearMpin();
           showToast("Sign in with your registration code and mobile to set a new MPIN.", "info");
@@ -167,17 +170,10 @@ export const LoginScreen: React.FC = () => {
     );
   }
 
-  // Render Create MPIN Screen (Screenshot 2)
   if (mode === "create_mpin") {
-    return (
-      <CreateMpinScreen
-        onBack={() => setMode("password_login")}
-        onMpinCreated={handleMpinCreated}
-      />
-    );
+    return <CreateMpinScreen onBack={toLogin} onMpinCreated={handleMpinCreated} />;
   }
 
-  // Render First Sync Screen (Screenshot 4)
   if (mode === "first_sync") {
     return <FirstSyncScreen onComplete={handleFirstSyncComplete} />;
   }
@@ -196,11 +192,6 @@ export const LoginScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          <LoginHeroBanner
-            isServerOnline={isServerOnline}
-            onCheckHealth={checkServerHealth}
-          />
-
           <LoginForm
             regCode={regCode}
             setRegCode={(v) => {
@@ -229,13 +220,12 @@ export const LoginScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.navy,
   },
   keyboardView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    backgroundColor: colors.surface,
   },
 });

@@ -13,7 +13,6 @@ import { MeetingsScreen } from "../features/meetings/screens/MeetingsScreen";
 import { RouteMapScreen } from "../features/routemap/screens/RouteMapScreen";
 import { LeaveListScreen } from "../features/leaves/screens/LeaveListScreen";
 import { ApplyLeaveScreen } from "../features/leaves/screens/ApplyLeaveScreen";
-import { DcrFormScreen } from "../features/dcr/screens/DcrFormScreen";
 import { DeviationScreen } from "../features/dcr/screens/DeviationScreen";
 import { DoctorVisitScreen } from "../features/dcr/screens/DoctorVisitScreen";
 import { NewDoctorVisitScreen } from "../features/customers/screens/NewDoctorVisitScreen";
@@ -62,7 +61,6 @@ export function RootNavigator() {
             <Stack.Screen name={ROUTES.RouteMap as any} component={RouteMapScreen} />
             <Stack.Screen name={ROUTES.LeaveList as any} component={LeaveListScreen} />
             <Stack.Screen name={ROUTES.LeaveApply as any} component={ApplyLeaveScreen} />
-            <Stack.Screen name={ROUTES.DcrForm as any} component={DcrFormScreen} />
             <Stack.Screen name={ROUTES.Deviation as any} component={DeviationScreen} />
             <Stack.Screen name={ROUTES.DoctorVisit as any} component={DoctorVisitScreen} />
             <Stack.Screen name={ROUTES.NewDoctorVisit as any} component={NewDoctorVisitScreen} />

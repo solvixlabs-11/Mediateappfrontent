@@ -1,9 +1,16 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { colors, radii, spacing, typography } from "../../../theme";
-import { TextField } from "../../../shared/components/TextField";
-import { PrimaryButton } from "../../../shared/components/PrimaryButton";
+import { colors, radii, shadows } from "../../../theme";
+import {
+  formatMobileInput,
+  formatRegCodeInput,
+  LoginFieldErrors,
+  normalizeRegCode,
+  validateLogin,
+} from "../utils/loginCredentials";
+
+type TextInputHandle = React.ComponentRef<typeof TextInput>;
 
 export interface LoginFormProps {
   regCode: string;
@@ -28,6 +35,18 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   errorMessage,
   onSubmit,
 }) => {
+  const [regCode, setRegCode] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [errors, setErrors] = useState<LoginFieldErrors>({});
+  const mobileRef = useRef<TextInputHandle | null>(null);
+
+  const handleSubmit = () => {
+    const found = validateLogin(regCode, mobile);
+    setErrors(found);
+    if (found.regCode || found.mobile) return;
+    onSubmit(normalizeRegCode(regCode) as string, mobile);
+  };
+
   return (
     <View style={styles.sheetContainer}>
       <Text style={styles.sheetTitle}>Sign in</Text>
@@ -123,46 +142,35 @@ const styles = StyleSheet.create({
   errorBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.accentRedPastel,
+    backgroundColor: colors.inputBackground,
+    borderWidth: 1.5,
     borderRadius: radii.md,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
+    paddingHorizontal: 14,
+    height: 56,
   },
-  errorText: {
-    ...typography.caption,
-    color: colors.accentRed,
-    fontWeight: "600",
-    marginLeft: spacing.sm,
-    flex: 1,
-  },
-  signInButton: {
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: colors.navy,
-  },
-  dividerRow: {
+  inputFocused: { backgroundColor: colors.surface },
+  prefix: { marginLeft: 10, fontSize: 16, fontWeight: "700", color: colors.textInk },
+  input: { flex: 1, fontSize: 17, color: colors.textInk, marginLeft: 10, paddingVertical: 0, letterSpacing: 0.4 },
+  errorText: { minHeight: 20, marginTop: 6, fontSize: 12, color: colors.danger },
+  errorBanner: {
     flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: colors.dangerPastel,
+    borderRadius: radii.md,
+    padding: 12,
+    marginTop: 4,
+    marginBottom: 6,
+  },
+  errorBannerText: { color: colors.danger, fontSize: 13, lineHeight: 19, marginLeft: 10, flex: 1 },
+  button: {
+    backgroundColor: colors.navy,
+    height: 56,
+    borderRadius: radii.md,
     alignItems: "center",
-    marginVertical: 20,
+    justifyContent: "center",
+    marginTop: 14,
+    ...shadows.card,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.borderLight,
-  },
-  dividerText: {
-    ...typography.caption,
-    color: colors.textMuted,
-    marginHorizontal: spacing.md,
-    fontWeight: "500",
-    fontSize: 12,
-  },
-  firstTimeNote: {
-    ...typography.body,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.textMuted,
-    textAlign: "center",
-    paddingHorizontal: spacing.sm,
-  },
+  buttonBusy: { opacity: 0.75 },
+  buttonText: { color: colors.textLight, fontSize: 17, fontWeight: "800", letterSpacing: 0.4 },
 });

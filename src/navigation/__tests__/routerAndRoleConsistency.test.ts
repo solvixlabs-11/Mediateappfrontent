@@ -19,12 +19,12 @@ describe("Mobile Router & Role Consistency", () => {
     });
 
     expect(getVisitRouteTarget("HOSPITAL", { customerId: 44 })).toEqual({
-      screen: ROUTES.DcrForm,
-      params: { initialCustomerId: 44, initialCustomerType: "HOSPITAL" },
+      screen: ROUTES.DoctorVisit,
+      params: { initialCustomerId: 44 },
     });
 
     expect(getVisitRouteTarget(undefined)).toEqual({
-      screen: ROUTES.DcrForm,
+      screen: ROUTES.DoctorVisit,
       params: {},
     });
   });

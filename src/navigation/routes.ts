@@ -7,7 +7,6 @@ export const ROUTES = {
   Splash: "Splash",
   Auth: "Auth",
   Login: "Login",
-  ChangePassword: "ChangePassword",
 
   // Main Tabs Root
   AppTabs: "AppTabs",
