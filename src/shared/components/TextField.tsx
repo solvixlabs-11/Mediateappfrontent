@@ -20,7 +20,7 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   isMobile?: boolean;
 }
 
-export const TextField: React.FC<TextFieldProps> = ({
+export const TextField = React.forwardRef<React.ComponentRef<typeof TextInput>, TextFieldProps>(({
   label,
   error,
   leadingIcon,
@@ -36,7 +36,7 @@ export const TextField: React.FC<TextFieldProps> = ({
   keyboardType,
   maxLength,
   ...rest
-}) => {
+}, ref) => {
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -56,6 +56,7 @@ export const TextField: React.FC<TextFieldProps> = ({
         {leadingIcon ? <View style={styles.leadingSlot}>{leadingIcon}</View> : null}
 
         <TextInput
+          ref={ref}
           style={styles.input}
           value={value}
           onChangeText={(text) => {
@@ -94,7 +95,9 @@ export const TextField: React.FC<TextFieldProps> = ({
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
-};
+});
+
+TextField.displayName = "TextField";
 
 const styles = StyleSheet.create({
   wrapper: {

@@ -28,7 +28,7 @@ type AuthScreenMode = "login" | "mpin_unlock" | "create_mpin" | "first_sync";
 
 /** The single sign-in screen for Admin, Manager and MR (Registration Code + mobile number). */
 export const LoginScreen: React.FC = () => {
-  const [mode, setMode] = useState<AuthScreenMode>("password_login");
+  const [mode, setMode] = useState<AuthScreenMode>("login");
   const [regCode, setRegCode] = useState("");
   const [mobile, setMobile] = useState("");
   const [regCodeError, setRegCodeError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export const LoginScreen: React.FC = () => {
 
   const [isServerOnline, setIsServerOnline] = useState<boolean | null>(null);
 
-  const { login, isLoading, errorMessage } = useLogin();
+  const { login, clearError, isLoading, errorMessage } = useLogin();
   const showToast = useToastStore((s: { showToast: any }) => s.showToast);
 
   // Check if an MPIN exists alongside an active stored session
@@ -113,7 +113,7 @@ export const LoginScreen: React.FC = () => {
     if (!accessToken && !refreshToken) {
       await secureStorage.clearMpin();
       showToast("Session expired or account signed out. Please sign in with your registration code and mobile.", "warning");
-      setMode("password_login");
+      setMode("login");
       return false;
     }
 
@@ -162,7 +162,7 @@ export const LoginScreen: React.FC = () => {
         onForgot={async () => {
           await secureStorage.clearMpin();
           showToast("Sign in with your registration code and mobile to set a new MPIN.", "info");
-          setMode("password_login");
+          setMode("login");
         }}
         // Biometric unlock is not implemented, so the fingerprint key stays hidden.
         isBiometricAvailable={false}
@@ -192,14 +192,16 @@ export const LoginScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
+          <LoginHeroBanner isServerOnline={isServerOnline} onCheckServer={checkServerHealth} />
+
           <LoginForm
             regCode={regCode}
-            setRegCode={(v) => {
+            setRegCode={(v: string) => {
               setRegCode(v);
               if (regCodeError) setRegCodeError(null);
             }}
             mobile={mobile}
-            setMobile={(v) => {
+            setMobile={(v: string) => {
               setMobile(v);
               if (mobileError) setMobileError(null);
             }}

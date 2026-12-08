@@ -1,16 +1,9 @@
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useRef } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { colors, radii, shadows } from "../../../theme";
-import {
-  formatMobileInput,
-  formatRegCodeInput,
-  LoginFieldErrors,
-  normalizeRegCode,
-  validateLogin,
-} from "../utils/loginCredentials";
-
-type TextInputHandle = React.ComponentRef<typeof TextInput>;
+import { colors, radii, typography } from "../../../theme";
+import { TextField } from "../../../shared/components/TextField";
+import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 
 export interface LoginFormProps {
   regCode: string;
@@ -24,6 +17,7 @@ export interface LoginFormProps {
   onSubmit: () => void;
 }
 
+/** Controlled sign-in form. State and validation live in LoginScreen. */
 export const LoginForm: React.FC<LoginFormProps> = ({
   regCode,
   setRegCode,
@@ -35,17 +29,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   errorMessage,
   onSubmit,
 }) => {
-  const [regCode, setRegCode] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [errors, setErrors] = useState<LoginFieldErrors>({});
-  const mobileRef = useRef<TextInputHandle | null>(null);
-
-  const handleSubmit = () => {
-    const found = validateLogin(regCode, mobile);
-    setErrors(found);
-    if (found.regCode || found.mobile) return;
-    onSubmit(normalizeRegCode(regCode) as string, mobile);
-  };
+  const mobileRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   return (
     <View style={styles.sheetContainer}>
@@ -55,18 +39,21 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       <TextField
         label="REGISTRATION CODE"
         value={regCode}
-        onChangeText={(t) => setRegCode(t.toUpperCase().replace(/\s/g, ""))}
+        onChangeText={(t: string) => setRegCode(t.toUpperCase().replace(/\s/g, ""))}
         placeholder="e.g. MED01"
         autoCapitalize="characters"
         autoCorrect={false}
         maxLength={20}
         returnKeyType="next"
+        blurOnSubmit={false}
+        onSubmitEditing={() => mobileRef.current?.focus()}
         error={regCodeError}
         leadingIcon={<Feather name="hash" size={19} color={colors.textFaint} />}
       />
 
       {/* Registered Mobile Number */}
       <TextField
+        ref={mobileRef}
         label="REGISTERED MOBILE NUMBER"
         value={mobile}
         onChangeText={setMobile}
@@ -78,15 +65,13 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         leadingIcon={<Feather name="smartphone" size={19} color={colors.textFaint} />}
       />
 
-      <Text style={styles.helpText}>
-        Don't know your code? Ask your manager or admin.
-      </Text>
+      <Text style={styles.helpText}>Don't know your code? Ask your manager or admin.</Text>
 
       {/* Inline Error Message */}
       {errorMessage ? (
         <View style={styles.errorBanner}>
-          <Feather name="alert-circle" size={16} color={colors.accentRed} />
-          <Text style={styles.errorText}>{errorMessage}</Text>
+          <Feather name="alert-circle" size={16} color={colors.danger} />
+          <Text style={styles.errorBannerText}>{errorMessage}</Text>
         </View>
       ) : null}
 
@@ -106,7 +91,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <View style={styles.dividerLine} />
       </View>
 
-      {/* Note */}
       <Text style={styles.firstTimeNote}>
         After your first sign in you will create a 4-digit MPIN for{"\n"}faster, secure access.
       </Text>
@@ -117,8 +101,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 const styles = StyleSheet.create({
   sheetContainer: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
     marginTop: -32,
     paddingTop: 28,
     paddingHorizontal: 24,
@@ -141,36 +125,45 @@ const styles = StyleSheet.create({
   },
   errorBanner: {
     flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.inputBackground,
-    borderWidth: 1.5,
-    borderRadius: radii.md,
-    paddingHorizontal: 14,
-    height: 56,
-  },
-  inputFocused: { backgroundColor: colors.surface },
-  prefix: { marginLeft: 10, fontSize: 16, fontWeight: "700", color: colors.textInk },
-  input: { flex: 1, fontSize: 17, color: colors.textInk, marginLeft: 10, paddingVertical: 0, letterSpacing: 0.4 },
-  errorText: { minHeight: 20, marginTop: 6, fontSize: 12, color: colors.danger },
-  errorBanner: {
-    flexDirection: "row",
     alignItems: "flex-start",
     backgroundColor: colors.dangerPastel,
     borderRadius: radii.md,
     padding: 12,
     marginTop: 4,
-    marginBottom: 6,
+    marginBottom: 12,
   },
-  errorBannerText: { color: colors.danger, fontSize: 13, lineHeight: 19, marginLeft: 10, flex: 1 },
-  button: {
-    backgroundColor: colors.navy,
-    height: 56,
-    borderRadius: radii.md,
+  errorBannerText: {
+    color: colors.danger,
+    fontSize: 13,
+    lineHeight: 19,
+    marginLeft: 10,
+    flex: 1,
+  },
+  signInButton: {
+    marginTop: 4,
+  },
+  dividerRow: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    marginTop: 14,
-    ...shadows.card,
+    marginTop: 24,
+    marginBottom: 12,
   },
-  buttonBusy: { opacity: 0.75 },
-  buttonText: { color: colors.textLight, fontSize: 17, fontWeight: "800", letterSpacing: 0.4 },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  dividerText: {
+    ...typography.caption,
+    color: colors.textFaint,
+    marginHorizontal: 12,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+  },
+  firstTimeNote: {
+    ...typography.caption,
+    color: colors.textMuted,
+    textAlign: "center",
+    lineHeight: 18,
+  },
 });
