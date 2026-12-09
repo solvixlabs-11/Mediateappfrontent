@@ -624,6 +624,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/masters/territory-master": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List territory master (search, filter, paginate)
+         * @description Territory grid data read from the database, with pagination totals.
+         */
+        get: operations["list_territory_master_api_v1_masters_territory_master_get"];
+        put?: never;
+        /** Create territory master record (Admin) */
+        post: operations["create_territory_master_api_v1_masters_territory_master_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/territory-master/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one territory master record */
+        get: operations["get_territory_master_api_v1_masters_territory_master__record_id__get"];
+        /** Update territory master record (Admin) */
+        put: operations["update_territory_master_api_v1_masters_territory_master__record_id__put"];
+        post?: never;
+        /** Delete territory master record (Admin) */
+        delete: operations["delete_territory_master_api_v1_masters_territory_master__record_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/masters/bulk-dropdowns": {
         parameters: {
             query?: never;
@@ -662,6 +702,57 @@ export interface paths {
          * @description Create a new master item.
          */
         post: operations["create_master_item_api_v1_masters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/designations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List designations (search, filter by field, paginate) */
+        get: operations["list_designations_api_v1_masters_designations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/qualifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List qualifications (search, filter by field, paginate) */
+        get: operations["list_qualifications_api_v1_masters_qualifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/specializations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List specializations (search, filter by field, paginate) */
+        get: operations["list_specializations_api_v1_masters_specializations_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -871,6 +962,154 @@ export interface paths {
          * @description Delete an area.
          */
         delete: operations["delete_area_api_v1_masters_areas__area_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/{type}/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a master item of a given type (Admin)
+         * @description Update one row in the table for ``type``.
+         */
+        put: operations["update_typed_master_item_api_v1_masters__type___item_id__put"];
+        post?: never;
+        /**
+         * Delete a master item of a given type (Admin)
+         * @description Soft-delete one row in the table for ``type``.
+         */
+        delete: operations["delete_typed_master_item_api_v1_masters__type___item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hierarchy/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My assignment / field-readiness status
+         * @description Used by web and mobile to show PENDING / ACTIVE. Never blocked for a pending employee.
+         */
+        get: operations["my_status_api_v1_hierarchy_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hierarchy/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organisation tree (Admin: all, Manager: own team) */
+        get: operations["tree_api_v1_hierarchy_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hierarchy/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employees waiting for an assignment */
+        get: operations["pending_api_v1_hierarchy_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hierarchy/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mappings (search, status, paging) */
+        get: operations["list_mappings_api_v1_hierarchy_mappings_get"];
+        put?: never;
+        /** Map an employee (Admin) */
+        post: operations["create_mapping_api_v1_hierarchy_mappings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hierarchy/mappings/{mapping_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One mapping */
+        get: operations["get_mapping_api_v1_hierarchy_mappings__mapping_id__get"];
+        /** Change a mapping; history is kept (Admin) */
+        put: operations["change_mapping_api_v1_hierarchy_mappings__mapping_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hierarchy/mappings/{mapping_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a mapping (Admin) */
+        post: operations["deactivate_mapping_api_v1_hierarchy_mappings__mapping_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hierarchy/mappings/{mapping_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactivate a closed mapping (Admin) */
+        post: operations["reactivate_mapping_api_v1_hierarchy_mappings__mapping_id__reactivate_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3774,6 +4013,41 @@ export interface components {
             user_id: number;
         };
         /**
+         * AssignmentStatus
+         * @description Field-readiness of one employee. ``status``: ACTIVE, PENDING or NOT_REQUIRED (admin).
+         */
+        AssignmentStatus: {
+            /** Status */
+            status: string;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /** Message */
+            message?: string | null;
+            /**
+             * Enforced
+             * @default false
+             */
+            enforced: boolean;
+            /** Mapping Id */
+            mapping_id?: number | null;
+            manager?: components["schemas"]["PersonRef"] | null;
+            territory?: components["schemas"]["TerritoryRef"] | null;
+            parent_territory?: components["schemas"]["TerritoryRef"] | null;
+            /**
+             * Is Live Trackable
+             * @default false
+             */
+            is_live_trackable: boolean;
+            /**
+             * Geofence Enabled
+             * @default false
+             */
+            geofence_enabled: boolean;
+        };
+        /**
          * AttendanceCheckInRequest
          * @description Payload to record daily morning check-in.
          */
@@ -6014,6 +6288,59 @@ export interface components {
             resolution: string;
         };
         /**
+         * MappingInput
+         * @description Add / change a mapping. ``manager_id`` is required when the employee is an MR.
+         */
+        MappingInput: {
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Territory Id
+             * @description Territory Master id
+             */
+            territory_id: number;
+            /** Manager Id */
+            manager_id?: number | null;
+            /** Parent Territory Id */
+            parent_territory_id?: number | null;
+            /** Ref Territory Id */
+            ref_territory_id?: number | null;
+            /** Designation Id */
+            designation_id?: number | null;
+            /** Ref Code */
+            ref_code?: string | null;
+            /**
+             * Location Enabled
+             * @default false
+             */
+            location_enabled: boolean;
+            /**
+             * Is Live Trackable
+             * @default false
+             */
+            is_live_trackable: boolean;
+            /**
+             * Geofence Enabled
+             * @default false
+             */
+            geofence_enabled: boolean;
+            /** Effective From */
+            effective_from?: string | null;
+        };
+        /** MappingPage */
+        MappingPage: {
+            /** Items */
+            items: components["schemas"]["MappingResponse"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Pages */
+            pages: number;
+        };
+        /**
          * MappingPreviewRequest
          * @description Payload to initiate a dry-run mapping preview.
          */
@@ -6072,6 +6399,44 @@ export interface components {
             sample_preview: {
                 [key: string]: unknown;
             }[];
+        };
+        /** MappingResponse */
+        MappingResponse: {
+            /** Id */
+            id: number;
+            employee: components["schemas"]["PersonRef"];
+            territory: components["schemas"]["TerritoryRef"];
+            parent_territory?: components["schemas"]["TerritoryRef"] | null;
+            ref_territory?: components["schemas"]["TerritoryRef"] | null;
+            manager?: components["schemas"]["PersonRef"] | null;
+            /** Designation Id */
+            designation_id?: number | null;
+            /** Designation */
+            designation?: string | null;
+            /** Ref Code */
+            ref_code?: string | null;
+            /**
+             * Location Enabled
+             * @default false
+             */
+            location_enabled: boolean;
+            /** Is Live Trackable */
+            is_live_trackable: boolean;
+            /** Geofence Enabled */
+            geofence_enabled: boolean;
+            /** Effective From */
+            effective_from?: string | null;
+            /**
+             * Assigned At
+             * Format: date-time
+             */
+            assigned_at: string;
+            /** Unassigned At */
+            unassigned_at?: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Status */
+            status: string;
         };
         /**
          * MasterBulkDropdownsResponse
@@ -6166,6 +6531,48 @@ export interface components {
         MasterConfirmBulkRequest: {
             /** Item Ids */
             item_ids: number[];
+        };
+        /**
+         * MasterGridPage
+         * @description Paginated, searchable master list (drives 'Showing 1 to 9 of 9 Entries').
+         */
+        MasterGridPage: {
+            /** Items */
+            items: components["schemas"]["MasterGridRow"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Pages */
+            pages: number;
+            /** Showing From */
+            showing_from: number;
+            /** Showing To */
+            showing_to: number;
+            /** Search Fields */
+            search_fields: string[];
+            /** Columns */
+            columns: string[];
+        };
+        /**
+         * MasterGridRow
+         * @description One row of a master grid (Sr., Name, Description).
+         */
+        MasterGridRow: {
+            /** Sr No */
+            sr_no: number;
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Is Active */
+            is_active: boolean;
         };
         /**
          * MasterItemCreate
@@ -7434,6 +7841,32 @@ export interface components {
              */
             total_pending: number;
         };
+        /** PendingEmployee */
+        PendingEmployee: {
+            /** User Id */
+            user_id: number;
+            /** Name */
+            name: string;
+            /** Reg Code */
+            reg_code?: string | null;
+            /** Role */
+            role: string;
+            /** Reasons */
+            reasons: string[];
+            manager?: components["schemas"]["PersonRef"] | null;
+            territory?: components["schemas"]["TerritoryRef"] | null;
+        };
+        /** PersonRef */
+        PersonRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Reg Code */
+            reg_code?: string | null;
+            /** Role */
+            role?: string | null;
+        };
         /**
          * PlannedVisitCreate
          * @description Payload to create a planned visit.
@@ -8582,6 +9015,133 @@ export interface components {
             area_ids?: number[];
         };
         /**
+         * TerritoryMasterCreate
+         * @description Payload to create a territory master record.
+         */
+        TerritoryMasterCreate: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Remarks */
+            remarks?: string | null;
+            /**
+             * Is Pool
+             * @default false
+             */
+            is_pool: boolean;
+            /** Ref Unique Code */
+            ref_unique_code?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * TerritoryMasterPage
+         * @description Paginated, searchable territory master list.
+         */
+        TerritoryMasterPage: {
+            /** Items */
+            items: components["schemas"]["TerritoryMasterRow"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Pages */
+            pages: number;
+            /** Showing From */
+            showing_from: number;
+            /** Showing To */
+            showing_to: number;
+            /** Search Fields */
+            search_fields: string[];
+            /** Columns */
+            columns: string[];
+        };
+        /**
+         * TerritoryMasterResponse
+         * @description One territory master record.
+         */
+        TerritoryMasterResponse: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Remarks */
+            remarks?: string | null;
+            /** Is Pool */
+            is_pool: boolean;
+            /** Ref Unique Code */
+            ref_unique_code?: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * TerritoryMasterRow
+         * @description Grid row: the record plus its serial number.
+         */
+        TerritoryMasterRow: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Remarks */
+            remarks?: string | null;
+            /** Is Pool */
+            is_pool: boolean;
+            /** Ref Unique Code */
+            ref_unique_code?: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sr No */
+            sr_no: number;
+        };
+        /**
+         * TerritoryMasterUpdate
+         * @description Payload to update a territory master record (all fields optional).
+         */
+        TerritoryMasterUpdate: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Remarks */
+            remarks?: string | null;
+            /** Is Pool */
+            is_pool?: boolean | null;
+            /** Ref Unique Code */
+            ref_unique_code?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** TerritoryRef */
+        TerritoryRef: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * TerritoryResponse
          * @description Territory response with mapped areas.
          */
@@ -8875,6 +9435,60 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * TreeNode
+         * @description One node of the organisation tree (company root, manager or MR).
+         */
+        TreeNode: {
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** User Id */
+            user_id?: number | null;
+            /** Name */
+            name: string;
+            /** Reg Code */
+            reg_code?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Designation */
+            designation?: string | null;
+            territory?: components["schemas"]["TerritoryRef"] | null;
+            parent_territory?: components["schemas"]["TerritoryRef"] | null;
+            /** Status */
+            status?: string | null;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /**
+             * Is Match
+             * @default false
+             */
+            is_match: boolean;
+            /**
+             * Children
+             * @default []
+             */
+            children: components["schemas"]["TreeNode"][];
+        };
+        /** TreeResponse */
+        TreeResponse: {
+            /** Total */
+            total: number;
+            /** Active */
+            active: number;
+            /** Pending */
+            pending: number;
+            root: components["schemas"]["TreeNode"];
+            /**
+             * Matched
+             * @default 0
+             */
+            matched: number;
         };
         /**
          * UserCreate
@@ -10306,6 +10920,177 @@ export interface operations {
             };
         };
     };
+    list_territory_master_api_v1_masters_territory_master_get: {
+        parameters: {
+            query?: {
+                /** @description Text to search for */
+                search?: string | null;
+                /** @description Limit search to one field: code, name, remarks or ref_unique_code */
+                search_by?: string | null;
+                /** @description Only pool (true) or non-pool (false) */
+                is_pool?: boolean | null;
+                page?: number;
+                page_size?: number;
+                active_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerritoryMasterPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_territory_master_api_v1_masters_territory_master_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerritoryMasterCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerritoryMasterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_territory_master_api_v1_masters_territory_master__record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerritoryMasterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_territory_master_api_v1_masters_territory_master__record_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerritoryMasterUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerritoryMasterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_territory_master_api_v1_masters_territory_master__record_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_bulk_dropdowns_api_v1_masters_bulk_dropdowns_get: {
         parameters: {
             query?: never;
@@ -10383,6 +11168,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MasterItemResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_designations_api_v1_masters_designations_get: {
+        parameters: {
+            query?: {
+                /** @description Text to search for */
+                search?: string | null;
+                /** @description Limit search to one field: name, code or description */
+                search_by?: string | null;
+                page?: number;
+                page_size?: number;
+                active_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterGridPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_qualifications_api_v1_masters_qualifications_get: {
+        parameters: {
+            query?: {
+                /** @description Text to search for */
+                search?: string | null;
+                /** @description Limit search to one field: name, code or description */
+                search_by?: string | null;
+                page?: number;
+                page_size?: number;
+                active_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterGridPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_specializations_api_v1_masters_specializations_get: {
+        parameters: {
+            query?: {
+                /** @description Text to search for */
+                search?: string | null;
+                /** @description Limit search to one field: name, code or description */
+                search_by?: string | null;
+                page?: number;
+                page_size?: number;
+                active_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterGridPage"];
                 };
             };
             /** @description Validation Error */
@@ -10916,6 +11812,348 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_typed_master_item_api_v1_masters__type___item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MasterItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterItemResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_typed_master_item_api_v1_masters__type___item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_status_api_v1_hierarchy_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentStatus"];
+                };
+            };
+        };
+    };
+    tree_api_v1_hierarchy_tree_get: {
+        parameters: {
+            query?: {
+                status?: string;
+                /** @description Employee name, registration code, territory name or code */
+                search?: string | null;
+                /** @description Only employees mapped at/under this Territory Master id */
+                territory_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pending_api_v1_hierarchy_pending_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingEmployee"][];
+                };
+            };
+        };
+    };
+    list_mappings_api_v1_hierarchy_mappings_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                status?: string;
+                /** @description With status=all this is that employee's history */
+                employee_id?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_mapping_api_v1_hierarchy_mappings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mapping_api_v1_hierarchy_mappings__mapping_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_mapping_api_v1_hierarchy_mappings__mapping_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_mapping_api_v1_hierarchy_mappings__mapping_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_mapping_api_v1_hierarchy_mappings__mapping_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingResponse"];
                 };
             };
             /** @description Validation Error */

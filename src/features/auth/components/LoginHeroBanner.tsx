@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors, radii, typography } from "../../../theme";
 
 interface LoginHeroBannerProps {
@@ -27,8 +27,13 @@ export const LoginHeroBanner: React.FC<LoginHeroBannerProps> = ({ isServerOnline
         <Text style={styles.statusText}>{statusLabel}</Text>
       </TouchableOpacity>
 
-      <Text style={styles.brand}>MEDIATE</Text>
-      <Text style={styles.tagline}>MR Reporting App</Text>
+      <View style={styles.logoCard}>
+        <Image
+          source={require("../../../../assets/logo.png")}
+          style={styles.logoImage}
+          resizeMode="contain"
+        />
+      </View>
     </View>
   );
 };
@@ -36,7 +41,7 @@ export const LoginHeroBanner: React.FC<LoginHeroBannerProps> = ({ isServerOnline
 const styles = StyleSheet.create({
   hero: {
     paddingTop: 64,
-    paddingBottom: 72,
+    paddingBottom: 56,
     paddingHorizontal: 24,
     alignItems: "center",
   },
@@ -53,12 +58,15 @@ const styles = StyleSheet.create({
   },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
   statusText: { ...typography.caption, color: colors.textLight, fontSize: 11 },
-  brand: {
-    marginTop: 40,
-    color: colors.textLight,
-    fontSize: 34,
-    fontWeight: "900",
-    letterSpacing: 2,
+  logoCard: {
+    marginTop: 20,
+    width: 240,
+    height: 110,
+    borderRadius: 20,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 10,
   },
-  tagline: { ...typography.caption, color: colors.emailSubtitle, marginTop: 6, fontSize: 14 },
+  logoImage: { width: "100%", height: "100%" },
 });

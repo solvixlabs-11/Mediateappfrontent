@@ -27,6 +27,13 @@ import { newClientUuid } from "../../../shared/utils/clientUuid";
 import { useHealthCheck } from "../../../shared/hooks/useHealthCheck";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
+import { AssignmentStatusDto, assignmentApi } from "../../assignment/api/assignmentApi";
+import { AssignmentBanner } from "../../assignment/components/AssignmentBanner";
+import {
+  assignmentMessage,
+  isAssignmentRequiredError,
+  isFieldWorkBlocked,
+} from "../../assignment/utils/assignment";
 import { MrWelcomeHeroCard } from "../components/MrWelcomeHeroCard";
 import { MrAttendancePunchCard } from "../components/MrAttendancePunchCard";
 import { MrDailyVisitTargetCard } from "../components/MrDailyVisitTargetCard";
@@ -41,6 +48,7 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
 
   // State
   const [attendance, setAttendance] = useState<AttendanceDto | null>(null);
+  const [assignment, setAssignment] = useState<AssignmentStatusDto | null>(null);
   const [summary, setSummary] = useState<DcrDailySummaryDto | null>(null);
   const [nextVisit, setNextVisit] = useState<PlannedVisitDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,6 +62,13 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
   // Load Dashboard Data
   const loadDashboardData = useCallback(async () => {
     try {
+      // 0. Manager / territory assignment (drives the pending banner and the field-work lock)
+      try {
+        setAssignment(await assignmentApi.getMine());
+      } catch (err) {
+        console.warn("Failed to fetch assignment status:", err);
+      }
+
       // 1. Fetch Today Attendance
       try {
         const att = await attendanceApi.getToday();
@@ -109,6 +124,10 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
 
   // Handle Punch In / Out with Live GPS Coordinates
   const handlePunchCheckIn = async () => {
+    if (isFieldWorkBlocked(assignment)) {
+      Alert.alert("Territory not assigned", assignmentMessage(assignment));
+      return;
+    }
     setIsPunchLoading(true);
     try {
       const geo = await getCurrentGeoLocation();
@@ -134,6 +153,9 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
         punchInUuid.current = null;
         const today = await attendanceApi.getToday();
         setAttendance(today);
+      } else if (isAssignmentRequiredError(err)) {
+        Alert.alert("Territory not assigned", assignmentMessage(assignment));
+        loadDashboardData();
       } else {
         Alert.alert(
           "Punch Check-in",
@@ -187,6 +209,10 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
 
   // Action Guard: Enforces daily punching before any field activity
   const requirePunchIn = (actionCallback: () => void) => {
+    if (isFieldWorkBlocked(assignment)) {
+      Alert.alert("Territory not assigned", assignmentMessage(assignment));
+      return;
+    }
     if (!isCheckedIn) {
       Alert.alert(
         "Attendance Punch-In Required 🔒",
@@ -288,6 +314,8 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
           onRequirePunchIn={requirePunchIn}
           navigation={navigation}
         />
+
+        <AssignmentBanner status={assignment} />
 
         {/* 1. Field Work & Attendance Card */}
         <MrAttendancePunchCard
