@@ -120,25 +120,25 @@ export function NewDoctorVisitScreen() {
     // Fetch dynamic masters from backend API
     mastersApi.listItems("SPECIALIZATION").then((res) => {
       if (res && res.length > 0) {
-        setSpecialitiesList(res.map((i) => i.name));
+        setSpecialitiesList(Array.from(new Set(res.map((i) => i.name))));
       }
     }).catch(() => {});
 
     mastersApi.listItems("QUALIFICATION").then((res) => {
       if (res && res.length > 0) {
-        setQualificationsList(res.map((i) => i.code || i.name));
+        setQualificationsList(Array.from(new Set(res.map((i) => i.code || i.name))));
       }
     }).catch(() => {});
 
     mastersApi.listItems("CUSTOMER_CATEGORY").then((res) => {
       if (res && res.length > 0) {
-        setCategoriesList(res.map((i) => i.name));
+        setCategoriesList(Array.from(new Set(res.map((i) => i.name))));
       }
     }).catch(() => {});
 
     mastersApi.listItems("DOCTOR_TYPE").then((res) => {
       if (res && res.length > 0) {
-        setDoctorTypesList(res.map((i) => i.name));
+        setDoctorTypesList(Array.from(new Set(res.map((i) => i.name))));
       }
     }).catch(() => {});
 
@@ -796,7 +796,7 @@ export function NewDoctorVisitScreen() {
             </View>
             <FlatList
               data={specialitiesList}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}
@@ -828,7 +828,7 @@ export function NewDoctorVisitScreen() {
             </View>
             <FlatList
               data={qualificationsList}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}
@@ -860,7 +860,7 @@ export function NewDoctorVisitScreen() {
             </View>
             <FlatList
               data={categoriesList.length > 0 ? categoriesList : ["A", "B", "C"]}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}
@@ -892,7 +892,7 @@ export function NewDoctorVisitScreen() {
             </View>
             <FlatList
               data={doctorTypesList}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}

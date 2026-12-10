@@ -86,7 +86,7 @@ export function ChangeTerritoryModal({
 
           <FlatList
             data={filtered}
-            keyExtractor={(item) => item}
+            keyExtractor={(item, index) => `${item}-${index}`}
             style={styles.list}
             ListEmptyComponent={
               isLoading ? (

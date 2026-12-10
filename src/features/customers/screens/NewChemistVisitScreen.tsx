@@ -116,14 +116,14 @@ export function NewChemistVisitScreen() {
     // Fetch dynamic categories and store types from backend
     mastersApi.listItems("CUSTOMER_CATEGORY").then((res) => {
       if (res && res.length > 0) {
-        setCategoriesList(res.map((i) => i.name));
+        setCategoriesList(Array.from(new Set(res.map((i) => i.name))));
         setCategory(res[0].name);
       }
     }).catch(() => {});
 
     mastersApi.listItems("CHEMIST_TYPE").then((res) => {
       if (res && res.length > 0) {
-        setStoreTypesList(res.map((i) => i.name));
+        setStoreTypesList(Array.from(new Set(res.map((i) => i.name))));
         setStoreType(res[0].name);
       }
     }).catch(() => {});
@@ -776,7 +776,7 @@ export function NewChemistVisitScreen() {
             </View>
             <FlatList
               data={categoriesList.length > 0 ? categoriesList : ["A", "B", "C"]}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}
@@ -808,7 +808,7 @@ export function NewChemistVisitScreen() {
             </View>
             <FlatList
               data={storeTypesList.length > 0 ? storeTypesList : ["Retail Pharmacy", "Hospital Chemist", "Chain Pharmacy"]}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}
@@ -840,7 +840,7 @@ export function NewChemistVisitScreen() {
             </View>
             <FlatList
               data={stockists}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}

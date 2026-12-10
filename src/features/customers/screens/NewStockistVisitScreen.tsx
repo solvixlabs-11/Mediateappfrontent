@@ -116,14 +116,14 @@ export function NewStockistVisitScreen() {
     // Fetch dynamic masters from backend API
     mastersApi.listItems("CUSTOMER_CATEGORY").then((res) => {
       if (res && res.length > 0) {
-        setCategoriesList(res.map((i) => i.name));
+        setCategoriesList(Array.from(new Set(res.map((i) => i.name))));
         setCategory(res[0].name);
       }
     }).catch(() => {});
 
     mastersApi.listItems("STOCKIST_TYPE").then((res) => {
       if (res && res.length > 0) {
-        setDistributorTypesList(res.map((i) => i.name));
+        setDistributorTypesList(Array.from(new Set(res.map((i) => i.name))));
         setDistributorType(res[0].name);
       }
     }).catch(() => {});
@@ -771,7 +771,7 @@ export function NewStockistVisitScreen() {
             </View>
             <FlatList
               data={categoriesList.length > 0 ? categoriesList : ["A (Prime Distributor)", "B (Semi-Wholesaler)", "C (Local Distributor)"]}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}
@@ -803,7 +803,7 @@ export function NewStockistVisitScreen() {
             </View>
             <FlatList
               data={distributorTypesList.length > 0 ? distributorTypesList : ["Full-Line Pharma Stockist", "Institutional Supplier", "C&F Sub-Stockist"]}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}
@@ -835,7 +835,7 @@ export function NewStockistVisitScreen() {
             </View>
             <FlatList
               data={creditTermsList}
-              keyExtractor={(item) => item}
+              keyExtractor={(item, index) => `${item}-${index}`}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.modalItemRow}
