@@ -1515,6 +1515,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List customer assignments (Admin) */
+        get: operations["list_assignments_api_v1_customers_assignments_get"];
+        put?: never;
+        /** Assign or reassign a customer (Admin) */
+        post: operations["assign_customer_api_v1_customers_assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/assignments/unassigned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customers awaiting assignment (Admin review) */
+        get: operations["unassigned_customers_api_v1_customers_assignments_unassigned_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/assignments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customers per MR / Manager (direct vs via MRs) */
+        get: operations["assignment_summary_api_v1_customers_assignments_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/assignments/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complete assignment history of one customer */
+        get: operations["assignment_history_api_v1_customers_assignments_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/assignments/{assignment_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close an assignment (Admin) */
+        post: operations["close_assignment_api_v1_customers_assignments__assignment_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attendance/today": {
         parameters: {
             query?: never;
@@ -4013,6 +4099,69 @@ export interface components {
             user_id: number;
         };
         /**
+         * AssignmentClose
+         * @description Optional reason when closing an assignment.
+         */
+        AssignmentClose: {
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * AssignmentCreate
+         * @description Assign (or reassign) one customer to one MR/Manager.
+         */
+        AssignmentCreate: {
+            /**
+             * Customer Type
+             * @enum {string}
+             */
+            customer_type: "DOCTOR" | "CHEMIST" | "STOCKIST";
+            /** Customer Id */
+            customer_id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** AssignmentResponse */
+        AssignmentResponse: {
+            /** Id */
+            id: number;
+            /** Customer Type */
+            customer_type: string;
+            /** Customer Id */
+            customer_id: number;
+            /** Customer Code */
+            customer_code?: string | null;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name?: string | null;
+            /** Employee Role */
+            employee_role?: string | null;
+            /** Assigned By Id */
+            assigned_by_id: number;
+            /** Assigned By Name */
+            assigned_by_name?: string | null;
+            /**
+             * Assigned At
+             * Format: date-time
+             */
+            assigned_at: string;
+            /** Unassigned At */
+            unassigned_at?: string | null;
+            /** Unassigned By Id */
+            unassigned_by_id?: number | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Assignment Source */
+            assignment_source: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
          * AssignmentStatus
          * @description Field-readiness of one employee. ``status``: ACTIVE, PENDING or NOT_REQUIRED (admin).
          */
@@ -4046,6 +4195,15 @@ export interface components {
              * @default false
              */
             geofence_enabled: boolean;
+        };
+        /** AssignmentSummary */
+        AssignmentSummary: {
+            /** Employees */
+            employees: components["schemas"]["EmployeeCustomerSummary"][];
+            /** Managers */
+            managers: components["schemas"]["ManagerCustomerBreakdown"][];
+            /** Unassigned Total */
+            unassigned_total: number;
         };
         /**
          * AttendanceCheckInRequest
@@ -5282,6 +5440,25 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** EmployeeCustomerSummary */
+        EmployeeCustomerSummary: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Registration Code */
+            registration_code?: string | null;
+            /** Role */
+            role: string;
+            /** Total Doctors */
+            total_doctors: number;
+            /** Total Chemists */
+            total_chemists: number;
+            /** Total Stockists */
+            total_stockists: number;
+            /** Total Customers */
+            total_customers: number;
+        };
         /**
          * EmployeeVisitSummaryItem
          * @description Dynamic visits summary card metrics per employee (Admin Inventory Section 3.2).
@@ -6085,6 +6262,31 @@ export interface components {
              * @default 0
              */
             attendance_days: number;
+        };
+        /** ManagerCustomerBreakdown */
+        ManagerCustomerBreakdown: {
+            /** Manager Id */
+            manager_id: number;
+            /** Manager Name */
+            manager_name: string;
+            /** Direct Doctors */
+            direct_doctors: number;
+            /** Direct Chemists */
+            direct_chemists: number;
+            /** Direct Stockists */
+            direct_stockists: number;
+            /** Direct Total */
+            direct_total: number;
+            /** Via Mr Doctors */
+            via_mr_doctors: number;
+            /** Via Mr Chemists */
+            via_mr_chemists: number;
+            /** Via Mr Stockists */
+            via_mr_stockists: number;
+            /** Via Mr Total */
+            via_mr_total: number;
+            /** Grand Total Distinct */
+            grand_total_distinct: number;
         };
         /**
          * ManagerDashboardResponse
@@ -9489,6 +9691,34 @@ export interface components {
              * @default 0
              */
             matched: number;
+        };
+        /**
+         * UnassignedCustomerItem
+         * @description One row of the Admin review worklist.
+         */
+        UnassignedCustomerItem: {
+            /** Customer Type */
+            customer_type: string;
+            /** Customer Id */
+            customer_id: number;
+            /** Customer Code */
+            customer_code?: string | null;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Is Active */
+            customer_is_active: boolean;
+            /** Original Creator Id */
+            original_creator_id?: number | null;
+            /** Original Creator */
+            original_creator?: string | null;
+            /** Origin */
+            origin: string;
+            /** Visit Count */
+            visit_count: number;
+            /** Last Visit Date */
+            last_visit_date?: string | null;
+            /** Distinct Visitors */
+            distinct_visitors: number;
         };
         /**
          * UserCreate
@@ -13216,6 +13446,194 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assignments_api_v1_customers_assignments_get: {
+        parameters: {
+            query?: {
+                status?: "active" | "closed" | "all";
+                employee_id?: number | null;
+                customer_type?: ("DOCTOR" | "CHEMIST" | "STOCKIST") | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_customer_api_v1_customers_assignments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unassigned_customers_api_v1_customers_assignments_unassigned_get: {
+        parameters: {
+            query?: {
+                customer_type?: ("DOCTOR" | "CHEMIST" | "STOCKIST") | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnassignedCustomerItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assignment_summary_api_v1_customers_assignments_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentSummary"];
+                };
+            };
+        };
+    };
+    assignment_history_api_v1_customers_assignments_history_get: {
+        parameters: {
+            query: {
+                customer_type: "DOCTOR" | "CHEMIST" | "STOCKIST";
+                customer_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_assignment_api_v1_customers_assignments__assignment_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AssignmentClose"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentResponse"];
                 };
             };
             /** @description Validation Error */
