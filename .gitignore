@@ -39,3 +39,46 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Environment files (keep the template tracked)
+.env
+.env.*
+!.env.example
+
+# Secrets, credentials
+secrets.json
+credentials.json
+*.keystore
+
+# Logs
+*.log
+logs/
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Build outputs, caches, coverage
+build/
+coverage/
+.vite/
+.gradle/
+.eslintcache
+*.apk
+*.aab
+
+# Local databases and uploads (never commit data)
+*.db
+*.sqlite
+*.sqlite3
+storage/
+uploads/
+
+# Database dumps and backups
+*.bak
+dump.sql
+backup*.sql
+
+# OS files
+Thumbs.db
