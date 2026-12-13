@@ -9903,6 +9903,14 @@ export interface components {
             /** Profile Picture Url */
             profile_picture_url?: string | null;
             current_manager?: components["schemas"]["ManagerSummary"] | null;
+            /** Designation */
+            designation?: string | null;
+            /** Designation Id */
+            designation_id?: number | null;
+            /** Hierarchy Territory */
+            hierarchy_territory?: string | null;
+            /** Designation Status */
+            designation_status?: string | null;
             /** Resignation Date */
             resignation_date?: string | null;
             /** Profile */
@@ -10793,6 +10801,8 @@ export interface operations {
                 search?: string | null;
                 /** @description Filter active/inactive */
                 is_active?: boolean | null;
+                /** @description true = only former employees (Employee Records), false = exclude them, omit = all */
+                resigned?: boolean | null;
                 /** @description Page number */
                 page?: number;
                 /** @description Items per page */
