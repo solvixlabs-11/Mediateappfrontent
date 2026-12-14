@@ -210,9 +210,13 @@ export function MrBuddyHomeScreen() {
       case "route_map":
         navigation.navigate(ROUTES.RouteMap as any);
         break;
-      case "tour_plan":
-        navigation.navigate(ROUTES.TourPlanner as any);
+      case "tour_plan": {
+        // The old Tour Planner is retired: Admin reviews Monthly Tour Plans, everyone else plans their own month.
+        const role = (user?.role || "MR").toUpperCase();
+        const admin = role === "ADMIN" || role === "ERP ADMIN";
+        navigation.navigate((admin ? ROUTES.TeamTourPlans : ROUTES.MonthlyTourPlan) as any);
         break;
+      }
       case "meeting":
         navigation.navigate(ROUTES.Meetings as any);
         break;
@@ -880,16 +884,19 @@ export function MrBuddyHomeScreen() {
             <Text style={styles.iconTileLabel}>Meeting</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => handleCardPress("tour_plan")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="calendar" size={22} color={colors.brandBlue} />
-            </View>
-            <Text style={styles.iconTileLabel}>Tour Plan</Text>
-          </TouchableOpacity>
+          {isAdmin ? (
+            <TouchableOpacity
+              style={styles.iconTileItem}
+              onPress={() => handleCardPress("tour_plan")}
+              activeOpacity={0.75}
+              accessibilityLabel="Review Monthly Tour Plans"
+            >
+              <View style={styles.roundIconPlate}>
+                <Feather name="calendar" size={22} color={colors.brandBlue} />
+              </View>
+              <Text style={styles.iconTileLabel}>Tour Plans</Text>
+            </TouchableOpacity>
+          ) : null}
 
           {!isAdmin ? (
             <TouchableOpacity

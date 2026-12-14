@@ -10,7 +10,6 @@ import { RootStackParamList } from "./types";
 // Registered stack screens
 import { MonthlyTourPlanScreen } from "../features/tourplan/screens/MonthlyTourPlanScreen";
 import { TeamPlansScreen } from "../features/tourplan/screens/TeamPlansScreen";
-import { TourPlannerScreen } from "../features/tours/screens/TourPlannerScreen";
 import { MeetingsScreen } from "../features/meetings/screens/MeetingsScreen";
 import { RouteMapScreen } from "../features/routemap/screens/RouteMapScreen";
 import { LeaveListScreen } from "../features/leaves/screens/LeaveListScreen";
@@ -58,7 +57,6 @@ export function RootNavigator() {
             <Stack.Screen name={ROUTES.AppTabs as any} component={RoleTabNavigator} />
 
             {/* Core Feature Modals & Push Screens */}
-            <Stack.Screen name={ROUTES.TourPlanner as any} component={TourPlannerScreen} />
             <Stack.Screen name={ROUTES.MonthlyTourPlan as any} component={MonthlyTourPlanScreen} />
             <Stack.Screen name={ROUTES.TeamTourPlans as any} component={TeamPlansScreen} />
             <Stack.Screen name={ROUTES.Meetings as any} component={MeetingsScreen} />

@@ -34,11 +34,19 @@ import {
   incompleteDates,
   monthDates,
   shiftMonth,
+  toggleId,
   weekdayShort,
 } from "../utils/planDates";
 
-type DayType = "WORKING" | "WEEKLY_OFF" | "HOLIDAY";
-const DAY_LABEL: Record<DayType, string> = { WORKING: "Working", WEEKLY_OFF: "Weekly off", HOLIDAY: "Holiday" };
+type DayType = "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
+const DAY_LABEL: Record<DayType, string> = {
+  WORKING: "Working",
+  WEEKLY_OFF: "Weekly off",
+  HOLIDAY: "Holiday",
+  LEAVE: "Leave",
+  MEETING: "Meeting",
+};
+const NON_WORKING = { area_ids: [], area_request_ids: [], working_with_user_ids: [], area_id: null, area_request_id: null, working_with_user_id: null };
 
 const STATUS_STYLE: Record<string, { bg: string; fg: string; label: string }> = {
   NOT_CREATED: { bg: colors.bluePastel, fg: colors.brandBlue, label: "Not created" },
@@ -150,15 +158,43 @@ export function MonthlyTourPlanScreen() {
     }
   };
 
-  const requestChange = (entryId: number, area: AreaRef) => {
+  const decider = reviewer?.manager ? reviewer.manager.name : "Admin";
+
+  /** Fill dates that are not planned yet with holidays, weekly offs, approved leave and meetings from the server. */
+  const prefill = async () => {
+    try {
+      setBusy(true);
+      const out = await tourPlanApi.prefill(ym.year, ym.month);
+      const free = out.days.filter((d) => !draft[d.work_date]);
+      if (!free.length) {
+        Alert.alert("Nothing to pre-fill", "Every holiday, weekly off, leave and meeting date is already planned.");
+        return;
+      }
+      setDraft((cur) => {
+        const next = { ...cur };
+        free.forEach((d) => {
+          next[d.work_date] = { work_date: d.work_date, day_type: d.day_type, ...NON_WORKING, remarks: d.label ?? null } as EntryInput;
+        });
+        return next;
+      });
+      setDirty(true);
+      Alert.alert("Pre-filled", `${free.length} date(s) filled. Review them and save the draft.`);
+    } catch (e) {
+      Alert.alert("Could not pre-fill", errorText(e, "Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const requestChange = (entryId: number, area: AreaRef, fromAreaId?: number | null) => {
     Alert.prompt?.(
       "Request area change",
-      `Why do you need to work in ${area.name}? Admin decides this request.`,
+      `Why do you need to work in ${area.name}? ${decider} decides this request.`,
       async (reason) => {
         if (!reason || reason.trim().length < 3) return;
         try {
-          await tourPlanApi.requestChange(entryId, { to_area_id: area.id, reason: reason.trim() });
-          Alert.alert("Requested", "Your area-change request was sent to Admin.");
+          await tourPlanApi.requestChange(entryId, { to_area_id: area.id, from_area_id: fromAreaId ?? null, reason: reason.trim() });
+          Alert.alert("Requested", `Your area-change request was sent to ${decider}.`);
           void load();
         } catch (e) {
           Alert.alert("Could not request", errorText(e, "Please try again."));
@@ -238,12 +274,26 @@ export function MonthlyTourPlanScreen() {
               ) : (
                 <Text style={styles.bannerText}>Approver: Admin</Text>
               )}
+              {plan?.submission_deadline ? (
+                <Text style={styles.bannerText}>
+                  {plan.cutoff_override
+                    ? "Late submission allowed by Admin."
+                    : `Submit by ${plan.submission_deadline}${plan.cutoff_passed ? " · deadline passed, ask your Admin to allow a late submission" : ""}`}
+                </Text>
+              ) : null}
               {plan && plan.pending_area_requests > 0 ? (
                 <Text style={styles.bannerText}>
                   {plan.pending_area_requests} new-area request(s) waiting for Admin. Approval of this plan does not approve them.
                 </Text>
               ) : null}
             </View>
+
+            {editable ? (
+              <TouchableOpacity style={styles.link} disabled={busy} onPress={() => void prefill()}>
+                <Feather name="calendar" size={16} color={colors.brandBlue} />
+                <Text style={styles.linkText}>Pre-fill holidays, weekly offs, leave and meetings</Text>
+              </TouchableOpacity>
+            ) : null}
 
             {areas.length === 0 && editable ? (
               <Text style={styles.hint}>
@@ -255,7 +305,13 @@ export function MonthlyTourPlanScreen() {
               const e = draft[d];
               const server = entryByDate.get(d);
               // Show what is in the draft (not only what was last saved), so a fresh pick is visible immediately.
-              const draftArea = e?.area_id ? (areas.find((a) => a.id === e.area_id) ?? server?.area ?? null) : null;
+              const savedAreas = (server?.areas ?? []).map((a) => a.area).filter((a): a is AreaRef => !!a);
+              const draftAreas = (e?.area_ids ?? [])
+                .map((id) => areas.find((a) => a.id === id) ?? savedAreas.find((a) => a.id === id))
+                .filter((a): a is AreaRef => !!a);
+              const requested = (server?.areas ?? []).filter((a) => a.area_request_id && !a.area).map((a) => a.requested_area_name);
+              const areaText = [...draftAreas.map(areaLabel), ...requested].filter(Boolean).join(" · ");
+              const people = server?.working_with_people ?? [];
               return (
                 <TouchableOpacity
                   key={d}
@@ -271,23 +327,22 @@ export function MonthlyTourPlanScreen() {
                     {e ? (
                       <>
                         <Text style={styles.rowTitle}>
-                          {e.day_type === "WORKING"
-                            ? (draftArea ? areaLabel(draftArea) : e.area_request_id ? server?.requested_area_name : null) ?? "Choose an area"
-                            : DAY_LABEL[e.day_type as DayType]}
+                          {e.day_type === "WORKING" ? areaText || "Choose an area" : DAY_LABEL[e.day_type as DayType]}
                         </Text>
                         {server?.area_kind && server.area_kind !== "ASSIGNED" ? (
                           <Text style={styles.rowSub}>New area · {server.area_request_status?.toLowerCase()}</Text>
                         ) : null}
-                        {server?.working_with ? (
-                          <Text style={styles.rowSub}>With {server.working_with.name}</Text>
+                        {people.length ? (
+                          <Text style={styles.rowSub}>With {people.map((p) => p.name).join(", ")}</Text>
                         ) : null}
+                        {server && server.deviations > 0 ? <Text style={styles.rowSub}>Route deviation on this day</Text> : null}
                         {server?.pending_change_request_id ? <Text style={styles.rowSub}>Area change requested</Text> : null}
                       </>
                     ) : (
                       <Text style={styles.rowEmpty}>{editable ? "Tap to plan" : "Not planned"}</Text>
                     )}
                   </View>
-                  {e && e.day_type === "WORKING" && !e.area_id && !e.area_request_id ? (
+                  {e && e.day_type === "WORKING" && missing.includes(d) ? (
                     <Feather name="alert-circle" size={18} color={colors.accentRed} />
                   ) : (
                     <Feather name="chevron-right" size={18} color={colors.textFaint} />
@@ -348,7 +403,7 @@ export function MonthlyTourPlanScreen() {
                   onPress={() =>
                     setEntry(editDate, {
                       day_type: t,
-                      ...(t !== "WORKING" ? { area_id: null, area_request_id: null, working_with_user_id: null } : {}),
+                      ...(t !== "WORKING" ? NON_WORKING : {}),
                     })
                   }
                 >
@@ -359,19 +414,22 @@ export function MonthlyTourPlanScreen() {
 
             {selected?.day_type === "WORKING" ? (
               <>
-                <Text style={styles.label}>Working area</Text>
+                <Text style={styles.label}>Working areas (up to 5)</Text>
                 <View style={styles.chips}>
-                  {areas.map((a) => (
-                    <TouchableOpacity
-                      key={a.id}
-                      style={[styles.chip, selected.area_id === a.id && styles.chipOn]}
-                      onPress={() => setEntry(editDate, { area_id: a.id, area_request_id: null })}
-                    >
-                      <Text style={[styles.chipText, selected.area_id === a.id && styles.chipTextOn]}>{areaLabel(a)}</Text>
-                    </TouchableOpacity>
-                  ))}
+                  {areas.map((a) => {
+                    const on = (selected.area_ids ?? []).includes(a.id);
+                    return (
+                      <TouchableOpacity
+                        key={a.id}
+                        style={[styles.chip, on && styles.chipOn]}
+                        onPress={() => setEntry(editDate, { area_ids: toggleId(selected.area_ids, a.id), area_id: null })}
+                      >
+                        <Text style={[styles.chipText, on && styles.chipTextOn]}>{areaLabel(a)}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
-                {selected.area_request_id ? (
+                {(selected.area_request_ids?.length ?? 0) > 0 ? (
                   <Text style={styles.hint}>
                     A new-area request is attached to this day. Admin decides it; this plan is not approval for the area.
                   </Text>
@@ -386,29 +444,33 @@ export function MonthlyTourPlanScreen() {
                   <Text style={styles.linkText}>My area is not listed — request a new area</Text>
                 </TouchableOpacity>
 
-                {reviewer?.manager ? (
+                {(plan?.working_with_options ?? []).length ? (
                   <>
                     <Text style={styles.label}>Working with</Text>
                     <View style={styles.chips}>
                       <TouchableOpacity
-                        style={[styles.chip, !selected.working_with_user_id && styles.chipOn]}
-                        onPress={() => setEntry(editDate, { working_with_user_id: null })}
+                        style={[styles.chip, !(selected.working_with_user_ids?.length) && styles.chipOn]}
+                        onPress={() => setEntry(editDate, { working_with_user_ids: [], working_with_user_id: null })}
                       >
-                        <Text style={[styles.chipText, !selected.working_with_user_id && styles.chipTextOn]}>Alone</Text>
+                        <Text style={[styles.chipText, !(selected.working_with_user_ids?.length) && styles.chipTextOn]}>Alone</Text>
                       </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.chip, selected.working_with_user_id === reviewer.manager.id && styles.chipOn]}
-                        onPress={() => setEntry(editDate, { working_with_user_id: reviewer.manager!.id })}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            selected.working_with_user_id === reviewer.manager.id && styles.chipTextOn,
-                          ]}
-                        >
-                          {reviewer.manager.name}
-                        </Text>
-                      </TouchableOpacity>
+                      {(plan?.working_with_options ?? []).map((p) => {
+                        const on = (selected.working_with_user_ids ?? []).includes(p.id);
+                        return (
+                          <TouchableOpacity
+                            key={p.id}
+                            style={[styles.chip, on && styles.chipOn]}
+                            onPress={() =>
+                              setEntry(editDate, {
+                                working_with_user_ids: toggleId(selected.working_with_user_ids, p.id),
+                                working_with_user_id: null,
+                              })
+                            }
+                          >
+                            <Text style={[styles.chipText, on && styles.chipTextOn]}>{p.name}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
                     </View>
                   </>
                 ) : null}
@@ -434,13 +496,17 @@ export function MonthlyTourPlanScreen() {
         ) : editDate && selectedServer?.day_type === "WORKING" && status === "APPROVED" ? (
           <View>
             <Text style={styles.hint}>
-              This plan is approved. To work in a different assigned area on this day, ask Admin for a change.
+              This plan is approved. To work in a different assigned area on this day, ask {decider} for a change.
             </Text>
             <View style={styles.chips}>
               {areas
-                .filter((a) => a.id !== selectedServer.area?.id)
+                .filter((a) => !(selectedServer.areas ?? []).some((x) => x.area?.id === a.id) && a.id !== selectedServer.area?.id)
                 .map((a) => (
-                  <TouchableOpacity key={a.id} style={styles.chip} onPress={() => requestChange(selectedServer.id, a)}>
+                  <TouchableOpacity
+                    key={a.id}
+                    style={styles.chip}
+                    onPress={() => requestChange(selectedServer.id, a, selectedServer.area?.id ?? null)}
+                  >
                     <Text style={styles.chipText}>{areaLabel(a)}</Text>
                   </TouchableOpacity>
                 ))}
@@ -474,7 +540,14 @@ export function MonthlyTourPlanScreen() {
               ym.month,
               draftToEntries({
                 ...complete,
-                [editDate]: { work_date: editDate, day_type: "WORKING", area_id: null, area_request_id: req.id },
+                [editDate]: {
+                  ...(draft[editDate] ?? {}),
+                  work_date: editDate,
+                  day_type: "WORKING",
+                  area_id: null,
+                  area_request_id: null,
+                  area_request_ids: [...(draft[editDate]?.area_request_ids ?? []), req.id],
+                } as EntryInput,
               }),
             );
             setPlan(saved);

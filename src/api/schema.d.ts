@@ -2294,30 +2294,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/standard-route-charts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Standard Route Charts
-         * @description Fetch all standard route charts.
-         */
-        get: operations["list_standard_route_charts_api_v1_standard_route_charts_get"];
-        put?: never;
-        /**
-         * Create a Standard Route Chart (Draft or Applied)
-         * @description Create a new standard route chart.
-         */
-        post: operations["create_standard_route_chart_api_v1_standard_route_charts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/employee-area-assignments": {
         parameters: {
             query?: never;
@@ -2517,7 +2493,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask Admin to change an approved day's area */
+        /** Ask to change an approved day's area (MR: their Manager decides) */
         post: operations["create_change_request_api_v1_tour_plans_entries__entry_id__change_requests_post"];
         delete?: never;
         options?: never;
@@ -2551,7 +2527,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Decide an area change (Admin) */
+        /** Decide an area change (Admin, or the MR's current Manager) */
         post: operations["decide_change_request_api_v1_tour_plans_change_requests__change_id__decide_post"];
         delete?: never;
         options?: never;
@@ -2621,6 +2597,57 @@ export interface paths {
         get: operations["all_history_api_v1_tour_plans_history_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/me/{year}/{month}/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggested holidays, weekly offs, approved leave and meetings for my month (saves nothing) */
+        get: operations["my_prefill_api_v1_tour_plans_me__year___month__prefill_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/admin/{employee_id}/{year}/{month}/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin: suggested non-working days of an employee's month (saves nothing) */
+        get: operations["admin_prefill_api_v1_tour_plans_admin__employee_id___year___month__prefill_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/admin/{employee_id}/{year}/{month}/cutoff-override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin: allow a plan to be submitted after the submission deadline (reason required) */
+        post: operations["admin_cutoff_override_api_v1_tour_plans_admin__employee_id___year___month__cutoff_override_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3892,6 +3919,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List holidays (national ones plus the given state's) */
+        get: operations["list_holidays_api_v1_holidays_get"];
+        put?: never;
+        /** Add a holiday (Admin) */
+        post: operations["create_holiday_api_v1_holidays_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holidays/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Holiday types for pickers */
+        get: operations["holiday_types_api_v1_holidays_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holidays/{holiday_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a holiday (Admin) */
+        put: operations["update_holiday_api_v1_holidays__holiday_id__put"];
+        post?: never;
+        /** Remove a holiday (Admin) */
+        delete: operations["delete_holiday_api_v1_holidays__holiday_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/visits/delete-preview": {
         parameters: {
             query?: never;
@@ -5128,6 +5208,8 @@ export interface components {
         ChangeRequestCreate: {
             /** To Area Id */
             to_area_id: number;
+            /** From Area Id */
+            from_area_id?: number | null;
             /** Reason */
             reason: string;
         };
@@ -5171,6 +5253,11 @@ export interface components {
             decided_at?: string | null;
             /** Decision Remarks */
             decision_remarks?: string | null;
+            /**
+             * Can Decide
+             * @default false
+             */
+            can_decide: boolean;
         };
         /**
          * ChemistCreate
@@ -5424,6 +5511,11 @@ export interface components {
              * @default 0
              */
             pending_follow_ups: number;
+        };
+        /** CutoffOverride */
+        CutoffOverride: {
+            /** Remarks */
+            remarks: string;
         };
         /**
          * DcrDailySummary
@@ -5825,6 +5917,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Plan Entry Id */
+            plan_entry_id?: number | null;
         };
         /**
          * DeviceInfo
@@ -6221,7 +6315,24 @@ export interface components {
             /** Metrics */
             metrics?: components["schemas"]["MetricCardRowItem"][];
         };
-        /** EntryInput */
+        /** EntryAreaOut */
+        EntryAreaOut: {
+            area?: components["schemas"]["AreaRef"] | null;
+            /** Area Kind */
+            area_kind?: ("ASSIGNED" | "REQUEST_PENDING" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "REQUEST_WITHDRAWN") | null;
+            /** Area Request Id */
+            area_request_id?: number | null;
+            /** Area Request Status */
+            area_request_status?: ("PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN") | null;
+            /** Requested Area Name */
+            requested_area_name?: string | null;
+        };
+        /**
+         * EntryInput
+         * @description One plan day. A working day has one or more areas (assigned areas and/or new-area requests) and zero or more
+         *     Working With people. The single ``area_id`` / ``area_request_id`` / ``working_with_user_id`` fields are still
+         *     accepted (older clients); they are merged with the lists, in front of them.
+         */
         EntryInput: {
             /**
              * Work Date
@@ -6233,17 +6344,27 @@ export interface components {
              * @default WORKING
              * @enum {string}
              */
-            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY";
+            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
             /** Area Id */
             area_id?: number | null;
             /** Area Request Id */
             area_request_id?: number | null;
             /** Working With User Id */
             working_with_user_id?: number | null;
+            /** Area Ids */
+            area_ids?: number[];
+            /** Area Request Ids */
+            area_request_ids?: number[];
+            /** Working With User Ids */
+            working_with_user_ids?: number[];
             /** Remarks */
             remarks?: string | null;
         };
-        /** EntryOut */
+        /**
+         * EntryOut
+         * @description ``area`` / ``area_kind`` / ``working_with`` describe the day's FIRST area and person (older clients);
+         *     ``areas`` and ``working_with_people`` are the full lists.
+         */
         EntryOut: {
             /** Id */
             id: number;
@@ -6256,7 +6377,7 @@ export interface components {
              * Day Type
              * @enum {string}
              */
-            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY";
+            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
             area?: components["schemas"]["AreaRef"] | null;
             /** Area Kind */
             area_kind?: ("ASSIGNED" | "REQUEST_PENDING" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "REQUEST_WITHDRAWN") | null;
@@ -6267,10 +6388,19 @@ export interface components {
             /** Requested Area Name */
             requested_area_name?: string | null;
             working_with?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Areas */
+            areas?: components["schemas"]["EntryAreaOut"][];
+            /** Working With People */
+            working_with_people?: components["schemas"]["TourPlanPersonRef"][];
             /** Remarks */
             remarks?: string | null;
             /** Pending Change Request Id */
             pending_change_request_id?: number | null;
+            /**
+             * Deviations
+             * @default 0
+             */
+            deviations: number;
         };
         /**
          * FileResponse
@@ -6578,6 +6708,61 @@ export interface components {
             detail?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** HolidayIn */
+        HolidayIn: {
+            /**
+             * Holiday Date
+             * Format: date
+             */
+            holiday_date: string;
+            /** Name */
+            name: string;
+            /**
+             * Holiday Type
+             * @default NATIONAL
+             * @enum {string}
+             */
+            holiday_type: "NATIONAL" | "GAZETTED" | "STATE" | "COMPANY" | "OPTIONAL";
+            /**
+             * State Id
+             * @description NULL = applies in every state
+             */
+            state_id?: number | null;
+            /** Remarks */
+            remarks?: string | null;
+        };
+        /** HolidayOut */
+        HolidayOut: {
+            /** Id */
+            id: number;
+            /**
+             * Holiday Date
+             * Format: date
+             */
+            holiday_date: string;
+            /** Name */
+            name: string;
+            /** Holiday Type */
+            holiday_type: string;
+            /** State Id */
+            state_id?: number | null;
+            /** State Name */
+            state_name?: string | null;
+            /** Remarks */
+            remarks?: string | null;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /**
+         * HolidayTypeOption
+         * @description One holiday type for pickers (a plain list so generic option loaders can read it).
+         */
+        HolidayTypeOption: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /**
          * HospitalCreate
@@ -8959,6 +9144,16 @@ export interface components {
              */
             holidays: number;
             /**
+             * Leaves
+             * @default 0
+             */
+            leaves: number;
+            /**
+             * Meetings
+             * @default 0
+             */
+            meetings: number;
+            /**
              * Can Decide
              * @default false
              */
@@ -8996,6 +9191,27 @@ export interface components {
              * @default 1
              */
             row_version: number;
+            /** Working With Options */
+            working_with_options?: components["schemas"]["TourPlanPersonRef"][];
+            /** Submission Deadline */
+            submission_deadline?: string | null;
+            /**
+             * Cutoff Passed
+             * @default false
+             */
+            cutoff_passed: boolean;
+            /**
+             * Cutoff Override
+             * @default false
+             */
+            cutoff_override: boolean;
+            /** Cutoff Override Reason */
+            cutoff_override_reason?: string | null;
+            /**
+             * Can Override Cutoff
+             * @default false
+             */
+            can_override_cutoff: boolean;
         };
         /**
          * PlanSave
@@ -9061,6 +9277,16 @@ export interface components {
              * @default 0
              */
             holidays: number;
+            /**
+             * Leaves
+             * @default 0
+             */
+            leaves: number;
+            /**
+             * Meetings
+             * @default 0
+             */
+            meetings: number;
             /**
              * Can Decide
              * @default false
@@ -9219,6 +9445,38 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** PrefillDay */
+        PrefillDay: {
+            /**
+             * Work Date
+             * Format: date
+             */
+            work_date: string;
+            /**
+             * Day Type
+             * @enum {string}
+             */
+            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "HOLIDAY" | "WEEKLY_OFF" | "LEAVE" | "MEETING";
+            /** Label */
+            label: string;
+        };
+        /**
+         * PrefillOut
+         * @description Suggested non-working days for a month. Nothing is saved: the client merges them into the draft.
+         */
+        PrefillOut: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Days */
+            days: components["schemas"]["PrefillDay"][];
         };
         /**
          * ProfileUpdateRequest
@@ -9850,89 +10108,6 @@ export interface components {
              * @description Audit reason for change
              */
             reason?: string | null;
-        };
-        /**
-         * StandardRouteChartCreateRequest
-         * @description Payload to create a Standard Route Chart (Draft or Applied).
-         */
-        StandardRouteChartCreateRequest: {
-            /** Emp Id */
-            emp_id?: number | null;
-            /** Territory Id */
-            territory_id?: number | null;
-            /**
-             * Name
-             * @description Route name
-             */
-            name: string;
-            /** City */
-            city?: string | null;
-            /**
-             * Allowance
-             * @description HEAD QUARTERS, EX-STATION, OUT-STATION
-             * @default HEAD QUARTERS
-             */
-            allowance: string;
-            /**
-             * Mode
-             * @description Bike, Car, Bus, Train, Flight
-             * @default Bike
-             */
-            mode: string;
-            /**
-             * Field Type
-             * @description Field Work, Meeting, Transit, Holiday, Sunday
-             * @default Field Work
-             */
-            field_type: string;
-            /**
-             * Status
-             * @description DRAFT, APPLIED
-             * @default DRAFT
-             */
-            status: string;
-            /** Details */
-            details?: string | null;
-        };
-        /**
-         * StandardRouteChartResponse
-         * @description Standard Route Chart details response.
-         */
-        StandardRouteChartResponse: {
-            /** Id */
-            id: number;
-            /** Emp Id */
-            emp_id?: number | null;
-            /** Emp Name */
-            emp_name?: string | null;
-            /** Territory Id */
-            territory_id?: number | null;
-            /** Territory Name */
-            territory_name?: string | null;
-            /** Name */
-            name: string;
-            /** City */
-            city?: string | null;
-            /** Allowance */
-            allowance: string;
-            /** Mode */
-            mode: string;
-            /** Field Type */
-            field_type: string;
-            /** Status */
-            status: string;
-            /** Details */
-            details?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /**
          * StateCreate
@@ -15964,70 +16139,6 @@ export interface operations {
             };
         };
     };
-    list_standard_route_charts_api_v1_standard_route_charts_get: {
-        parameters: {
-            query?: {
-                status?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StandardRouteChartResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_standard_route_chart_api_v1_standard_route_charts_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StandardRouteChartCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StandardRouteChartResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_assignments_api_v1_employee_area_assignments_get: {
         parameters: {
             query?: {
@@ -16707,6 +16818,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanHistoryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_prefill_api_v1_tour_plans_me__year___month__prefill_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrefillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_prefill_api_v1_tour_plans_admin__employee_id___year___month__prefill_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrefillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_cutoff_override_api_v1_tour_plans_admin__employee_id___year___month__cutoff_override_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CutoffOverride"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
                 };
             };
             /** @description Validation Error */
@@ -19054,6 +19267,156 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeviationResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_holidays_api_v1_holidays_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+                month?: number | null;
+                state_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_holiday_api_v1_holidays_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    holiday_types_api_v1_holidays_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayTypeOption"][];
+                };
+            };
+        };
+    };
+    update_holiday_api_v1_holidays__holiday_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holiday_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_holiday_api_v1_holidays__holiday_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holiday_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

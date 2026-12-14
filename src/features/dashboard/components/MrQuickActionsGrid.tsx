@@ -22,13 +22,13 @@ export function MrQuickActionsGrid({
       </View>
 
       <View style={styles.quickActionsGrid}>
-        {/* Tile 2: Plan Tour / Visit */}
+        {/* Tile 2: Monthly Tour Plan (the old Tour Planner is retired) */}
         <TouchableOpacity
           style={[styles.actionTile, !isCheckedIn && styles.actionTileLocked]}
           activeOpacity={0.8}
           onPress={() => {
             onRequirePunchIn(() => {
-              if (navigation) navigation.navigate(ROUTES.TourPlanner);
+              if (navigation) navigation.navigate(ROUTES.MonthlyTourPlan);
             });
           }}
         >
@@ -36,7 +36,7 @@ export function MrQuickActionsGrid({
             <View style={[styles.tileIconCircle, { backgroundColor: "#DBEAFE" }]}>
               <Ionicons name="calendar-outline" size={20} color="#2563EB" />
             </View>
-            <Text style={styles.tileTitle}>Plan Tour / TP</Text>
+            <Text style={styles.tileTitle}>Monthly Tour Plan</Text>
           </View>
           {!isCheckedIn ? (
             <View style={styles.lockTag}>

@@ -13,6 +13,8 @@ export type MyAreasOut = S["MyAreasOut"];
 export type AreaRequestOut = S["AreaRequestOut"];
 export type EntryInput = S["EntryInput"];
 export type AreaRequestCreate = S["AreaRequestCreate"];
+export type PrefillOut = S["PrefillOut"];
+export type ChangeRequestOut = S["ChangeRequestOut"];
 
 /**
  * Message for a failed *load*. A 5xx (or a missing route) on these endpoints means the server has not been set up for
@@ -43,11 +45,14 @@ export const tourPlanApi = {
     (await apiClient.put<PlanOut>(`${BASE}/me/${year}/${month}`, { entries })).data,
   submitPlan: async (year: number, month: number): Promise<PlanOut> =>
     (await apiClient.post<PlanOut>(`${BASE}/me/${year}/${month}/submit`)).data,
+  /** Holidays, weekly offs, approved leave and meetings of the month (suggestions only; nothing is saved). */
+  prefill: async (year: number, month: number): Promise<PrefillOut> =>
+    (await apiClient.get<PrefillOut>(`${BASE}/me/${year}/${month}/prefill`)).data,
   requestArea: async (body: AreaRequestCreate): Promise<AreaRequestOut> =>
     (await apiClient.post<AreaRequestOut>(`${BASE}/area-requests`, body)).data,
   withdrawAreaRequest: async (id: number): Promise<AreaRequestOut> =>
     (await apiClient.post<AreaRequestOut>(`${BASE}/area-requests/${id}/withdraw`)).data,
-  requestChange: async (entryId: number, body: { to_area_id: number; reason: string }) =>
+  requestChange: async (entryId: number, body: { to_area_id: number; from_area_id?: number | null; reason: string }) =>
     (await apiClient.post(`${BASE}/entries/${entryId}/change-requests`, body)).data,
   // Manager review
   teamPlans: async (params: { year?: number; month?: number; status?: string }): Promise<PlanList> =>
@@ -59,4 +64,9 @@ export const tourPlanApi = {
     (await apiClient.post<PlanOut>(`${BASE}/${id}/reject`, { remarks })).data,
   returnForCorrection: async (id: number, remarks: string): Promise<PlanOut> =>
     (await apiClient.post<PlanOut>(`${BASE}/${id}/return`, { remarks })).data,
+  // Area-change requests: an MR's request is decided by the MR's current Manager (or Admin)
+  changeRequests: async (status = "PENDING"): Promise<ChangeRequestOut[]> =>
+    (await apiClient.get<ChangeRequestOut[]>(`${BASE}/change-requests`, { params: { status, limit: 100 } })).data,
+  decideChangeRequest: async (id: number, body: { decision: "APPROVED" | "REJECTED"; remarks?: string }) =>
+    (await apiClient.post<ChangeRequestOut>(`${BASE}/change-requests/${id}/decide`, body)).data,
 };

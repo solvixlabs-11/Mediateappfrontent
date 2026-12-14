@@ -330,6 +330,8 @@ export function ReportResultScreen() {
               <View style={styles.loadingMore}>
                 <Loader message="Loading more entries..." />
               </View>
+            ) : meta?.footer ? (
+              <Text style={styles.footerNote}>{String(meta.footer)}</Text>
             ) : undefined
           }
         />
@@ -423,6 +425,11 @@ const styles = StyleSheet.create({
   },
   summarySection: {
     marginBottom: spacing.md,
+  },
+  footerNote: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    padding: spacing.md,
   },
   summaryTitle: {
     ...typography.caption,

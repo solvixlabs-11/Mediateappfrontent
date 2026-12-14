@@ -1,5 +1,6 @@
 import {
-  canPlanMonth, daysInMonth, draftToEntries, entriesToDraft, incompleteDates, monthDates, shiftMonth,
+  MAX_PER_DAY, canPlanMonth, daysInMonth, draftToEntries, entriesToDraft, incompleteDates, monthDates, shiftMonth,
+  toggleId,
 } from "../planDates";
 
 describe("planDates", () => {
@@ -35,7 +36,29 @@ describe("planDates", () => {
     const draft = entriesToDraft([
       { id: 1, work_date: "2026-12-05", day_type: "WORKING", area: { id: 4 }, area_request_id: 11 },
     ] as never);
-    expect(draft["2026-12-05"].area_id).toBeNull();
-    expect(draft["2026-12-05"].area_request_id).toBe(11);
+    expect(draft["2026-12-05"].area_ids).toEqual([]);
+    expect(draft["2026-12-05"].area_request_ids).toEqual([11]);
+  });
+
+  it("reads every area and Working With person of a day", () => {
+    const draft = entriesToDraft([
+      {
+        id: 2, work_date: "2026-12-06", day_type: "WORKING", area: { id: 4 },
+        areas: [{ area: { id: 4 } }, { area: { id: 7 } }, { area: null, area_request_id: 12 }],
+        working_with: { id: 30 }, working_with_people: [{ id: 30 }, { id: 31 }],
+      },
+    ] as never);
+    const day = draft["2026-12-06"];
+    expect(day.area_ids).toEqual([4, 7]);
+    expect(day.area_request_ids).toEqual([12]);
+    expect(day.working_with_user_ids).toEqual([30, 31]);
+    expect(incompleteDates(draft)).toEqual([]);
+  });
+
+  it("toggles ids within the per-day limit", () => {
+    expect(toggleId([1, 2], 2)).toEqual([1]);
+    expect(toggleId(undefined, 3)).toEqual([3]);
+    const full = Array.from({ length: MAX_PER_DAY }, (_, i) => i + 1);
+    expect(toggleId(full, 99)).toEqual(full);
   });
 });
