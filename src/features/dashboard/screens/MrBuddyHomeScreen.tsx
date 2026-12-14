@@ -891,6 +891,34 @@ export function MrBuddyHomeScreen() {
             <Text style={styles.iconTileLabel}>Tour Plan</Text>
           </TouchableOpacity>
 
+          {!isAdmin ? (
+            <TouchableOpacity
+              style={styles.iconTileItem}
+              onPress={() => navigation.navigate("MonthlyTourPlan" as any)}
+              activeOpacity={0.75}
+              accessibilityLabel="Open Monthly Tour Plan"
+            >
+              <View style={styles.roundIconPlate}>
+                <Feather name="calendar" size={22} color={colors.successGreen} />
+              </View>
+              <Text style={styles.iconTileLabel}>Monthly Plan</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          {userRole === "MANAGER" ? (
+            <TouchableOpacity
+              style={styles.iconTileItem}
+              onPress={() => navigation.navigate("TeamTourPlans" as any)}
+              activeOpacity={0.75}
+              accessibilityLabel="Open Team Tour Plans"
+            >
+              <View style={styles.roundIconPlate}>
+                <Feather name="check-square" size={22} color={colors.orange} />
+              </View>
+              <Text style={styles.iconTileLabel}>Team Plans</Text>
+            </TouchableOpacity>
+          ) : null}
+
           <TouchableOpacity
             style={styles.iconTileItem}
             onPress={() => handleCardPress("manage_leave")}

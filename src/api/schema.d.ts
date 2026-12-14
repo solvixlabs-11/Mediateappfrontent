@@ -2318,6 +2318,452 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employee-area-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List area assignments, current and history (Admin) */
+        get: operations["list_assignments_api_v1_employee_area_assignments_get"];
+        put?: never;
+        /** Assign one or more areas to an MR or Manager (Admin) */
+        post: operations["assign_areas_api_v1_employee_area_assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employee-area-assignments/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** MR/Manager employees with no area assigned (Admin) */
+        get: operations["assignment_gaps_api_v1_employee_area_assignments_gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employee-area-assignments/{assignment_id}/unassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close an area assignment (Admin) */
+        post: operations["unassign_area_api_v1_employee_area_assignments__assignment_id__unassign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/my-areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Areas assigned to me (Admin may pass employee_id) */
+        get: operations["my_areas_api_v1_tour_plans_my_areas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/me/reviewer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who approves my plan / Working With choice */
+        get: operations["my_reviewer_api_v1_tour_plans_me_reviewer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/me/{year}/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My plan for a month (empty shell if none yet) */
+        get: operations["get_my_plan_api_v1_tour_plans_me__year___month__get"];
+        /** Save my monthly plan as a draft */
+        put: operations["save_my_plan_api_v1_tour_plans_me__year___month__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/me/{year}/{month}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit my monthly plan for approval */
+        post: operations["submit_my_plan_api_v1_tour_plans_me__year___month__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/without-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employees with no submitted plan for a month */
+        get: operations["without_plan_api_v1_tour_plans_without_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/area-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** New-area requests (scoped by role) */
+        get: operations["list_area_requests_api_v1_tour_plans_area_requests_get"];
+        put?: never;
+        /** Request a new working area */
+        post: operations["create_area_request_api_v1_tour_plans_area_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/area-requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw my pending request */
+        post: operations["withdraw_area_request_api_v1_tour_plans_area_requests__request_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/area-requests/{request_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide a new-area request (Admin) */
+        post: operations["decide_area_request_api_v1_tour_plans_area_requests__request_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/entries/{entry_id}/change-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask Admin to change an approved day's area */
+        post: operations["create_change_request_api_v1_tour_plans_entries__entry_id__change_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/change-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Area change requests (scoped by role) */
+        get: operations["list_change_requests_api_v1_tour_plans_change_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/change-requests/{change_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide an area change (Admin) */
+        post: operations["decide_change_request_api_v1_tour_plans_change_requests__change_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/visit-rejections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visits refused by Tour Plan enforcement / customers without an area */
+        get: operations["visit_rejections_api_v1_tour_plans_visit_rejections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monthly plans. scope=mine | review | all (role-scoped) */
+        get: operations["list_plans_api_v1_tour_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard counts (within the caller's visibility) */
+        get: operations["plan_summary_api_v1_tour_plans_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History across all visible plans (read-only) */
+        get: operations["all_history_api_v1_tour_plans_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/admin/{employee_id}/{year}/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin: an employee's plan for a month (empty shell if none yet) */
+        get: operations["admin_get_plan_api_v1_tour_plans_admin__employee_id___year___month__get"];
+        /** Admin: create / edit an employee's plan on their behalf */
+        put: operations["admin_save_plan_api_v1_tour_plans_admin__employee_id___year___month__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/admin/{employee_id}/{year}/{month}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin: submit an employee's plan on their behalf */
+        post: operations["admin_submit_plan_api_v1_tour_plans_admin__employee_id___year___month__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One monthly plan with its dates */
+        get: operations["get_plan_api_v1_tour_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/{plan_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complete approval / change history */
+        get: operations["plan_history_api_v1_tour_plans__plan_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/{plan_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a submitted plan (own team's MR / Admin for Manager) */
+        post: operations["approve_plan_api_v1_tour_plans__plan_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/{plan_id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return a submitted plan for correction (reason required) */
+        post: operations["return_plan_api_v1_tour_plans__plan_id__return_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/{plan_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin: reopen an approved / rejected / returned plan */
+        post: operations["reopen_plan_api_v1_tour_plans__plan_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tour-plans/{plan_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a submitted plan (reason required) */
+        post: operations["reject_plan_api_v1_tour_plans__plan_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leaves/balance": {
         parameters: {
             query?: never;
@@ -4040,6 +4486,85 @@ export interface components {
              */
             history: components["schemas"]["ApprovalHistoryResponse"][];
         };
+        /** AreaAssignmentClose */
+        AreaAssignmentClose: {
+            /** Notes */
+            notes?: string | null;
+        };
+        /** AreaAssignmentCreate */
+        AreaAssignmentCreate: {
+            /** Employee Id */
+            employee_id: number;
+            /** Area Ids */
+            area_ids: number[];
+            /** Notes */
+            notes?: string | null;
+        };
+        /** AreaAssignmentCreateResult */
+        AreaAssignmentCreateResult: {
+            /** Employee Id */
+            employee_id: number;
+            /** Results */
+            results: components["schemas"]["AreaAssignmentItemResult"][];
+        };
+        /** AreaAssignmentGap */
+        AreaAssignmentGap: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Employee Code */
+            employee_code?: string | null;
+            /** Role */
+            role: string;
+        };
+        /** AreaAssignmentItemResult */
+        AreaAssignmentItemResult: {
+            /** Area Id */
+            area_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ASSIGNED" | "ALREADY_ASSIGNED" | "REJECTED";
+            /** Assignment Id */
+            assignment_id?: number | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AreaAssignmentResponse */
+        AreaAssignmentResponse: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name?: string | null;
+            /** Employee Code */
+            employee_code?: string | null;
+            /** Employee Role */
+            employee_role?: string | null;
+            area?: components["schemas"]["AreaRef"] | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Assigned At
+             * Format: date-time
+             */
+            assigned_at: string;
+            /** Assigned By */
+            assigned_by: number;
+            /** Assigned By Name */
+            assigned_by_name?: string | null;
+            /** Unassigned At */
+            unassigned_at?: string | null;
+            /** Unassigned By */
+            unassigned_by?: number | null;
+            /** Unassigned By Name */
+            unassigned_by_name?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /**
          * AreaCreate
          * @description Payload to create an Area.
@@ -4051,6 +4576,132 @@ export interface components {
             name: string;
             /** Pincode */
             pincode?: string | null;
+        };
+        /**
+         * AreaRef
+         * @description An area with its full State -> District -> City hierarchy (district is optional until cities are linked).
+         */
+        AreaRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Pincode */
+            pincode?: string | null;
+            /** City Id */
+            city_id: number;
+            /** City */
+            city: string;
+            /** District Id */
+            district_id?: number | null;
+            /** District */
+            district?: string | null;
+            /** State Id */
+            state_id: number;
+            /** State */
+            state: string;
+        };
+        /** AreaRequestCreate */
+        AreaRequestCreate: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Planned Date
+             * Format: date
+             */
+            planned_date: string;
+            /** Reason */
+            reason: string;
+            /** Area Id */
+            area_id?: number | null;
+            /** State Id */
+            state_id?: number | null;
+            /** District Id */
+            district_id?: number | null;
+            /** City Id */
+            city_id?: number | null;
+            /** Requested Area Name */
+            requested_area_name?: string | null;
+        };
+        /** AreaRequestDecision */
+        AreaRequestDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "APPROVED" | "REJECTED";
+            /** Remarks */
+            remarks?: string | null;
+            /**
+             * Area Id
+             * @description Master area to link when approving a name-only request
+             */
+            area_id?: number | null;
+            /**
+             * Assign To Employee
+             * @description Also assign the area to the employee now (an explicit Admin action)
+             * @default false
+             */
+            assign_to_employee: boolean;
+        };
+        /** AreaRequestOut */
+        AreaRequestOut: {
+            /** Id */
+            id: number;
+            /** Plan Id */
+            plan_id: number;
+            employee: components["schemas"]["TourPlanPersonRef"];
+            manager?: components["schemas"]["TourPlanPersonRef"] | null;
+            /**
+             * Planned Date
+             * Format: date
+             */
+            planned_date: string;
+            /** Plan Year */
+            plan_year?: number | null;
+            /** Plan Month */
+            plan_month?: number | null;
+            area?: components["schemas"]["AreaRef"] | null;
+            /** State Id */
+            state_id: number;
+            /** State */
+            state?: string | null;
+            /** District Id */
+            district_id?: number | null;
+            /** District */
+            district?: string | null;
+            /** City Id */
+            city_id?: number | null;
+            /** City */
+            city?: string | null;
+            /** Requested Area Name */
+            requested_area_name?: string | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            decided_by?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Decision Remarks */
+            decision_remarks?: string | null;
+            /** Resolved Assignment Id */
+            resolved_assignment_id?: number | null;
+            /**
+             * Employee Has Area
+             * @default false
+             */
+            employee_has_area: boolean;
         };
         /**
          * AreaResponse
@@ -4472,6 +5123,54 @@ export interface components {
             first_invalid_id?: number | null;
             /** Reason */
             reason?: string | null;
+        };
+        /** ChangeRequestCreate */
+        ChangeRequestCreate: {
+            /** To Area Id */
+            to_area_id: number;
+            /** Reason */
+            reason: string;
+        };
+        /** ChangeRequestDecision */
+        ChangeRequestDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "APPROVED" | "REJECTED";
+            /** Remarks */
+            remarks?: string | null;
+        };
+        /** ChangeRequestOut */
+        ChangeRequestOut: {
+            /** Id */
+            id: number;
+            /** Entry Id */
+            entry_id: number;
+            /** Plan Id */
+            plan_id?: number | null;
+            /** Work Date */
+            work_date?: string | null;
+            employee: components["schemas"]["TourPlanPersonRef"];
+            from_area?: components["schemas"]["AreaRef"] | null;
+            to_area?: components["schemas"]["AreaRef"] | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            decided_by?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Decision Remarks */
+            decision_remarks?: string | null;
         };
         /**
          * ChemistCreate
@@ -5522,6 +6221,57 @@ export interface components {
             /** Metrics */
             metrics?: components["schemas"]["MetricCardRowItem"][];
         };
+        /** EntryInput */
+        EntryInput: {
+            /**
+             * Work Date
+             * Format: date
+             */
+            work_date: string;
+            /**
+             * Day Type
+             * @default WORKING
+             * @enum {string}
+             */
+            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY";
+            /** Area Id */
+            area_id?: number | null;
+            /** Area Request Id */
+            area_request_id?: number | null;
+            /** Working With User Id */
+            working_with_user_id?: number | null;
+            /** Remarks */
+            remarks?: string | null;
+        };
+        /** EntryOut */
+        EntryOut: {
+            /** Id */
+            id: number;
+            /**
+             * Work Date
+             * Format: date
+             */
+            work_date: string;
+            /**
+             * Day Type
+             * @enum {string}
+             */
+            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY";
+            area?: components["schemas"]["AreaRef"] | null;
+            /** Area Kind */
+            area_kind?: ("ASSIGNED" | "REQUEST_PENDING" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "REQUEST_WITHDRAWN") | null;
+            /** Area Request Id */
+            area_request_id?: number | null;
+            /** Area Request Status */
+            area_request_status?: ("PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN") | null;
+            /** Requested Area Name */
+            requested_area_name?: string | null;
+            working_with?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Remarks */
+            remarks?: string | null;
+            /** Pending Change Request Id */
+            pending_change_request_id?: number | null;
+        };
         /**
          * FileResponse
          * @description File metadata response.
@@ -5799,6 +6549,35 @@ export interface components {
              * @example development
              */
             environment: string;
+        };
+        /** HistoryOut */
+        HistoryOut: {
+            /** Id */
+            id: number;
+            /** Action */
+            action: string;
+            /** From Status */
+            from_status?: string | null;
+            /** To Status */
+            to_status?: string | null;
+            actor?: components["schemas"]["TourPlanPersonRef"] | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Remarks */
+            remarks?: string | null;
+            /** Entry Id */
+            entry_id?: number | null;
+            /** Area Request Id */
+            area_request_id?: number | null;
+            /** Change Request Id */
+            change_request_id?: number | null;
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * HospitalCreate
@@ -7819,6 +8598,12 @@ export interface components {
             /** Longitude */
             longitude?: number | null;
         };
+        /** MyAreasOut */
+        MyAreasOut: {
+            employee: components["schemas"]["TourPlanPersonRef"];
+            /** Areas */
+            areas: components["schemas"]["AreaRef"][];
+        };
         /**
          * NavigationGroup
          * @description Main navigation category group.
@@ -8068,6 +8853,289 @@ export interface components {
             reg_code?: string | null;
             /** Role */
             role?: string | null;
+        };
+        /** PlanHistoryList */
+        PlanHistoryList: {
+            /** Items */
+            items: components["schemas"]["PlanHistoryRow"][];
+            /** Total */
+            total: number;
+        };
+        /** PlanHistoryRow */
+        PlanHistoryRow: {
+            /** Id */
+            id: number;
+            /** Action */
+            action: string;
+            /** From Status */
+            from_status?: string | null;
+            /** To Status */
+            to_status?: string | null;
+            actor?: components["schemas"]["TourPlanPersonRef"] | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Remarks */
+            remarks?: string | null;
+            /** Entry Id */
+            entry_id?: number | null;
+            /** Area Request Id */
+            area_request_id?: number | null;
+            /** Change Request Id */
+            change_request_id?: number | null;
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
+            /** Plan Id */
+            plan_id: number;
+            employee?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+        };
+        /** PlanList */
+        PlanList: {
+            /** Items */
+            items: components["schemas"]["PlanSummary"][];
+            /** Total */
+            total: number;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Id */
+            id?: number | null;
+            employee: components["schemas"]["TourPlanPersonRef"];
+            /** Owner Role */
+            owner_role: string;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NOT_CREATED" | "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "RETURNED";
+            reviewer?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /** Decided At */
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Decision Remarks */
+            decision_remarks?: string | null;
+            /**
+             * Submission Count
+             * @default 0
+             */
+            submission_count: number;
+            /**
+             * Entry Count
+             * @default 0
+             */
+            entry_count: number;
+            /**
+             * Working Days
+             * @default 0
+             */
+            working_days: number;
+            /**
+             * Pending Area Requests
+             * @default 0
+             */
+            pending_area_requests: number;
+            /**
+             * Weekly Offs
+             * @default 0
+             */
+            weekly_offs: number;
+            /**
+             * Holidays
+             * @default 0
+             */
+            holidays: number;
+            /**
+             * Can Decide
+             * @default false
+             */
+            can_decide: boolean;
+            /**
+             * Can Return
+             * @default false
+             */
+            can_return: boolean;
+            /**
+             * Can Reopen
+             * @default false
+             */
+            can_reopen: boolean;
+            /**
+             * Can Admin Edit
+             * @default false
+             */
+            can_admin_edit: boolean;
+            created_by?: components["schemas"]["TourPlanPersonRef"] | null;
+            updated_by?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Entries */
+            entries?: components["schemas"]["EntryOut"][];
+            /** Area Requests */
+            area_requests?: components["schemas"]["AreaRequestOut"][];
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
+            /**
+             * Row Version
+             * @default 1
+             */
+            row_version: number;
+        };
+        /**
+         * PlanSave
+         * @description Full month: dates not listed are removed from the draft.
+         */
+        PlanSave: {
+            /** Entries */
+            entries?: components["schemas"]["EntryInput"][];
+            /** Row Version */
+            row_version?: number | null;
+        };
+        /** PlanSummary */
+        PlanSummary: {
+            /** Id */
+            id?: number | null;
+            employee: components["schemas"]["TourPlanPersonRef"];
+            /** Owner Role */
+            owner_role: string;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NOT_CREATED" | "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "RETURNED";
+            reviewer?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /** Decided At */
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Decision Remarks */
+            decision_remarks?: string | null;
+            /**
+             * Submission Count
+             * @default 0
+             */
+            submission_count: number;
+            /**
+             * Entry Count
+             * @default 0
+             */
+            entry_count: number;
+            /**
+             * Working Days
+             * @default 0
+             */
+            working_days: number;
+            /**
+             * Pending Area Requests
+             * @default 0
+             */
+            pending_area_requests: number;
+            /**
+             * Weekly Offs
+             * @default 0
+             */
+            weekly_offs: number;
+            /**
+             * Holidays
+             * @default 0
+             */
+            holidays: number;
+            /**
+             * Can Decide
+             * @default false
+             */
+            can_decide: boolean;
+            /**
+             * Can Return
+             * @default false
+             */
+            can_return: boolean;
+            /**
+             * Can Reopen
+             * @default false
+             */
+            can_reopen: boolean;
+            /**
+             * Can Admin Edit
+             * @default false
+             */
+            can_admin_edit: boolean;
+            created_by?: components["schemas"]["TourPlanPersonRef"] | null;
+            updated_by?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * PlanSummaryStats
+         * @description Real counts for the dashboard (within the caller's visibility).
+         */
+        PlanSummaryStats: {
+            /**
+             * Mr Plans
+             * @default 0
+             */
+            mr_plans: number;
+            /**
+             * Manager Plans
+             * @default 0
+             */
+            manager_plans: number;
+            /**
+             * Draft
+             * @default 0
+             */
+            draft: number;
+            /**
+             * Submitted
+             * @default 0
+             */
+            submitted: number;
+            /**
+             * Approved
+             * @default 0
+             */
+            approved: number;
+            /**
+             * Returned
+             * @default 0
+             */
+            returned: number;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
+            /**
+             * Pending Area Requests
+             * @default 0
+             */
+            pending_area_requests: number;
+            /**
+             * Pending Change Requests
+             * @default 0
+             */
+            pending_change_requests: number;
         };
         /**
          * PlannedVisitCreate
@@ -8532,6 +9600,14 @@ export interface components {
             entity_id: number;
             /** Decision */
             decision?: string | null;
+        };
+        /** ReviewerOut */
+        ReviewerOut: {
+            /** Required */
+            required: boolean;
+            manager?: components["schemas"]["TourPlanPersonRef"] | null;
+            /** Message */
+            message?: string | null;
         };
         /**
          * RoleCreate
@@ -9450,6 +10526,11 @@ export interface components {
             expires_in: number;
             user: components["schemas"]["UserSummary"];
         };
+        /** TourPlanDecision */
+        TourPlanDecision: {
+            /** Remarks */
+            remarks?: string | null;
+        };
         /**
          * TourPlanLockCreateRequest
          * @description Payload to establish a cutoff lock on tour plans.
@@ -9542,6 +10623,25 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** TourPlanPersonRef */
+        TourPlanPersonRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Code */
+            code?: string | null;
+            /** Role */
+            role?: string | null;
+        };
+        /**
+         * TourPlanReason
+         * @description A mandatory reason (return for correction, reopen).
+         */
+        TourPlanReason: {
+            /** Remarks */
+            remarks: string;
         };
         /**
          * TourPlanUnlockRequest
@@ -10076,6 +11176,32 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VisitRejectionOut */
+        VisitRejectionOut: {
+            /** Id */
+            id: number;
+            employee: components["schemas"]["TourPlanPersonRef"];
+            /**
+             * Activity Date
+             * Format: date
+             */
+            activity_date: string;
+            /** Customer Type */
+            customer_type?: string | null;
+            /** Customer Id */
+            customer_id?: number | null;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Reason Code */
+            reason_code: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Plan Entry Id */
+            plan_entry_id?: number | null;
         };
         /**
          * VisitSampleItem
@@ -14889,6 +16015,1003 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StandardRouteChartResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assignments_api_v1_employee_area_assignments_get: {
+        parameters: {
+            query?: {
+                status?: "active" | "closed" | "all";
+                employee_id?: number | null;
+                area_id?: number | null;
+                state_id?: number | null;
+                city_id?: number | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaAssignmentResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_areas_api_v1_employee_area_assignments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaAssignmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaAssignmentCreateResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assignment_gaps_api_v1_employee_area_assignments_gaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaAssignmentGap"][];
+                };
+            };
+        };
+    };
+    unassign_area_api_v1_employee_area_assignments__assignment_id__unassign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AreaAssignmentClose"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaAssignmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_areas_api_v1_tour_plans_my_areas_get: {
+        parameters: {
+            query?: {
+                employee_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAreasOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_reviewer_api_v1_tour_plans_me_reviewer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewerOut"];
+                };
+            };
+        };
+    };
+    get_my_plan_api_v1_tour_plans_me__year___month__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_my_plan_api_v1_tour_plans_me__year___month__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_my_plan_api_v1_tour_plans_me__year___month__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    without_plan_api_v1_tour_plans_without_plan_get: {
+        parameters: {
+            query: {
+                year: number;
+                month: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourPlanPersonRef"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_area_requests_api_v1_tour_plans_area_requests_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                year?: number | null;
+                month?: number | null;
+                employee_id?: number | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaRequestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_area_request_api_v1_tour_plans_area_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_area_request_api_v1_tour_plans_area_requests__request_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_area_request_api_v1_tour_plans_area_requests__request_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaRequestDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_change_request_api_v1_tour_plans_entries__entry_id__change_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_change_requests_api_v1_tour_plans_change_requests_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                employee_id?: number | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_change_request_api_v1_tour_plans_change_requests__change_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRequestDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    visit_rejections_api_v1_tour_plans_visit_rejections_get: {
+        parameters: {
+            query?: {
+                reason_code?: string | null;
+                employee_id?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitRejectionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_tour_plans_get: {
+        parameters: {
+            query?: {
+                scope?: string;
+                year?: number | null;
+                month?: number | null;
+                status?: string | null;
+                owner_role?: string | null;
+                employee_id?: number | null;
+                manager_id?: number | null;
+                search?: string | null;
+                area_id?: number | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_summary_api_v1_tour_plans_summary_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+                month?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSummaryStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    all_history_api_v1_tour_plans_history_get: {
+        parameters: {
+            query?: {
+                employee_id?: number | null;
+                action?: string | null;
+                year?: number | null;
+                month?: number | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanHistoryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_plan_api_v1_tour_plans_admin__employee_id___year___month__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_plan_api_v1_tour_plans_admin__employee_id___year___month__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_submit_plan_api_v1_tour_plans_admin__employee_id___year___month__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+                year: number;
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_tour_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_history_api_v1_tour_plans__plan_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_plan_api_v1_tour_plans__plan_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TourPlanDecision"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    return_plan_api_v1_tour_plans__plan_id__return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TourPlanReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_plan_api_v1_tour_plans__plan_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TourPlanReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_plan_api_v1_tour_plans__plan_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TourPlanDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
                 };
             };
             /** @description Validation Error */

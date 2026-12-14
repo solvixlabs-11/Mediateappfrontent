@@ -36,6 +36,8 @@ export const ROUTES = {
   FollowUps: "FollowUps",
   TourList: "TourList",
   TourPlanner: "TourPlanner",
+  MonthlyTourPlan: "MonthlyTourPlan",
+  TeamTourPlans: "TeamTourPlans",
   Meetings: "Meetings",
   RouteMap: "RouteMap",
   LeaveList: "LeaveList",
