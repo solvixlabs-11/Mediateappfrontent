@@ -17,10 +17,11 @@ export function LocationStampedPhoto({ photoUri, stamp }: Props) {
   const lines = buildStampLines(stamp);
   const map = buildMapPreview(stamp.latitude, stamp.longitude, MAP_W, MAP_H, 16);
 
+  // Same layout as the stamp the server burns into the saved JPEG: map bottom-left, LOCATION DETAILS beside it.
   return (
     <View style={styles.frame} accessibilityLabel="Captured photo with location stamp">
       <Image source={{ uri: photoUri }} style={styles.photo} resizeMode="cover" />
-      <View style={styles.stampBar}>
+      <View style={styles.stampRow}>
         <View style={[styles.map, { width: MAP_W, height: MAP_H }]}>
           {map ? (
             <>
@@ -36,11 +37,18 @@ export function LocationStampedPhoto({ photoUri, stamp }: Props) {
             <Text style={styles.noMap}>Map unavailable</Text>
           )}
         </View>
-        <View style={styles.text}>
-          <Text style={styles.line} numberOfLines={1}>{lines.coordinates}</Text>
-          <Text style={styles.line} numberOfLines={1}>{lines.accuracy}</Text>
+        <View style={styles.panel}>
+          <Text style={styles.heading}>LOCATION DETAILS</Text>
+          <Text style={styles.line} numberOfLines={1}>
+            <Text style={styles.label}>Lat: </Text>{stamp.latitude.toFixed(6)}
+          </Text>
+          <Text style={styles.line} numberOfLines={1}>
+            <Text style={styles.label}>Lng: </Text>{stamp.longitude.toFixed(6)}
+          </Text>
           <Text style={styles.line} numberOfLines={3}>{lines.address}</Text>
-          <Text style={styles.time} numberOfLines={1}>{lines.time}</Text>
+          <Text style={styles.time} numberOfLines={1}>
+            {lines.time}{stamp.accuracyKnown ? `  ·  ±${Math.round(stamp.accuracy)} m` : ""}
+          </Text>
         </View>
       </View>
     </View>
@@ -50,21 +58,22 @@ export function LocationStampedPhoto({ photoUri, stamp }: Props) {
 const styles = StyleSheet.create({
   frame: { borderRadius: radii.lg, overflow: "hidden", backgroundColor: "#000" },
   photo: { width: "100%", aspectRatio: 4 / 3 },
-  stampBar: {
+  stampRow: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
+    left: spacing.xs,
+    right: spacing.xs,
+    bottom: spacing.xs,
     flexDirection: "row",
-    gap: spacing.sm,
-    padding: spacing.sm,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "flex-end",
+    gap: spacing.xs,
   },
-  map: { borderRadius: radii.sm, overflow: "hidden", backgroundColor: "#dfe3ee", alignItems: "center", justifyContent: "center" },
+  map: { borderWidth: 1, borderColor: "#fff", overflow: "hidden", backgroundColor: "#dfe3ee", alignItems: "center", justifyContent: "center" },
   marker: { position: "absolute", width: 18, height: 18 },
-  attribution: { position: "absolute", right: 2, bottom: 0, fontSize: 8, color: "#333", backgroundColor: "rgba(255,255,255,0.7)" },
-  noMap: { fontSize: 11, color: "#555" },
-  text: { flex: 1, justifyContent: "center", gap: 1 },
-  line: { color: "#fff", fontSize: 11, fontWeight: "600" },
-  time: { color: "#e5e7eb", fontSize: 10 },
+  attribution: { position: "absolute", right: 2, bottom: 0, fontSize: 7, color: "#333" },
+  noMap: { fontSize: 10, color: "#555", textAlign: "center" },
+  panel: { flex: 1, minHeight: MAP_H, padding: 6, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "center", gap: 1 },
+  heading: { color: "#4facff", fontSize: 10, fontWeight: "800", marginBottom: 2 },
+  label: { color: "#4facff", fontWeight: "600" },
+  line: { color: "#fff", fontSize: 10.5, fontWeight: "600" },
+  time: { color: "#dcdcdc", fontSize: 9.5, marginTop: 2 },
 });

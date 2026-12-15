@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -17,8 +17,8 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { captureVisitPhoto } from "../../../shared/utils/capturePhoto";
-import { VISIT_PHOTO_EVIDENCE_ENABLED } from "../../../shared/config/features";
+import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../../dcr/components/VisitPhotoEvidenceCard";
+import { newPhotoUuid, uploadVisitPhotoWithRetry } from "../../dcr/utils/visitPhoto";
 import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { dcrApi } from "../../dcr/api/dcrApi";
@@ -101,7 +101,8 @@ export function NewDoctorVisitScreen() {
   const [areaSearchQuery, setAreaSearchQuery] = useState("");
 
   // Step 4: Capture Photo, Remarks & Rating
-  const [capturedPhotoUri, setCapturedPhotoUri] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<VisitPhotoEvidence | null>(null);
+  const photoUuid = useRef(newPhotoUuid());
   const [remarks, setRemarks] = useState("");
   const [rating, setRating] = useState<number>(0);
 
@@ -222,11 +223,6 @@ export function NewDoctorVisitScreen() {
     });
   };
 
-  // Photo Capture
-  const handleCapturePhoto = async () => {
-    const uri = await captureVisitPhoto("Camera access is needed to capture doctor clinic photo.");
-    if (uri) setCapturedPhotoUri(uri);
-  };
 
   // Submit New Doctor & First Visit
   const handleSubmit = async () => {
@@ -277,9 +273,10 @@ export function NewDoctorVisitScreen() {
         longitude: gpsLocation?.longitude,
       });
 
+      let photoSaved: boolean | null = null;
       // 2. Log Initial DCR Visit
       try {
-        await dcrApi.submitDcr({
+        const visit = await dcrApi.submitDcr({
           dcr_date: getTodayDateIST(),
           customer_type: "DOCTOR",
           doctor_id: newDoc.id,
@@ -298,13 +295,24 @@ export function NewDoctorVisitScreen() {
             follow_up_required: false,
           },
         });
+        if (photo) {
+          photoSaved = await uploadVisitPhotoWithRetry(visit.id, {
+            uri: photo.uri,
+            uuid: photoUuid.current,
+            capturedAt: photo.capturedAt,
+            latitude: photo.location.latitude,
+            longitude: photo.location.longitude,
+            accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
+            address: photo.location.addressResolved ? photo.location.address : null,
+          });
+        }
       } catch (dcrErr) {
         console.warn("DCR auto-log error:", dcrErr);
       }
 
       Alert.alert(
         "New Doctor Enrolled 🎉",
-        `${formatDoctorName(newDoc.full_name)} (${speciality ? speciality + " - " : ""}${areaText}) has been successfully created and initial visit recorded.`,
+        `${formatDoctorName(newDoc.full_name)} (${speciality ? speciality + " - " : ""}${areaText}) has been successfully created and initial visit recorded.${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
@@ -638,43 +646,15 @@ export function NewDoctorVisitScreen() {
         {currentStep === 4 && (
           <View style={{ gap: spacing.lg }}>
             {/* Photo Capture Card */}
-            {VISIT_PHOTO_EVIDENCE_ENABLED && (
-              <View style={styles.cardBox}>
-                <View style={styles.cardHeaderRow}>
-                  <View style={[styles.cardIconBox, { backgroundColor: colors.orangePastel }]}>
-                    <Feather name="camera" size={16} color={colors.orange} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>Clinic Verification Photo</Text>
-                    <Text style={styles.cardSubtitle}>Capture clinic nameboard or prescription pad</Text>
-                  </View>
-                </View>
-
-                <TouchableOpacity
-                  style={styles.photoDashedBox}
-                  onPress={handleCapturePhoto}
-                  activeOpacity={0.8}
-                >
-                  {capturedPhotoUri ? (
-                    <View style={styles.photoPreviewWrapper}>
-                      <Image source={{ uri: capturedPhotoUri }} style={styles.capturedPhoto} />
-                      <View style={styles.retakeBadge}>
-                        <Feather name="refresh-cw" size={14} color={colors.surface} />
-                        <Text style={styles.retakeText}>Retake Photo</Text>
-                      </View>
-                    </View>
-                  ) : (
-                    <View style={styles.photoPlaceholder}>
-                      <View style={styles.cameraIconCircle}>
-                        <Feather name="camera" size={28} color={colors.navy} />
-                      </View>
-                      <Text style={styles.photoTapText}>Tap to Capture Photo</Text>
-                      <Text style={styles.photoHintText}>GPS timestamp & geotag will be embedded</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              </View>
-            )}
+            <VisitPhotoEvidenceCard
+              evidence={photo}
+              permissionMessage="Camera access is needed to capture doctor clinic photo."
+              disabled={isSubmitting}
+              onChange={(evidence) => {
+                if (evidence) photoUuid.current = newPhotoUuid();
+                setPhoto(evidence);
+              }}
+            />
 
             {/* Remarks & Rating Card */}
             <View style={styles.cardBox}>

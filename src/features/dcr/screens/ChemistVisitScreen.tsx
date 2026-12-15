@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../components/VisitPhotoEvidenceCard";
-import { VISIT_PHOTO_EVIDENCE_ENABLED } from "../../../shared/config/features";
+import { newPhotoUuid, uploadVisitPhotoWithRetry } from "../utils/visitPhoto";
 import { ChemistDto, customersApi } from "../../customers/api/customersApi";
 import { usersApi } from "../../users/api/usersApi";
 import { dcrApi } from "../api/dcrApi";
@@ -40,7 +40,7 @@ import { ratingNeedsFollowUp, ratingRemark } from "../utils/rating";
 const STEPS = [
   { id: 1, title: "Visit Type", icon: "check-circle" as const },
   { id: 2, title: "Call Details", icon: "file-text" as const },
-  { id: 3, title: VISIT_PHOTO_EVIDENCE_ENABLED ? "Photo & Rating" : "Rating & Remarks", icon: "camera" as const },
+  { id: 3, title: "Photo & Rating", icon: "camera" as const },
 ];
 
 interface CompanionUser {
@@ -80,7 +80,8 @@ export function ChemistVisitScreen() {
   const [chemistSearchQuery, setChemistSearchQuery] = useState("");
 
   // Step 3: Photo Capture & Analysis
-  const [, setEvidence] = useState<VisitPhotoEvidence | null>(null);
+  const [photo, setPhoto] = useState<VisitPhotoEvidence | null>(null);
+  const photoUuid = useRef(newPhotoUuid());
   const [rating, setRating] = useState<number>(0);
   const [remarks, setRemarks] = useState<string>("");
 
@@ -178,9 +179,20 @@ export function ChemistVisitScreen() {
       };
 
       const saved = await dcrApi.submitDcr(payload);
+      const photoSaved = photo
+        ? await uploadVisitPhotoWithRetry(saved.id, {
+            uri: photo.uri,
+            uuid: photoUuid.current,
+            capturedAt: photo.capturedAt,
+            latitude: photo.location.latitude,
+            longitude: photo.location.longitude,
+            accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
+            address: photo.location.addressResolved ? photo.location.address : null,
+          })
+        : null;
       Alert.alert(
         "Chemist Visit Submitted 🎉",
-        `Visit for ${selectedChemist.shop_name} has been recorded. ${describeGeofenceResult(saved)}`,
+        `Visit for ${selectedChemist.shop_name} has been recorded. ${describeGeofenceResult(saved)}${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
@@ -443,12 +455,15 @@ export function ChemistVisitScreen() {
         {/* ================= STEP 3: PHOTO & RATING ================= */}
         {currentStep === 3 && (
           <View style={{ gap: spacing.lg }}>
-            {VISIT_PHOTO_EVIDENCE_ENABLED && (
-              <VisitPhotoEvidenceCard
+            <VisitPhotoEvidenceCard
+                evidence={photo}
                 permissionMessage="Camera access is needed to capture chemist store photo."
-                onChange={setEvidence}
+                disabled={isSubmitting}
+                onChange={(evidence) => {
+                  if (evidence) photoUuid.current = newPhotoUuid();
+                  setPhoto(evidence);
+                }}
               />
-            )}
 
             {/* Remarks & Rating Card */}
             <View style={styles.sectionCard}>

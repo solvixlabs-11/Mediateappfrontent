@@ -32,6 +32,34 @@ export const dcrApi = {
     return res.data;
   },
 
+  /** Attach the visit's photo (JPEG) to a visit that is already saved. One photo per visit. */
+  attachVisitPhoto: async (
+    visitId: number,
+    photo: {
+      uri: string;
+      uuid: string;
+      capturedAt: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      accuracy?: number | null;
+      address?: string | null;
+    },
+  ): Promise<DcrVisitDto> => {
+    const form = new FormData();
+    form.append("file", { uri: photo.uri, name: `visit-${visitId}.jpg`, type: "image/jpeg" } as unknown as Blob);
+    form.append("client_upload_uuid", photo.uuid);
+    form.append("captured_at", photo.capturedAt);
+    if (photo.latitude != null) form.append("latitude", String(photo.latitude));
+    if (photo.longitude != null) form.append("longitude", String(photo.longitude));
+    if (photo.accuracy != null) form.append("location_accuracy", String(photo.accuracy));
+    if (photo.address) form.append("address_text", photo.address);
+    const res = await apiClient.post<DcrVisitDto>(`/api/v1/dcr/visits/${visitId}/photo`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 60000,
+    });
+    return res.data;
+  },
+
   listVisits: async (params?: {
     dcr_date?: string;
     customer_type?: string;

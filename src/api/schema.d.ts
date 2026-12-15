@@ -1907,6 +1907,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dcr/visits/{visit_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach the visit photo (JPEG) to my visit
+         * @description Owner only. The picture is stored through the Files storage; the visit response then carries ``photo``.
+         */
+        post: operations["attach_visit_photo_api_v1_dcr_visits__visit_id__photo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dcr/last-visit": {
         parameters: {
             query?: never;
@@ -5183,6 +5203,23 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Body_attach_visit_photo_api_v1_dcr_visits__visit_id__photo_post */
+        Body_attach_visit_photo_api_v1_dcr_visits__visit_id__photo_post: {
+            /** File */
+            file: string;
+            /** Client Upload Uuid */
+            client_upload_uuid: string;
+            /** Captured At */
+            captured_at?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Location Accuracy */
+            location_accuracy?: number | null;
+            /** Address Text */
+            address_text?: string | null;
+        };
         /** Body_import_customers_api_v1_customers_import_post */
         Body_import_customers_api_v1_customers_import_post: {
             /** File */
@@ -5747,6 +5784,7 @@ export interface components {
              */
             created_at: string;
             post_call_analysis?: components["schemas"]["DcrPostCallAnalysisResponse"] | null;
+            photo?: components["schemas"]["VisitPhotoSummary"] | null;
         };
         /**
          * DeleteVisitsExecuteRequest
@@ -11352,6 +11390,26 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * VisitPhotoSummary
+         * @description The photo attached to a visit. Fetch the picture with ``GET /files/{file_id}/download`` (same access rules).
+         */
+        VisitPhotoSummary: {
+            /** File Id */
+            file_id: number;
+            /** File Url */
+            file_url: string;
+            /** Captured At */
+            captured_at?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Location Accuracy */
+            location_accuracy?: number | null;
+            /** Address Text */
+            address_text?: string | null;
+        };
         /** VisitRejectionOut */
         VisitRejectionOut: {
             /** Id */
@@ -15409,6 +15467,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DcrVisitCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DcrVisitResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_visit_photo_api_v1_dcr_visits__visit_id__photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                visit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_attach_visit_photo_api_v1_dcr_visits__visit_id__photo_post"];
             };
         };
         responses: {
