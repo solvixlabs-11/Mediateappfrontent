@@ -33,6 +33,7 @@ import {
   toIsoDate,
   type RouteStop,
 } from "../utils/routeMap";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 const RNWebView = WebView as unknown as React.ComponentType<any>;
 
@@ -157,10 +158,7 @@ export function RouteMapScreen() {
       </View>
 
       {dataQuery.isLoading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={colors.navy} />
-          <Text style={styles.muted}>Loading route…</Text>
-        </View>
+        <ScreenSkeleton variant="cards" rows={3} label="Loading route" />
       ) : dataQuery.isError ? (
         <ErrorState
           title="Could not load this route"
@@ -298,7 +296,7 @@ export function RouteMapScreen() {
               </TouchableOpacity>
             </View>
             {peopleQuery.isLoading ? (
-              <ActivityIndicator color={colors.navy} style={{ margin: spacing.xl }} />
+              <ScreenSkeleton variant="list" rows={4} inset label="Loading employees" />
             ) : peopleQuery.isError ? (
               <Text style={styles.muted}>Could not load the employee list.</Text>
             ) : (

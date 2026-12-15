@@ -14,7 +14,8 @@ import { Feather } from "@expo/vector-icons";
 import * as Sharing from "expo-sharing";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
-import { Loader, EmptyState, ErrorState } from "../../../shared/components/StateViews";
+import { EmptyState, ErrorState } from "../../../shared/components/StateViews";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { ROUTES } from "../../../navigation/routes";
 import { useReportsCatalog } from "../hooks/useReportsCatalog";
 import { ReportCatalogItem } from "../api/reportsApi";
@@ -163,7 +164,7 @@ export function ReportsCatalogScreen() {
 
       {/* Content states */}
       {isLoading ? (
-        <Loader message="Loading reports catalog..." />
+        <ScreenSkeleton variant="list" rows={6} label="Loading reports catalog" />
       ) : isError ? (
         <ErrorState
           title="Unable to load reports"

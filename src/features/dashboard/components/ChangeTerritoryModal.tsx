@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Modal,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { territoriesApi } from "../../territories/api/territoriesApi";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 interface ChangeTerritoryModalProps {
   visible: boolean;
@@ -90,10 +90,7 @@ export function ChangeTerritoryModal({
             style={styles.list}
             ListEmptyComponent={
               isLoading ? (
-                <View style={{ padding: 24, alignItems: "center" }}>
-                  <ActivityIndicator size="small" color="#DC2626" />
-                  <Text style={{ marginTop: 8, fontSize: 13, color: "#64748B" }}>Loading assigned territories...</Text>
-                </View>
+                <ScreenSkeleton variant="list" rows={3} avatar={false} inset label="Loading assigned territories" />
               ) : (
                 <View style={{ padding: 24, alignItems: "center" }}>
                   <Text style={{ fontSize: 13, color: "#94A3B8" }}>No matching territories found</Text>

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Modal,
@@ -28,6 +27,7 @@ import {
   normalizeMobileNumber,
   validateEmail,
 } from "../../../shared/utils/validation";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 export function UsersListScreen() {
   const navigation = useNavigation();
@@ -341,10 +341,7 @@ export function UsersListScreen() {
 
       {/* Users List */}
       {isLoading ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Fetching system users...</Text>
-        </View>
+        <ScreenSkeleton variant="list" rows={7} label="Loading users" />
       ) : (
         <FlatList
           data={users}

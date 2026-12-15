@@ -20,6 +20,7 @@ import { MasterItemDto, mastersApi } from "../api/mastersApi";
 import { TerritoryDto, territoriesApi } from "../../territories/api/territoriesApi";
 import { colors, radii, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type SectionType = "SPECIALIZATIONS" | "TERRITORIES" | "CATEGORIES" | "GEOGRAPHY";
 
@@ -179,9 +180,7 @@ export function AdminMastersScreen() {
 
       {/* Content */}
       {isLoading && !isRefreshing ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <ScreenSkeleton variant="list" rows={7} avatar={false} label="Loading masters" />
       ) : activeSection === "SPECIALIZATIONS" ? (
         <FlatList
           data={specializations}

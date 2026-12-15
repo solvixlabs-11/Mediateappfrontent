@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   RefreshControl,
@@ -26,6 +25,7 @@ import { getVisitRouteTarget } from "../utils/visitNavigation";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { getTodayDateIST } from "../../../shared/utils/date";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type PlanTab = "PLANS" | "CALL_LOG" | "FOLLOW_UPS";
 
@@ -202,9 +202,7 @@ export function PlanVisitsScreen() {
 
             {/* Tab Contents */}
             {isLoading && !isRefreshing ? (
-              <View style={styles.centerLoading}>
-                <ActivityIndicator size="large" color={colors.navy} />
-              </View>
+              <ScreenSkeleton variant="cards" rows={3} inset label="Loading visits" />
             ) : activeTab === "PLANS" ? (
               /* PLANS LIST */
               <View style={styles.tabContentList}>

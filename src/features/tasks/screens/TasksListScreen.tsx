@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   ScrollView,
@@ -22,6 +21,7 @@ import { useCan } from "../../../shared/utils/permissions";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
 import { parseIsoDate, prettyDate, todayIso } from "../../tours/utils/dates";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type TabFilter = "TODAY" | "UPCOMING" | "OVERDUE" | "COMPLETED" | "ALL";
 
@@ -332,10 +332,7 @@ export const TasksListScreen: React.FC = () => {
 
       {/* Task List */}
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.navy} />
-          <Text style={styles.loadingText}>Loading operational tasks...</Text>
-        </View>
+        <ScreenSkeleton variant="cards" rows={4} label="Loading tasks" />
       ) : (
         <FlatList
           data={tasks}

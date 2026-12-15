@@ -13,6 +13,7 @@ import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { getCurrentGeoLocation } from "../../../shared/utils/location";
 import { formatTimeIST } from "../../../shared/utils/date";
 import { newClientUuid } from "../../../shared/utils/clientUuid";
+import { SkeletonBlock, SkeletonGroup, SkeletonLines } from "../../../shared/components/Skeleton";
 
 interface AttendanceCardProps {
   onStatusChanged?: (attendance: AttendanceDto | null) => void;
@@ -112,9 +113,18 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
 
   if (isLoading) {
     return (
-      <View style={[styles.card, styles.center]}>
-        <ActivityIndicator size="small" color={colors.navy} />
-      </View>
+      <SkeletonGroup>
+        <View
+          style={styles.card}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading attendance"
+          accessibilityState={{ busy: true }}
+        >
+          <SkeletonLines lines={2} />
+          <SkeletonBlock height={44} radius={radii.md} style={{ marginTop: spacing.lg }} />
+        </View>
+      </SkeletonGroup>
     );
   }
 

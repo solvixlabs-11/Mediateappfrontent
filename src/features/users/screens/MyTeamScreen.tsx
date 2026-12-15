@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Linking,
   RefreshControl,
@@ -16,6 +15,7 @@ import { usersApi } from "../api/usersApi";
 import { UserDetail } from "../types";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 export function MyTeamScreen() {
   const navigation = useNavigation<any>();
@@ -168,10 +168,7 @@ export function MyTeamScreen() {
       </View>
 
       {isLoading ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={colors.navy} />
-          <Text style={styles.loadingText}>Loading assigned team...</Text>
-        </View>
+        <ScreenSkeleton variant="list" rows={6} label="Loading assigned team" />
       ) : (
         <FlatList
           data={team}

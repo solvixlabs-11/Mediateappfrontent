@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -18,6 +17,7 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { formatDateISOIST, getTodayDateIST } from "../../../shared/utils/date";
 import { RootStackParamList } from "../../../navigation/types";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 export type ActivityTabKey =
   | "doctor"
@@ -278,10 +278,7 @@ export function MrActivityDetailScreen() {
         </View>
 
         {isLoading ? (
-          <View style={styles.centerBox}>
-            <ActivityIndicator size="large" color={colors.navy} />
-            <Text style={styles.mutedText}>Loading MR activity details...</Text>
-          </View>
+          <ScreenSkeleton variant="detail" inset label="Loading MR activity details" />
         ) : errorMsg ? (
           <View style={styles.errorCard}>
             <Feather name="alert-circle" size={20} color={colors.accentRed} />

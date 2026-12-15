@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Linking,
@@ -38,6 +37,12 @@ import { MrWelcomeHeroCard } from "../components/MrWelcomeHeroCard";
 import { MrAttendancePunchCard } from "../components/MrAttendancePunchCard";
 import { MrDailyVisitTargetCard } from "../components/MrDailyVisitTargetCard";
 import { MrQuickActionsGrid } from "../components/MrQuickActionsGrid";
+import {
+  SkeletonActionCard,
+  SkeletonGroup,
+  SkeletonListItem,
+  SkeletonStatGrid,
+} from "../../../shared/components/Skeleton";
 
 interface MrDashboardScreenProps {
   navigation?: any;
@@ -317,26 +322,44 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
 
         <AssignmentBanner status={assignment} />
 
-        {/* 1. Field Work & Attendance Card */}
-        <MrAttendancePunchCard
-          isCheckedIn={isCheckedIn}
-          isCheckedOut={isCheckedOut}
-          isPunchLoading={isPunchLoading}
-          checkInTimeFormatted={checkInTimeFormatted}
-          onPunchCheckIn={handlePunchCheckIn}
-          onPunchCheckOut={handlePunchCheckOut}
-        />
+        {isLoading ? (
+          /* First load: placeholders instead of a misleading "Punch In" and zero counts */
+          <SkeletonGroup>
+            <View
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel="Loading today's attendance and visits"
+              accessibilityState={{ busy: true }}
+            >
+              <SkeletonActionCard />
+              <SkeletonStatGrid count={3} />
+              <SkeletonListItem avatar lines={2} />
+            </View>
+          </SkeletonGroup>
+        ) : (
+          <>
+            {/* 1. Field Work & Attendance Card */}
+            <MrAttendancePunchCard
+              isCheckedIn={isCheckedIn}
+              isCheckedOut={isCheckedOut}
+              isPunchLoading={isPunchLoading}
+              checkInTimeFormatted={checkInTimeFormatted}
+              onPunchCheckIn={handlePunchCheckIn}
+              onPunchCheckOut={handlePunchCheckOut}
+            />
 
-        {/* 2. Today's Visit Target Card & Next Up */}
-        <MrDailyVisitTargetCard
-          totalPlanned={totalPlanned}
-          totalCompleted={totalCompleted}
-          totalPending={totalPending}
-          donePercent={donePercent}
-          nextVisit={nextVisit}
-          onRequirePunchIn={requirePunchIn}
-          navigation={navigation}
-        />
+            {/* 2. Today's Visit Target Card & Next Up */}
+            <MrDailyVisitTargetCard
+              totalPlanned={totalPlanned}
+              totalCompleted={totalCompleted}
+              totalPending={totalPending}
+              donePercent={donePercent}
+              nextVisit={nextVisit}
+              onRequirePunchIn={requirePunchIn}
+              navigation={navigation}
+            />
+          </>
+        )}
 
         {/* 4. Quick Actions Grid */}
         <MrQuickActionsGrid

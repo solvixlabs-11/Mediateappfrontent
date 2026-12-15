@@ -19,6 +19,7 @@ import { mastersApi, CityDto, AreaDto } from "../../masters/api/mastersApi";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
 import { colors, radii, shadows, spacing } from "../../../theme";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type PickerKind = "route" | "city" | "area" | null;
 type Named = { id: number; name: string };
@@ -202,7 +203,7 @@ export function DeviationScreen() {
         {/* My deviations */}
         <Text style={styles.sectionTitle}>Recent deviations</Text>
         {historyLoading ? (
-          <ActivityIndicator color={colors.brandBlue} style={{ marginVertical: 12 }} />
+          <ScreenSkeleton variant="list" rows={3} avatar={false} inset label="Loading recent deviations" />
         ) : history.length === 0 ? (
           <Text style={styles.emptyText}>No deviations yet.</Text>
         ) : (

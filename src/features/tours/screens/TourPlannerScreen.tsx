@@ -25,6 +25,7 @@ import {
   prettyDate,
   todayIso,
 } from "../utils/dates";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type StatusKey = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -151,10 +152,7 @@ export function TourPlannerScreen() {
       />
 
       {isLoading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.navy} />
-          <Text style={styles.mutedText}>Loading tour plans...</Text>
-        </View>
+        <ScreenSkeleton variant="cards" rows={4} label="Loading tour plans" />
       ) : (
         <ScrollView
           contentContainerStyle={styles.list}

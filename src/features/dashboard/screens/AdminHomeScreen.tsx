@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Linking,
@@ -42,6 +41,7 @@ import {
   type LiveFilter,
   type LiveStatus,
 } from "../utils/liveOverview";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 const STATUS_COLOR: Record<LiveStatus, { fg: string; bg: string }> = {
   VISITING: { fg: colors.successGreen, bg: colors.successGreenPastel },
@@ -497,10 +497,7 @@ export function AdminHomeScreen() {
       <StatusBar style="light" />
       <View style={styles.body}>
         {isLoading && !isRefreshing ? (
-          <View style={styles.loading}>
-            <ActivityIndicator size="large" color={colors.navy} />
-            <Text style={styles.loadingText}>Loading live field activity…</Text>
-          </View>
+          <ScreenSkeleton variant="list" rows={6} label="Loading live field activity" />
         ) : (
           <FlatList
             data={filtered}

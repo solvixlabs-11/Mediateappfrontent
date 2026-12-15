@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Linking,
   ScrollView,
   StyleSheet,
@@ -19,6 +18,7 @@ import { customersApi, DoctorDto } from "../api/customersApi";
 import { getVisitRouteTarget } from "../../dcr/utils/visitNavigation";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type CustomerDetailRouteProp = RouteProp<RootStackParamList, "CustomerDetail">;
 
@@ -105,10 +105,7 @@ export function CustomerDetailScreen() {
       />
 
       {isLoading ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={colors.navy} />
-          <Text style={styles.loadingText}>Loading profile details...</Text>
-        </View>
+        <ScreenSkeleton variant="detail" label="Loading profile details" />
       ) : error ? (
         <View style={styles.centerContainer}>
           <View style={styles.errorIconCircle}>

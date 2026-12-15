@@ -3,7 +3,6 @@ import { useRoute } from "@react-navigation/native";
 import { formatDoctorName } from "../../../shared/utils/doctorName";
 import { useCan } from "../../../shared/utils/permissions";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Linking,
@@ -34,6 +33,7 @@ import { ROUTES } from "../../../navigation/routes";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { getCurrentGeoLocation, LocationUnavailableError } from "../../../shared/utils/location";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type TabType = "DOCTORS" | "CHEMISTS" | "HOSPITALS" | "STOCKISTS" | "NEARBY";
 
@@ -423,10 +423,7 @@ export function CustomersHomeScreen() {
 
       {/* List */}
       {isLoading && !isRefreshing ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.navy} />
-          <Text style={styles.loadingText}>Fetching verified directory...</Text>
-        </View>
+        <ScreenSkeleton variant="list" rows={7} label="Loading customers" />
       ) : (
         <FlatList
           data={getActiveList()}

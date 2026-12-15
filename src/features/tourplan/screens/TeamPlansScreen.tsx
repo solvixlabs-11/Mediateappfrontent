@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, FlatList, RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { colors, radii, shadows, spacing } from "../../../theme";
@@ -7,6 +7,7 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
 import { ChangeRequestOut, PlanOut, PlanSummary, errorText, loadErrorText, tourPlanApi } from "../api/tourPlanApi";
 import { MONTHS, weekdayShort } from "../utils/planDates";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 const DAY_TEXT: Record<string, string> = { WEEKLY_OFF: "Weekly off", HOLIDAY: "Holiday", LEAVE: "Leave", MEETING: "Meeting" };
 
@@ -154,7 +155,7 @@ export function TeamPlansScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScreenHeader title="Team Tour Plans" subtitle="Awaiting your approval" onBack={() => navigation.goBack()} />
       {loading ? (
-        <ActivityIndicator style={{ marginTop: spacing.xxl }} color={colors.brandBlue} />
+        <ScreenSkeleton variant="list" rows={5} label="Loading team tour plans" />
       ) : error ? (
         <View style={styles.center}>
           <Text style={styles.error}>{error}</Text>
@@ -197,7 +198,7 @@ export function TeamPlansScreen() {
         footer={footer}
       >
         {!plan ? (
-          <ActivityIndicator color={colors.brandBlue} />
+          <ScreenSkeleton variant="list" rows={3} avatar={false} inset label="Loading plan" />
         ) : (
           <View style={{ gap: spacing.sm }}>
             {(plan.entries ?? []).map((e) => (

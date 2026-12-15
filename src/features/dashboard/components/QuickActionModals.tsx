@@ -18,6 +18,7 @@ import { useAuthStore } from "../../auth/store";
 import { getApiErrorMessage } from "../../../shared/utils/apiError";
 import { colors } from "../../../theme";
 import appConfig from "../../../../app.json";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 interface GenericModalProps {
   visible: boolean;
@@ -249,10 +250,7 @@ export function EmployeeLiveTrackerModal({ visible, onClose }: GenericModalProps
           </View>
 
           {isLoading ? (
-            <View style={{ padding: 30, alignItems: "center" }}>
-              <ActivityIndicator size="small" color="#0D9488" />
-              <Text style={{ marginTop: 8, fontSize: 13, color: "#64748B" }}>Connecting to GPS tracking...</Text>
-            </View>
+            <ScreenSkeleton variant="list" rows={3} label="Loading field team locations" />
           ) : reps.length === 0 ? (
             <View style={{ padding: 24, alignItems: "center" }}>
               <Ionicons name="map-outline" size={32} color="#94A3B8" />

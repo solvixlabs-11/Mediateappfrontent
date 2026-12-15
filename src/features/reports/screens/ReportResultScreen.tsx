@@ -14,6 +14,7 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { Card } from "../../../shared/components/Card";
 import { ScreenContainer } from "../../../shared/components/ScreenContainer";
 import { Loader, EmptyState, ErrorState } from "../../../shared/components/StateViews";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { colors, radii, spacing, typography } from "../../../theme";
 import { ROUTES } from "../../../navigation/routes";
 import { useReportResult } from "../hooks/useReportResult";
@@ -207,7 +208,7 @@ export function ReportResultScreen() {
 
       {/* Main Content */}
       {isLoading ? (
-        <Loader message="Loading report data..." />
+        <ScreenSkeleton variant="report" rows={8} label="Loading report data" />
       ) : isError ? (
         <ErrorState
           title="Failed to Load Report"

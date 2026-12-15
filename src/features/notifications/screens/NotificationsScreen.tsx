@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Modal,
   RefreshControl,
@@ -26,6 +25,7 @@ import { NotificationRejectionModal } from "../components/NotificationRejectionM
 import { NotificationDetailModal } from "../components/NotificationDetailModal";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { Chip } from "../../../shared/components/Chip";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 export interface NotificationsScreenProps {
   visible?: boolean;
@@ -330,9 +330,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
           }
         >
           {isLoading ? (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color={colors.navy} />
-            </View>
+            <ScreenSkeleton variant="list" rows={6} inset label="Loading notifications" />
           ) : hasError ? (
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>

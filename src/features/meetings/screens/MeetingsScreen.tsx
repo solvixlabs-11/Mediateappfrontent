@@ -31,7 +31,8 @@ import {
   type MeetingTab,
 } from "../utils/meetings";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
-import { EmptyState, ErrorState, Loader } from "../../../shared/components/StateViews";
+import { EmptyState, ErrorState } from "../../../shared/components/StateViews";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { useToastStore } from "../../../shared/components/Toast";
 import { getApiErrorMessage } from "../../../shared/utils/apiError";
 import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
@@ -378,7 +379,7 @@ export function MeetingsScreen() {
         </ScrollView>
 
         {isLoading && meetings.length === 0 ? (
-          <Loader message="Loading meetings…" />
+          <ScreenSkeleton variant="cards" rows={4} label="Loading meetings" />
         ) : error && meetings.length === 0 ? (
           <ErrorState title="Unable to load meetings" message={error} onRetry={() => void load()} />
         ) : (

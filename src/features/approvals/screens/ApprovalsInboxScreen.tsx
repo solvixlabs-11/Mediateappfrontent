@@ -22,6 +22,7 @@ import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { formatDateIST } from "../../../shared/utils/date";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { useAuthStore } from "../../auth/store";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
   const user = useAuthStore((s) => s.user);
@@ -203,10 +204,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
       </View>
 
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.navy} />
-          <Text style={styles.loadingText}>Loading requests...</Text>
-        </View>
+        <ScreenSkeleton variant="cards" rows={4} label="Loading requests" />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollList}

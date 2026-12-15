@@ -19,6 +19,7 @@ import { useKeyboardInset } from "../../../shared/hooks/useKeyboardInset";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
 import { validateDateRange, validateIsoDate } from "../../../shared/utils/validation";
+import { SkeletonGroup, SkeletonStatGrid } from "../../../shared/components/Skeleton";
 
 const LEAVE_TYPES: Array<{
   key: "CASUAL" | "SICK" | "EARNED";
@@ -145,7 +146,9 @@ export function ApplyLeaveScreen() {
           </View>
 
           {isLoadingBalance ? (
-            <ActivityIndicator size="small" color={colors.navy} style={{ paddingVertical: 12 }} />
+            <SkeletonGroup>
+              <SkeletonStatGrid count={4} />
+            </SkeletonGroup>
           ) : balance ? (
             <View style={styles.balanceRow}>
               <View style={[styles.balanceTile, { backgroundColor: colors.bluePastel }]}>

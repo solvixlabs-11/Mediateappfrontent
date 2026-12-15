@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LeaveBalanceDto, leavesApi } from "../api/leavesApi";
 import { colors, radii, spacing } from "../../../shared/theme/tokens";
 import { validateDateRange, validateIsoDate } from "../../../shared/utils/validation";
+import { SkeletonGroup, SkeletonLines } from "../../../shared/components/Skeleton";
 
 interface ApplyLeaveModalProps {
   visible: boolean;
@@ -130,7 +131,9 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
           {/* Current Balance Bar */}
           <View style={styles.balanceContainer}>
             {isLoadingBalance ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <SkeletonGroup>
+                <SkeletonLines lines={2} />
+              </SkeletonGroup>
             ) : balance ? (
               <View style={styles.balanceRow}>
                 <View style={styles.balanceCol}>

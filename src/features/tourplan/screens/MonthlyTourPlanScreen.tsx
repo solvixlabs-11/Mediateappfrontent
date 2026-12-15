@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -37,6 +36,7 @@ import {
   toggleId,
   weekdayShort,
 } from "../utils/planDates";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type DayType = "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
 const DAY_LABEL: Record<DayType, string> = {
@@ -240,7 +240,7 @@ export function MonthlyTourPlanScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: spacing.xxl }} color={colors.brandBlue} />
+        <ScreenSkeleton variant="cards" rows={4} label="Loading tour plan" />
       ) : loadError ? (
         <View style={styles.center}>
           <Text style={styles.error}>{loadError}</Text>

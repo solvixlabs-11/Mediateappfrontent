@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -19,6 +18,7 @@ import { ROUTES } from "../../../navigation/routes";
 import { colors, radii, spacing } from "../../../shared/theme/tokens";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { useIsAdmin } from "../../../shared/utils/permissions";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 export function LeaveListScreen() {
   const isAdminUser = useIsAdmin();
@@ -122,10 +122,7 @@ export function LeaveListScreen() {
       )}
 
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading leave records...</Text>
-        </View>
+        <ScreenSkeleton variant="cards" rows={4} label="Loading leave records" />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollList}

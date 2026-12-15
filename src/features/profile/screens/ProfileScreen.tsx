@@ -30,6 +30,7 @@ import { secureStorage } from "../../../shared/services/secureStore";
 import { normalizeMobileNumber } from "../../../shared/utils/validation";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import appConfig from "../../../../app.json";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 export function ProfileScreen() {
   const navigation = useNavigation<any>();
@@ -235,9 +236,8 @@ export function ProfileScreen() {
 
   if (isLoading) {
     return (
-      <View style={[styles.container, styles.loadingCenter]}>
-        <ActivityIndicator size="large" color={colors.navy} />
-        <Text style={styles.loadingText}>Loading profile...</Text>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <ScreenSkeleton variant="profile" rows={5} label="Loading profile" />
       </View>
     );
   }

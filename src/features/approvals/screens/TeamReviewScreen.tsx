@@ -29,6 +29,7 @@ import {
   type ReviewEntityType,
 } from "../api/reviewsApi";
 import { canShowReviewActions, isReviewer, reviewLabel } from "../utils/reviewRules";
+import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 
 type Tab = "VISIT" | "ATTENDANCE";
 
@@ -208,7 +209,7 @@ export const TeamReviewScreen: React.FC = () => {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.primary} />
+        <ScreenSkeleton variant="cards" rows={4} label="Loading team submissions" />
       ) : (
         <FlatList
           data={rows}
