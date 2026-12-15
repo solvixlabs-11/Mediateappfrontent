@@ -1,11 +1,22 @@
-import * as fs from "fs";
-import * as path from "path";
 import {
   defaultSkeletonRows,
   resolveSkeletonRows,
   skeletonLineWidths,
   SKELETON_PULSE_RANGE,
 } from "../skeletonLayout";
+
+// The app tsconfig has no Node types (it targets React Native); declare the little this test needs.
+declare const require: (id: string) => unknown;
+declare const __dirname: string;
+const fs = require("fs") as {
+  readdirSync: (dir: string, opts: { withFileTypes: true }) => { name: string; isDirectory: () => boolean }[];
+  readFileSync: (file: string, enc: "utf8") => string;
+};
+const path = require("path") as {
+  resolve: (...parts: string[]) => string;
+  join: (...parts: string[]) => string;
+  relative: (from: string, to: string) => string;
+};
 
 describe("skeletonLineWidths", () => {
   it("returns one width per line with a shorter last line", () => {
@@ -90,7 +101,7 @@ describe("no full-screen spinners in feature screens", () => {
       .filter((rel) => {
         const text = fs.readFileSync(path.join(SRC, rel), "utf8");
         const uses = text.match(/<Loader message="[^"]*"/g) ?? [];
-        return uses.some((u) => !/more/i.test(u));
+        return uses.some((u: string) => !/more/i.test(u));
       });
     expect(offenders).toEqual([]);
   });

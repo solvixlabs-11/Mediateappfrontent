@@ -19,14 +19,15 @@ import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../components/VisitPhotoEvidenceCard";
 import { newPhotoUuid, uploadVisitPhotoWithRetry } from "../utils/visitPhoto";
 import { ChemistDto, customersApi } from "../../customers/api/customersApi";
-import { usersApi } from "../../users/api/usersApi";
 import { dcrApi } from "../api/dcrApi";
 import { SelectedCustomerVisitInfo } from "../components/SelectedCustomerVisitInfo";
 import { useCurrentLocation } from "../../../shared/hooks/useCurrentLocation";
 import { getTodayDateIST } from "../../../shared/utils/date";
 import { describeGeofenceResult } from "../../../shared/utils/location";
 import { RootStackParamList } from "../../../navigation/types";
-import { CompanionSearchModal } from "../components/CompanionSearchModal";
+import { WorkingWithManagerSection } from "../components/WorkingWithManagerSection";
+import { useWorkingWithManager } from "../hooks/useWorkingWithManager";
+import { workingWithPayload } from "../utils/workingWith";
 import { ChemistSearchModal } from "../components/ChemistSearchModal";
 import { CallPurposePicker } from "../components/CallPurposePicker";
 import {
@@ -42,13 +43,6 @@ const STEPS = [
   { id: 2, title: "Call Details", icon: "file-text" as const },
   { id: 3, title: "Photo & Rating", icon: "camera" as const },
 ];
-
-interface CompanionUser {
-  id: number;
-  name: string;
-  role: string;
-  hq: string;
-}
 
 export function ChemistVisitScreen() {
   const navigation = useNavigation();
@@ -68,10 +62,13 @@ export function ChemistVisitScreen() {
   );
 
   // Working With (Companion / Joint Manager)
-  const [availableCompanions, setAvailableCompanions] = useState<CompanionUser[]>([]);
-  const [workingWith, setWorkingWith] = useState<CompanionUser | null>(null);
-  const [isWorkingWithPickerOpen, setIsWorkingWithPickerOpen] = useState(false);
-  const [workingWithSearch, setWorkingWithSearch] = useState("");
+  // Only the MR's own assigned manager (GET /hierarchy/me); the server rejects any other.
+  const { state: managerState, reload: reloadManager } = useWorkingWithManager();
+  const [workedWithManager, setWorkedWithManager] = useState(false);
+  const workingWith =
+    workedWithManager && managerState.status === "ready" && managerState.kind === "manager"
+      ? managerState.manager
+      : null;
 
   // Chemist Selection
   const [chemistsList, setChemistsList] = useState<ChemistDto[]>([]);
@@ -101,23 +98,6 @@ export function ChemistVisitScreen() {
         setChemistsList([]);
       });
 
-    usersApi
-      .listUsers({ page_size: 50 })
-      .then((res) => {
-        const list = res?.items || [];
-        if (list.length > 0) {
-          const comps = list.map((u: any) => ({
-            id: u.id,
-            name: u.full_name,
-            role: typeof u.role === "string" ? u.role : u.role?.name || "Manager",
-            hq: u.territory?.name || "Headquarters",
-          }));
-          setAvailableCompanions(comps);
-        }
-      })
-      .catch(() => {
-        setAvailableCompanions([]);
-      });
 
   }, []);
 
@@ -157,9 +137,8 @@ export function ChemistVisitScreen() {
         customer_type: "CHEMIST",
         chemist_id: selectedChemist.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
-        visit_type: workingWith ? "JOINT_WITH_MANAGER" : "INDEPENDENT",
+        ...workingWithPayload(workingWith),
         call_purpose: selectedVisitType,
-        joint_manager_id: workingWith ? workingWith.id : null,
         call_time: new Date().toISOString(),
         call_duration_minutes: 15,
         latitude: geo.latitude,
@@ -211,10 +190,6 @@ export function ChemistVisitScreen() {
       (c.contact_person &&
         c.contact_person.toLowerCase().includes(chemistSearchQuery.toLowerCase().trim())) ||
       (c.address && c.address.toLowerCase().includes(chemistSearchQuery.toLowerCase().trim()))
-  );
-
-  const filteredCompanions = availableCompanions.filter((c) =>
-    c.name.toLowerCase().includes(workingWithSearch.toLowerCase().trim())
   );
 
   return (
@@ -353,47 +328,12 @@ export function ChemistVisitScreen() {
 
               {/* Working With Section with '+' Icon */}
               <View style={styles.fieldBlock}>
-                <View style={styles.workingWithHeader}>
-                  <Text style={styles.fieldLabel}>Accompanying Manager (Joint Call)</Text>
-                  <TouchableOpacity
-                    style={styles.addManagerBtn}
-                    onPress={() => setIsWorkingWithPickerOpen(true)}
-                    activeOpacity={0.7}
-                  >
-                    <Feather name="plus" size={14} color={colors.brandBlue} />
-                    <Text style={styles.addManagerText}>Add Joint</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {workingWith ? (
-                  <View style={styles.workingWithCard}>
-                    <View style={styles.workingAvatar}>
-                      <Feather name="user-check" size={16} color={colors.brandBlue} />
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={styles.workingName}>{workingWith.name}</Text>
-                      <Text style={styles.workingHq}>
-                        {workingWith.role} • {workingWith.hq}
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      style={styles.removeBtn}
-                      onPress={() => setWorkingWith(null)}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <Feather name="x-circle" size={18} color={colors.accentRed} />
-                    </TouchableOpacity>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={styles.emptyManagerCard}
-                    onPress={() => setIsWorkingWithPickerOpen(true)}
-                    activeOpacity={0.7}
-                  >
-                    <Feather name="user" size={16} color={colors.textFaint} />
-                    <Text style={styles.emptyManagerText}>Independent Call (Tap to add manager)</Text>
-                  </TouchableOpacity>
-                )}
+                <WorkingWithManagerSection
+                  state={managerState}
+                  selected={workedWithManager}
+                  onToggle={setWorkedWithManager}
+                  onRetry={reloadManager}
+                />
               </View>
 
               {/* Chemist Picker */}
@@ -568,19 +508,6 @@ export function ChemistVisitScreen() {
           </TouchableOpacity>
         )}
       </View>
-
-      {/* 1. Working With Companion Picker Modal */}
-      <CompanionSearchModal
-        visible={isWorkingWithPickerOpen}
-        companions={filteredCompanions}
-        searchQuery={workingWithSearch}
-        onSearchChange={setWorkingWithSearch}
-        onSelect={(item) => {
-          setWorkingWith(item);
-          setIsWorkingWithPickerOpen(false);
-        }}
-        onClose={() => setIsWorkingWithPickerOpen(false)}
-      />
 
       {/* 3. Searchable Chemist Picker Modal */}
       <ChemistSearchModal
