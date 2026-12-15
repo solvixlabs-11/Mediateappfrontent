@@ -49,7 +49,7 @@ describe("buildReportFilters", () => {
 import { toPickerSchema } from "../utils/reportFilters";
 
 describe("single employee select", () => {
-  it("sends the picked MR id for a select backed by employees (e.g. KM report)", () => {
+  it("sends the picked MR id for a select backed by employees (e.g. MR daily punching)", () => {
     const f = buildReportFilters([{ name: "employee", type: "select", source: "employees", required: true }], { mr_id: 12 });
     expect(f.employee).toBe(12);
   });
