@@ -9690,6 +9690,10 @@ export interface components {
             page_size: number;
             /** Groups */
             groups?: string[];
+            /** Role */
+            role?: string | null;
+            /** Scope Label */
+            scope_label?: string | null;
         };
         /**
          * ReportColumn

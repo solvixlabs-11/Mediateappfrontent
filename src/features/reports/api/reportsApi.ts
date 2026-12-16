@@ -109,7 +109,8 @@ export interface ReportQueryParams {
 export const reportsApi = {
   /** Fetch accessible reports catalog for caller's role */
   getCatalog: async (): Promise<ReportCatalogResponse> => {
-    const res = await apiClient.get<ReportCatalogResponse>("/api/v1/reports");
+    // The catalog is paged on the server (20 by default): ask for all of the caller's reports at once.
+    const res = await apiClient.get<ReportCatalogResponse>("/api/v1/reports", { params: { page_size: 100 } });
     return res.data;
   },
 
