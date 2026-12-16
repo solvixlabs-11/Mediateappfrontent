@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,6 +19,7 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
 import { colors, radii, shadows, spacing } from "../../../theme";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 type PickerKind = "route" | "city" | "area" | null;
 type Named = { id: number; name: string };
@@ -99,7 +99,7 @@ export function DeviationScreen() {
 
   const handleSubmit = async () => {
     if (!route && !city && !area) {
-      Alert.alert("Choose a place", "Pick the route, city or area you will work instead.");
+      AppAlert.alert("Choose a place", "Pick the route, city or area you will work instead.");
       return;
     }
     setSubmitting(true);
@@ -116,11 +116,11 @@ export function DeviationScreen() {
       setArea(null);
       setReason("");
       loadHistory();
-      Alert.alert("Sent for approval", "Your manager will approve or reject this deviation.");
+      AppAlert.alert("Sent for approval", "Your manager will approve or reject this deviation.");
     } catch (e: unknown) {
       const err = e as { response?: { data?: { detail?: unknown } } };
       const detail = err?.response?.data?.detail;
-      Alert.alert("Could not submit", typeof detail === "string" ? detail : "Check your connection and try again.");
+      AppAlert.alert("Could not submit", typeof detail === "string" ? detail : "Check your connection and try again.");
     } finally {
       setSubmitting(false);
     }

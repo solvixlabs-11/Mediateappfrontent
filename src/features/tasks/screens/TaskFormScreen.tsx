@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -18,6 +17,7 @@ import { Feather } from "@expo/vector-icons";
 import { tasksApi } from "../api/tasksApi";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
+import { AppAlert } from "../../../shared/components/alert";
 
 interface TaskFormModalProps {
   visible: boolean;
@@ -41,7 +41,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
 
   const handleSubmit = async () => {
     if (!title.trim()) {
-      Alert.alert("Required", "Please provide a task title.");
+      AppAlert.alert("Required", "Please provide a task title.");
       return;
     }
 
@@ -63,7 +63,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
       onTaskCreated();
     } catch (err) {
       console.error("Failed to create task:", err);
-      Alert.alert("Error", "Could not create task. Please verify inputs.");
+      AppAlert.alert("Error", "Could not create task. Please verify inputs.");
     } finally {
       setIsSubmitting(false);
     }

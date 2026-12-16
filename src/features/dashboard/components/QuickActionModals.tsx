@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   ScrollView,
@@ -19,6 +18,7 @@ import { getApiErrorMessage } from "../../../shared/utils/apiError";
 import { colors } from "../../../theme";
 import appConfig from "../../../../app.json";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 interface GenericModalProps {
   visible: boolean;
@@ -121,7 +121,7 @@ export function SMSBroadcastModal({ visible, onClose }: GenericModalProps) {
 
   const handleSend = async () => {
     if (title.trim().length < 2 || msg.trim().length < 2) {
-      Alert.alert("Missing details", "Please enter a title and a message.");
+      AppAlert.alert("Missing details", "Please enter a title and a message.");
       return;
     }
     setIsSending(true);
@@ -132,14 +132,14 @@ export function SMSBroadcastModal({ visible, onClose }: GenericModalProps) {
         target_role: target,
       });
       const count = typeof res?.sent_count === "number" ? res.sent_count : undefined;
-      Alert.alert(
+      AppAlert.alert(
         "Message sent",
         count !== undefined ? `Delivered to ${count} ${count === 1 ? "person" : "people"}.` : "Your message was sent.",
       );
       reset();
       onClose();
     } catch (err) {
-      Alert.alert("Could not send", getApiErrorMessage(err, "The message could not be sent. Please try again."));
+      AppAlert.alert("Could not send", getApiErrorMessage(err, "The message could not be sent. Please try again."));
     } finally {
       setIsSending(false);
     }

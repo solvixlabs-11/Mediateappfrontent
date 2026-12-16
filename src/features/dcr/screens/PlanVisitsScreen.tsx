@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -26,6 +25,7 @@ import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { getTodayDateIST } from "../../../shared/utils/date";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 type PlanTab = "PLANS" | "CALL_LOG" | "FOLLOW_UPS";
 
@@ -83,7 +83,7 @@ export function PlanVisitsScreen() {
 
   const handleLogCallFromPlan = (plan: PlannedVisitDto) => {
     if (!isPunchedIn) {
-      Alert.alert(
+      AppAlert.alert(
         "Punch-In Required 🔒",
         "You cannot start or log a customer visit before punching in. Please record your daily attendance check-in above first."
       );

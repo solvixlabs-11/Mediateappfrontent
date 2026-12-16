@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   Modal,
   RefreshControl,
   ScrollView,
@@ -26,6 +25,7 @@ import { NotificationDetailModal } from "../components/NotificationDetailModal";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { Chip } from "../../../shared/components/Chip";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 export interface NotificationsScreenProps {
   visible?: boolean;
@@ -106,7 +106,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   };
 
   const handleApprove = (item: NotificationItemExtended) => {
-    Alert.alert(
+    AppAlert.alert(
       "Confirm Approval",
       `Are you sure you want to approve:\n"${item.title}"?`,
       [
@@ -134,9 +134,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
                     : n
                 )
               );
-              Alert.alert("Approved 🎉", "Request has been approved successfully.");
+              AppAlert.alert("Approved 🎉", "Request has been approved successfully.");
             } catch (err: any) {
-              Alert.alert("Error", err?.message || "Failed to approve request.");
+              AppAlert.alert("Error", err?.message || "Failed to approve request.");
             }
           },
         },
@@ -151,7 +151,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
 
   const handleSubmitRejection = async () => {
     if (!rejectionReason.trim()) {
-      Alert.alert("Reason Required", "Please provide a reason for rejecting this request.");
+      AppAlert.alert("Reason Required", "Please provide a reason for rejecting this request.");
       return;
     }
     if (!rejectionItem) return;
@@ -178,9 +178,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
         )
       );
       setRejectionItem(null);
-      Alert.alert("Rejected", "Request has been rejected with feedback sent to the representative.");
+      AppAlert.alert("Rejected", "Request has been rejected with feedback sent to the representative.");
     } catch (err: any) {
-      Alert.alert("Error", err?.message || "Failed to reject request.");
+      AppAlert.alert("Error", err?.message || "Failed to reject request.");
     } finally {
       setIsSubmittingRejection(false);
     }

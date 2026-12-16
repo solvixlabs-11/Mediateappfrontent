@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -30,6 +29,7 @@ import {
   validateLandlineOrPhone,
 } from "../../../shared/utils/validation";
 import { formatDoctorName } from "../../../shared/utils/doctorName";
+import { AppAlert } from "../../../shared/components/alert";
 
 type CustomerFormRouteProp = RouteProp<RootStackParamList, "CustomerForm">;
 
@@ -65,13 +65,13 @@ export function CustomerFormScreen() {
 
   const handleSubmit = async () => {
     if (!fullName.trim()) {
-      Alert.alert("Validation Error", "Name is required.");
+      AppAlert.alert("Validation Error", "Name is required.");
       return;
     }
 
     if (customerType === "HOSPITAL") {
       if (!validateLandlineOrPhone(phone, { required: true })) {
-        Alert.alert(
+        AppAlert.alert(
           "Validation Error",
           "Please enter a valid hospital contact number (6-15 digits).",
         );
@@ -83,13 +83,13 @@ export function CustomerFormScreen() {
         label: `${customerTypeName} mobile number`,
       });
       if (mobileErr) {
-        Alert.alert("Invalid Mobile Number", mobileErr);
+        AppAlert.alert("Invalid Mobile Number", mobileErr);
         return;
       }
     }
 
     if (email.trim() && !validateEmail(email)) {
-      Alert.alert("Invalid Email", "Please enter a valid email address.");
+      AppAlert.alert("Invalid Email", "Please enter a valid email address.");
       return;
     }
 
@@ -113,7 +113,7 @@ export function CustomerFormScreen() {
           longitude: longitude ?? undefined,
         });
 
-        Alert.alert("Success", `${formatDoctorName(newDoctor.full_name)} has been added successfully!`, [
+        AppAlert.alert("Success", `${formatDoctorName(newDoctor.full_name)} has been added successfully!`, [
           { text: "OK", onPress: () => navigation.goBack() },
         ]);
       } else if (customerType === "CHEMIST") {
@@ -126,7 +126,7 @@ export function CustomerFormScreen() {
           latitude: latitude ?? undefined,
           longitude: longitude ?? undefined,
         });
-        Alert.alert("Success", `Chemist ${newChemist.shop_name} has been added successfully!`, [
+        AppAlert.alert("Success", `Chemist ${newChemist.shop_name} has been added successfully!`, [
           { text: "OK", onPress: () => navigation.goBack() },
         ]);
       } else if (customerType === "HOSPITAL") {
@@ -139,7 +139,7 @@ export function CustomerFormScreen() {
           latitude: latitude ?? undefined,
           longitude: longitude ?? undefined,
         });
-        Alert.alert("Success", `Hospital ${newHospital.name} has been added successfully!`, [
+        AppAlert.alert("Success", `Hospital ${newHospital.name} has been added successfully!`, [
           { text: "OK", onPress: () => navigation.goBack() },
         ]);
       } else if (customerType === "STOCKIST") {
@@ -152,7 +152,7 @@ export function CustomerFormScreen() {
           latitude: latitude ?? undefined,
           longitude: longitude ?? undefined,
         });
-        Alert.alert("Success", `Stockist ${newStockist.agency_name} has been added successfully!`, [
+        AppAlert.alert("Success", `Stockist ${newStockist.agency_name} has been added successfully!`, [
           { text: "OK", onPress: () => navigation.goBack() },
         ]);
       }
@@ -162,7 +162,7 @@ export function CustomerFormScreen() {
         err?.response?.data?.detail ||
         err?.message ||
         "Failed to save customer.";
-      Alert.alert("Error", errorMsg);
+      AppAlert.alert("Error", errorMsg);
     } finally {
       setIsSubmitting(false);
     }

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
   FlatList,
   Modal,
   RefreshControl,
@@ -28,6 +27,7 @@ import {
   validateEmail,
 } from "../../../shared/utils/validation";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 export function UsersListScreen() {
   const navigation = useNavigation();
@@ -110,12 +110,12 @@ export function UsersListScreen() {
 
   const handleCreateUser = async () => {
     if (!newName.trim() || !newEmail.trim() || !newPassword.trim()) {
-      Alert.alert("Validation", "Name, email, and password are required.");
+      AppAlert.alert("Validation", "Name, email, and password are required.");
       return;
     }
 
     if (!validateEmail(newEmail, { required: true })) {
-      Alert.alert("Validation", "Please enter a valid email address.");
+      AppAlert.alert("Validation", "Please enter a valid email address.");
       return;
     }
 
@@ -124,12 +124,12 @@ export function UsersListScreen() {
       label: "Mobile number",
     });
     if (phoneError) {
-      Alert.alert("Invalid Mobile Number", phoneError);
+      AppAlert.alert("Invalid Mobile Number", phoneError);
       return;
     }
 
     if (!isPasswordValid) {
-      Alert.alert(
+      AppAlert.alert(
         "Password Criteria Not Met",
         "The password must be at least 8 characters long and contain at least one uppercase letter (A-Z), one number (0-9), and one special symbol (@$!%*?&)."
       );
@@ -153,13 +153,13 @@ export function UsersListScreen() {
       setNewPhone("");
       setNewPassword("Mediate@123");
       fetchUsers();
-      Alert.alert("Success", "User account created successfully.");
+      AppAlert.alert("Success", "User account created successfully.");
     } catch (err: unknown) {
       const errorMsg =
         err && typeof err === "object" && "response" in err
           ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
           : "Could not create user";
-      Alert.alert("Error", errorMsg || "Failed to create user account.");
+      AppAlert.alert("Error", errorMsg || "Failed to create user account.");
     } finally {
       setIsCreating(false);
     }
@@ -171,7 +171,7 @@ export function UsersListScreen() {
       ? `Are you sure you want to deactivate ${user.full_name}? Per BR-14, their active login sessions will be revoked immediately.`
       : `Activate ${user.full_name}'s account?`;
 
-    Alert.alert(actionName, promptMsg, [
+    AppAlert.alert(actionName, promptMsg, [
       { text: "Cancel", style: "cancel" },
       {
         text: actionName,
@@ -181,7 +181,7 @@ export function UsersListScreen() {
             await usersApi.updateStatus(user.id, !user.is_active);
             fetchUsers();
           } catch {
-            Alert.alert("Error", `Failed to ${actionName.toLowerCase()} user.`);
+            AppAlert.alert("Error", `Failed to ${actionName.toLowerCase()} user.`);
           }
         },
       },
@@ -202,9 +202,9 @@ export function UsersListScreen() {
       await usersApi.assignManager(targetUser.id, assignManagerId);
       setIsAssignModalOpen(false);
       fetchUsers();
-      Alert.alert("Success", `Manager assigned to ${targetUser.full_name}.`);
+      AppAlert.alert("Success", `Manager assigned to ${targetUser.full_name}.`);
     } catch {
-      Alert.alert("Error", "Failed to assign manager.");
+      AppAlert.alert("Error", "Failed to assign manager.");
     } finally {
       setIsAssigning(false);
     }

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -19,6 +18,7 @@ import { colors, radii, spacing } from "../../../shared/theme/tokens";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { useIsAdmin } from "../../../shared/utils/permissions";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 export function LeaveListScreen() {
   const isAdminUser = useIsAdmin();
@@ -34,7 +34,7 @@ export function LeaveListScreen() {
       setLeaves(listData);
       setBalance(balData);
     } catch {
-      Alert.alert("Error", "Could not load leave records.");
+      AppAlert.alert("Error", "Could not load leave records.");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -51,7 +51,7 @@ export function LeaveListScreen() {
   };
 
   const handleCancelLeave = (leave: LeaveDto) => {
-    Alert.alert(
+    AppAlert.alert(
       "Cancel Leave Request",
       `Are you sure you want to cancel your ${leave.leave_type} leave from ${leave.start_date}?`,
       [
@@ -62,11 +62,11 @@ export function LeaveListScreen() {
           onPress: async () => {
             try {
               await leavesApi.cancel(leave.id);
-              Alert.alert("Cancelled", "Leave request has been cancelled.");
+              AppAlert.alert("Cancelled", "Leave request has been cancelled.");
               loadData();
             } catch (err: any) {
               const msg = err?.response?.data?.detail || "Failed to cancel leave.";
-              Alert.alert("Error", msg);
+              AppAlert.alert("Error", msg);
             }
           },
         },

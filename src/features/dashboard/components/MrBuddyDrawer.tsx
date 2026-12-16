@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -15,6 +14,7 @@ import { useAuthStore } from "../../auth/store";
 import { apiClient } from "../../../api/client";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import appConfig from "../../../../app.json";
+import { AppAlert } from "../../../shared/components/alert";
 
 export interface MrBuddyDrawerProps {
   visible: boolean;
@@ -71,7 +71,7 @@ export function MrBuddyDrawer({
   });
 
   const handleSignOut = () => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out from Mediate Healthcare?", [
+    AppAlert.alert("Sign Out", "Are you sure you want to sign out from Mediate Healthcare?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",

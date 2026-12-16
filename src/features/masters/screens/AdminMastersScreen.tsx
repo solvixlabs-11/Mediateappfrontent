@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   RefreshControl,
@@ -21,6 +20,7 @@ import { TerritoryDto, territoriesApi } from "../../territories/api/territoriesA
 import { colors, radii, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 type SectionType = "SPECIALIZATIONS" | "TERRITORIES" | "CATEGORIES" | "GEOGRAPHY";
 
@@ -69,7 +69,7 @@ export function AdminMastersScreen() {
 
   const handleCreateMasterItem = async () => {
     if (!newCode.trim() || !newName.trim()) {
-      Alert.alert("Validation", "Code and Name are required.");
+      AppAlert.alert("Validation", "Code and Name are required.");
       return;
     }
 
@@ -82,14 +82,14 @@ export function AdminMastersScreen() {
         description: newDesc.trim() || undefined,
       });
 
-      Alert.alert("Success", "Master item created successfully!");
+      AppAlert.alert("Success", "Master item created successfully!");
       setModalVisible(false);
       setNewCode("");
       setNewName("");
       setNewDesc("");
       fetchMasters(true);
     } catch (err: any) {
-      Alert.alert("Error", err?.response?.data?.detail || "Failed to create item.");
+      AppAlert.alert("Error", err?.response?.data?.detail || "Failed to create item.");
     } finally {
       setIsSaving(false);
     }
@@ -97,7 +97,7 @@ export function AdminMastersScreen() {
 
   const handleCreateTerritory = async () => {
     if (!tName.trim() || !tCode.trim() || !tHq.trim()) {
-      Alert.alert("Validation", "Name, Code, and Headquarters are required.");
+      AppAlert.alert("Validation", "Name, Code, and Headquarters are required.");
       return;
     }
 
@@ -109,14 +109,14 @@ export function AdminMastersScreen() {
         headquarters: tHq.trim(),
       });
 
-      Alert.alert("Success", "Territory created successfully!");
+      AppAlert.alert("Success", "Territory created successfully!");
       setTerritoryModalVisible(false);
       setTName("");
       setTCode("");
       setTHq("");
       loadTerritories();
     } catch (err: any) {
-      Alert.alert("Error", err?.response?.data?.detail || "Failed to create territory.");
+      AppAlert.alert("Error", err?.response?.data?.detail || "Failed to create territory.");
     } finally {
       setIsSaving(false);
     }

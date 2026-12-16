@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, spacing, typography } from "../../../shared/theme/tokens";
 import { getCurrentGeoLocation, GeoLocationResult } from "../../../shared/utils/location";
+import { AppAlert } from "../../../shared/components/alert";
 
 interface LocationCardProps {
   latitude?: number | null;
@@ -38,7 +39,7 @@ export function LocationCard({
         onAddressDetected(geo);
       }
     } catch (err) {
-      Alert.alert(
+      AppAlert.alert(
         "Location unavailable",
         err instanceof Error ? err.message : "Could not read your location. Turn on GPS and try again.",
       );

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Switch,
@@ -28,6 +27,7 @@ import { colors, radii, spacing, typography } from "../../../shared/theme/tokens
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { formatDateISOIST, getTodayDateIST } from "../../../shared/utils/date";
 import { newClientUuid } from "../../../shared/utils/clientUuid";
+import { AppAlert } from "../../../shared/components/alert";
 
 export function DcrFormScreen() {
   const navigation = useNavigation();
@@ -118,7 +118,7 @@ export function DcrFormScreen() {
 
   const handleSubmit = async () => {
     if (!selectedCustomerId) {
-      Alert.alert("Validation", `Please select a ${customerType.toLowerCase()}.`);
+      AppAlert.alert("Validation", `Please select a ${customerType.toLowerCase()}.`);
       return;
     }
 
@@ -156,7 +156,7 @@ export function DcrFormScreen() {
 
       const response = await dcrApi.submitDcr(payload);
 
-      Alert.alert(
+      AppAlert.alert(
         response.is_geofence_verified ? "DCR Verified" : "DCR Recorded",
         response.is_geofence_verified
           ? "Visit submitted and server geofence verified successfully!"
@@ -169,7 +169,7 @@ export function DcrFormScreen() {
         ]
       );
     } catch (err: any) {
-      Alert.alert(
+      AppAlert.alert(
         "Error",
         err?.response?.data?.detail || err?.message || "Failed to submit DCR."
       );

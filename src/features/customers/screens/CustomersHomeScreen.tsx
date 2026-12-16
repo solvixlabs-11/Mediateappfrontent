@@ -3,7 +3,6 @@ import { useRoute } from "@react-navigation/native";
 import { formatDoctorName } from "../../../shared/utils/doctorName";
 import { useCan } from "../../../shared/utils/permissions";
 import {
-  Alert,
   FlatList,
   Linking,
   RefreshControl,
@@ -34,6 +33,7 @@ import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { getCurrentGeoLocation, LocationUnavailableError } from "../../../shared/utils/location";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 type TabType = "DOCTORS" | "CHEMISTS" | "HOSPITALS" | "STOCKISTS" | "NEARBY";
 
@@ -101,7 +101,7 @@ export function CustomersHomeScreen() {
       console.error("Failed to load customer list:", err);
       if (err instanceof LocationUnavailableError) {
         setNearby([]);
-        Alert.alert("Location needed", err.message);
+        AppAlert.alert("Location needed", err.message);
       }
     } finally {
       setIsLoading(false);
