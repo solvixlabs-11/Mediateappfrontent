@@ -114,17 +114,22 @@ export function DeviceSecurityGate(): React.ReactElement | null {
   const [decision, setDecision] = useState<GateDecision>({ block: false, reasons: [], warnings: [] });
   const [status, setStatus] = useState<DeviceSecurityStatus | null>(null);
   const [checking, setChecking] = useState(false);
+  // Set when the user taps the re-check button but the problem is still there, so the tap visibly does something.
+  const [stillBlocked, setStillBlocked] = useState(false);
   const lastReport = useRef<string>("");
   const lastPolicy = useRef<DevicePolicy | null>(null);
+  // One check at a time: mount and "app became active" fire together, which used to report the posture twice.
+  const inflight = useRef<Promise<GateDecision> | null>(null);
 
-  const check = useCallback(async () => {
+  const runCheck = useCallback(async (): Promise<GateDecision> => {
     setChecking(true);
     try {
       const s = await getDeviceSecurityStatus();
       setStatus(s);
       if (!s.available) {
-        setDecision({ block: false, reasons: [], warnings: [] });
-        return;
+        const open: GateDecision = { block: false, reasons: [], warnings: [] };
+        setDecision(open);
+        return open;
       }
       const report = {
         developer_options: s.developerOptions,
@@ -151,11 +156,22 @@ export function DeviceSecurityGate(): React.ReactElement | null {
       }
       const d = decideGate(s, policy);
       setDecision(d);
+      if (!d.block) setStillBlocked(false);
       if (!d.block && d.warnings.length) void warnOncePerDay(d.warnings);
+      return d;
     } finally {
       setChecking(false);
     }
   }, []);
+
+  const check = useCallback((): Promise<GateDecision> => {
+    if (!inflight.current) {
+      inflight.current = runCheck().finally(() => {
+        inflight.current = null;
+      });
+    }
+    return inflight.current;
+  }, [runCheck]);
 
   useEffect(() => {
     void check();
@@ -185,7 +201,10 @@ export function DeviceSecurityGate(): React.ReactElement | null {
         // keep the current state
       }
     }
-    await check();
+    setStillBlocked(false);
+    const d = await check();
+    // The app cannot switch these settings off itself; say so when the phone still reports the problem.
+    setStillBlocked(d.block && d.reasons[0] === reason);
   };
 
   return (
@@ -200,6 +219,13 @@ export function DeviceSecurityGate(): React.ReactElement | null {
             </View>
             <Text style={styles.title}>{copy.title}</Text>
             <Text style={styles.body}>{copy.body}</Text>
+            {stillBlocked && !checking ? (
+              <Text style={styles.stillOn} accessibilityLiveRegion="polite">
+                {copy.settings
+                  ? "It is still ON on this phone. The app cannot switch it off for you: tap Open Settings, turn the switch off, then come back."
+                  : "The problem is still there. Please fix it, then check again."}
+              </Text>
+            ) : null}
             <View style={styles.actions}>
               {copy.settings ? (
                 <Pressable
@@ -276,6 +302,14 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.textMuted,
     textAlign: "center",
+  },
+  stillOn: {
+    fontFamily: fontFamilies.semiBold,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: colors.danger,
+    textAlign: "center",
+    marginTop: spacing.md,
   },
   actions: { alignSelf: "stretch", marginTop: spacing.xxl, gap: spacing.md },
   primary: {

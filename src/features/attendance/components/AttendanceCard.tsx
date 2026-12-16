@@ -7,7 +7,8 @@ import {
   View,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { AttendanceDto, attendanceApi } from "../api/attendanceApi";
+import { AttendanceDto, attendanceApi, isPendingSync } from "../api/attendanceApi";
+import { OFFLINE_SAVED_MESSAGE } from "../offline/offlinePunch";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { getCurrentGeoLocation } from "../../../shared/utils/location";
 import { formatTimeIST } from "../../../shared/utils/date";
@@ -59,6 +60,10 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
       checkInUuid.current = null;
       setAttendance(record);
       if (onStatusChanged) onStatusChanged(record);
+      if (isPendingSync(record)) {
+        AppAlert.alert("Check-in saved offline", OFFLINE_SAVED_MESSAGE);
+        return;
+      }
       AppAlert.alert(
         "GPS Check-in Verified 🎉",
         `Time: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}\nDate: ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}\nLocation: ${geo.address}\nGPS: ${geo.latitude.toFixed(5)}, ${geo.longitude.toFixed(5)}\n\nAdmin & Managers have received your live field location.`
@@ -99,7 +104,10 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
               });
               setAttendance(record);
               if (onStatusChanged) onStatusChanged(record);
-              AppAlert.alert("Day Completed", "Check-out recorded successfully.");
+              AppAlert.alert(
+                isPendingSync(record) ? "Check-out saved offline" : "Day Completed",
+                isPendingSync(record) ? OFFLINE_SAVED_MESSAGE : "Check-out recorded successfully."
+              );
             } catch (err: any) {
               AppAlert.alert("Error", err?.response?.data?.detail || err?.message || "Check-out failed.");
             } finally {

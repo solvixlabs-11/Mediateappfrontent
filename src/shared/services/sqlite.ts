@@ -26,5 +26,9 @@ async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
       last_error TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_outbox_status ON outbox(status);
+    CREATE TABLE IF NOT EXISTS local_kv (
+      key TEXT PRIMARY KEY NOT NULL,
+      value TEXT
+    );
   `);
 }

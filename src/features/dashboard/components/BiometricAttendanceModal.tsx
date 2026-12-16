@@ -13,7 +13,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { attendanceApi, AttendanceDto } from "../../attendance/api/attendanceApi";
+import { attendanceApi, AttendanceDto, isPendingSync } from "../../attendance/api/attendanceApi";
+import { OFFLINE_SAVED_MESSAGE } from "../../attendance/offline/offlinePunch";
 import { dcrApi } from "../../dcr/api/dcrApi";
 import { getCurrentGeoLocation } from "../../../shared/utils/location";
 import { formatDateTimeIST, parseUtcDate } from "../../../shared/utils/date";
@@ -141,7 +142,7 @@ export function BiometricAttendanceModal({
     try {
       const loc = await getCurrentGeoLocation();
       if (!punchInUuid.current) punchInUuid.current = newClientUuid("att-in");
-      await attendanceApi.checkIn({
+      const record = await attendanceApi.checkIn({
         latitude: loc.latitude,
         longitude: loc.longitude,
         accuracy: loc.accuracy,
@@ -152,7 +153,8 @@ export function BiometricAttendanceModal({
       });
       punchInUuid.current = null;
 
-      AppAlert.alert("Punch In Successful", "Your attendance has been recorded with GPS verification.");
+      if (isPendingSync(record)) AppAlert.alert("Punch In saved offline", OFFLINE_SAVED_MESSAGE);
+      else AppAlert.alert("Punch In Successful", "Your attendance has been recorded with GPS verification.");
       onAttendanceUpdated?.();
       onClose();
     } catch (err: any) {
@@ -167,7 +169,7 @@ export function BiometricAttendanceModal({
     setIsSubmitting(true);
     try {
       const loc = await getCurrentGeoLocation();
-      await attendanceApi.checkOut({
+      const record = await attendanceApi.checkOut({
         latitude: loc.latitude,
         longitude: loc.longitude,
         accuracy: loc.accuracy,
@@ -177,6 +179,7 @@ export function BiometricAttendanceModal({
       });
 
       setPunchOutRemarks("");
+      if (isPendingSync(record)) AppAlert.alert("Punch Out saved offline", OFFLINE_SAVED_MESSAGE);
       onAttendanceUpdated?.();
       onClose();
       onPunchOutSuccess?.();

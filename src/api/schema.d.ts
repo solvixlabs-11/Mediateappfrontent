@@ -5002,6 +5002,7 @@ export interface components {
             remarks?: string | null;
             /** Client Uuid */
             client_uuid?: string | null;
+            offline?: components["schemas"]["OfflineCapture"] | null;
         };
         /**
          * AttendanceCheckOutRequest
@@ -5036,6 +5037,9 @@ export interface components {
             location_provider?: string | null;
             /** Remarks */
             remarks?: string | null;
+            /** Client Uuid */
+            client_uuid?: string | null;
+            offline?: components["schemas"]["OfflineCapture"] | null;
         };
         /**
          * AttendanceResponse
@@ -9061,6 +9065,23 @@ export interface components {
              * @default 0
              */
             total_count: number;
+        };
+        /**
+         * OfflineCapture
+         * @description Present when the punch was made without network and sent later from the phone's queue.
+         */
+        OfflineCapture: {
+            /**
+             * Queued Ms
+             * @description How long the punch waited on the phone, measured with a clock the user cannot change (Android elapsedRealtime). The server dates the punch at server time minus this wait.
+             */
+            queued_ms: number;
+            /**
+             * Clock Trusted
+             * @description False when the phone restarted while the punch waited, so the wait could only be taken from the phone's own (changeable) clock. Such punches are flagged for review.
+             * @default true
+             */
+            clock_trusted: boolean;
         };
         /**
          * PendingApprovalsSummary

@@ -21,6 +21,7 @@ import { WebView } from "react-native-webview";
 import { usersApi } from "../../users/api/usersApi";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { AppAlert } from "../../../shared/components/alert";
+import { jsString, MAP_TILE_ATTRIBUTION, MAP_TILE_URL, SATELLITE_TILE_ATTRIBUTION, SATELLITE_TILE_URL } from "../../../shared/map/tiles";
 
 const RNWebView = WebView as unknown as React.ComponentType<any>;
 
@@ -233,15 +234,16 @@ export function LiveTrackingScreen() {
         <body>
           <div id="map"></div>
           <script>
-            var standardLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-              maxZoom: 20,
-              attribution: 'Google Maps'
+            var standardLayer = L.tileLayer(${jsString(MAP_TILE_URL)}, {
+              maxZoom: 19,
+              attribution: ${jsString(MAP_TILE_ATTRIBUTION)}
             });
 
-            var satelliteLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
-              maxZoom: 20,
-              attribution: 'Google Maps Satellite'
-            });
+            var satelliteUrl = ${SATELLITE_TILE_URL ? jsString(SATELLITE_TILE_URL) : "null"};
+            var satelliteLayer = satelliteUrl ? L.tileLayer(satelliteUrl, {
+              maxZoom: 19,
+              attribution: ${jsString(SATELLITE_TILE_ATTRIBUTION)}
+            }) : null;
 
             var map = L.map('map', {
               zoomControl: false,
@@ -250,6 +252,7 @@ export function LiveTrackingScreen() {
             window.map = map;
 
             window.setMapLayer = function(type) {
+              if (!satelliteLayer) return;
               if (type === 'satellite') {
                 map.removeLayer(standardLayer);
                 map.addLayer(satelliteLayer);
@@ -420,18 +423,20 @@ export function LiveTrackingScreen() {
                 <Ionicons name="locate" size={20} color="#1B64DA" />
               </TouchableOpacity>
 
-              {/* Map Layer Switch (Standard / Satellite) */}
-              <TouchableOpacity
-                style={styles.mapControlCircle}
-                onPress={handleToggleMapType}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name={mapType === "standard" ? "earth" : "map"}
-                  size={20}
-                  color="#16A34A"
-                />
-              </TouchableOpacity>
+              {/* Map Layer Switch (Standard / Satellite): only when a licensed satellite source is configured */}
+              {SATELLITE_TILE_URL ? (
+                <TouchableOpacity
+                  style={styles.mapControlCircle}
+                  onPress={handleToggleMapType}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={mapType === "standard" ? "earth" : "map"}
+                    size={20}
+                    color="#16A34A"
+                  />
+                </TouchableOpacity>
+              ) : null}
 
               {/* Open in Google Maps App */}
               <TouchableOpacity

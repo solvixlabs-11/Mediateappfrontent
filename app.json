@@ -64,6 +64,7 @@
       "expo-status-bar",
       "./plugins/withDeviceSecurity",
       "./plugins/withNetworkSecurity",
+      "./plugins/withReleaseHardening",
       [
         "expo-splash-screen",
         {

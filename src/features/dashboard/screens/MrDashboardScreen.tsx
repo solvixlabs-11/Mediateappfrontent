@@ -14,7 +14,8 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "../../auth/store";
-import { AttendanceDto, attendanceApi } from "../../attendance/api/attendanceApi";
+import { AttendanceDto, attendanceApi, isPendingSync } from "../../attendance/api/attendanceApi";
+import { OFFLINE_SAVED_MESSAGE } from "../../attendance/offline/offlinePunch";
 import { DcrDailySummaryDto, PlannedVisitDto, dcrApi } from "../../dcr/api/dcrApi";
 import { useFocusEffect } from "@react-navigation/native";
 import { ROUTES } from "../../../navigation/routes";
@@ -148,6 +149,10 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
       });
       punchInUuid.current = null;
       setAttendance(record);
+      if (isPendingSync(record)) {
+        AppAlert.alert("Punch-in saved offline", OFFLINE_SAVED_MESSAGE);
+        return;
+      }
       AppAlert.alert(
         "GPS Punch-In Recorded 🎉",
         `Time: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}\nDate: ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}\nLocation: ${geo.address}\nGPS: ${geo.latitude.toFixed(5)}, ${geo.longitude.toFixed(5)}\n\nDaily field operations are now unlocked! Admin & Managers have received your verified location.`
@@ -194,7 +199,10 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
                 remarks: "Day field work completed",
               });
               setAttendance(record);
-              AppAlert.alert("Day Completed", "Check-out recorded successfully.");
+              AppAlert.alert(
+                isPendingSync(record) ? "Punch-out saved offline" : "Day Completed",
+                isPendingSync(record) ? OFFLINE_SAVED_MESSAGE : "Check-out recorded successfully."
+              );
             } catch (err: any) {
               AppAlert.alert(
                 "Punch Check-out",
