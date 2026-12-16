@@ -6065,6 +6065,21 @@ export interface components {
              * @default []
              */
             blocking_reasons: string[];
+            /**
+             * Flagged Reasons
+             * @default []
+             */
+            flagged_reasons: string[];
+            /**
+             * Debug Overrides Allowed
+             * @default false
+             */
+            debug_overrides_allowed: boolean;
+            /**
+             * Mock Location Action
+             * @default FLAG
+             */
+            mock_location_action: string;
         };
         /**
          * DeviceStatusReport
@@ -6096,6 +6111,17 @@ export interface components {
              * @default false
              */
             mock_location_enabled: boolean;
+            /**
+             * Usb Debugging
+             * @default false
+             */
+            usb_debugging: boolean;
+            /**
+             * Debug Build
+             * @description True for a debuggable (developer) build. Honoured only on non-production servers.
+             * @default false
+             */
+            debug_build: boolean;
             /** App Version */
             app_version?: string | null;
             /** Os Version */

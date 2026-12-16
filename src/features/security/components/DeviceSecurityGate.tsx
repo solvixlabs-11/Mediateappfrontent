@@ -1,50 +1,157 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../../theme";
+import { Ionicons } from "@expo/vector-icons";
+import * as Location from "expo-location";
+import * as SecureStore from "expo-secure-store";
+import { colors, fontFamilies, radii, spacing } from "../../../theme";
 import {
+  decideGate,
   getDeviceSecurityStatus,
+  onMockLocationDetected,
   openDeveloperSettings,
-  shouldBlockForDeveloperOptions,
+  recentMockLocationDetected,
+  recordLocationReading,
   type DeviceSecurityStatus,
+  type GateDecision,
 } from "../../../shared/security/deviceSecurity";
-import { securityApi } from "../api/securityApi";
+import { AppAlert } from "../../../shared/components/alert";
+import { getPermissionInfo } from "../../../shared/permissions/permissions";
+import { securityApi, type DevicePolicy } from "../api/securityApi";
 
 /**
- * Blocks the app while Android "Developer options" is switched on and tells the user to turn it off
- * (same behaviour as delivery/field apps). Re-checks whenever the app returns to the foreground, so the
- * dialog disappears as soon as the user switches it off in Settings. Also reports the posture to the server,
- * which enforces the same rule on attendance and visit submissions.
+ * Device security gate.
+ *
+ * Reports the device's real posture (Developer Options, USB debugging, root, emulator, mock location, build
+ * type) to the server and follows the server's verdict: the server knows the admin policy and whether it is
+ * a production server, where debug-build exemptions never apply. Offline, a release build still blocks
+ * Developer Options locally. Blocking problems lock the app with a clear explanation and the right action;
+ * problems that are only recorded (policy FLAG) are mentioned at most once a day.
+ * Re-checks whenever the app returns to the foreground and when a mocked GPS reading is seen.
  */
+
+type BlockCopy = { icon: React.ComponentProps<typeof Ionicons>["name"]; title: string; body: string; settings?: boolean };
+
+function blockCopy(code: string, status: DeviceSecurityStatus | null): BlockCopy {
+  switch (code) {
+    case "DEVELOPER_OPTIONS_ENABLED":
+      return {
+        icon: "construct",
+        title: "Turn off Developer options",
+        body:
+          "Attendance and visits cannot be used while Developer options" +
+          (status?.usbDebugging ? " (including USB debugging)" : "") +
+          " is on. Open Settings, switch Developer options OFF at the top of that page, then come back.",
+        settings: true,
+      };
+    case "MOCK_LOCATION_ENABLED":
+      return {
+        icon: "navigate",
+        title: "Fake location detected",
+        body:
+          "A mock / fake GPS app is feeding this phone's location. Uninstall or stop that app " +
+          "(and in Developer options set 'Select mock location app' to 'Nothing'), then tap the button below.",
+        settings: true,
+      };
+    case "ROOTED_DEVICE":
+      return {
+        icon: "warning",
+        title: "This phone can't be used",
+        body: "This phone appears to be rooted. Field attendance and visits are not allowed on rooted phones. Please contact your administrator.",
+      };
+    case "EMULATOR":
+      return {
+        icon: "phone-portrait",
+        title: "Use a real phone",
+        body: "Attendance and visits cannot be recorded from an emulator. Please use your own Android phone.",
+      };
+    default:
+      return {
+        icon: "shield",
+        title: "Security check failed",
+        body: "This phone or app failed a security check. Please reinstall the app from the official source or contact your administrator.",
+      };
+  }
+}
+
+const WARNING_COPY: Record<string, { title: string; body: string }> = {
+  MOCK_LOCATION_ENABLED: {
+    title: "Fake location detected",
+    body: "A mock / fake GPS reading was detected on this phone. Your punches and visits will be flagged for review. Turn off any fake-location app.",
+  },
+  DEVELOPER_OPTIONS_ENABLED: {
+    title: "Developer options is on",
+    body: "Developer options is switched on. Your activity will be flagged for review. Please switch it off in Settings.",
+  },
+  ROOTED_DEVICE: {
+    title: "Device security notice",
+    body: "This phone appears to be rooted. Your activity will be flagged for review.",
+  },
+  EMULATOR: {
+    title: "Device security notice",
+    body: "This app appears to be running on an emulator. Your activity will be flagged for review.",
+  },
+};
+
+const todayKey = () => new Date().toISOString().slice(0, 10);
+
+/** Show each non-blocking warning at most once per day, so users are informed but not nagged. */
+async function warnOncePerDay(codes: string[]): Promise<void> {
+  for (const code of codes) {
+    const copy = WARNING_COPY[code];
+    if (!copy) continue;
+    const key = `security_warned_${code}`;
+    try {
+      if ((await SecureStore.getItemAsync(key)) === todayKey()) continue;
+      await SecureStore.setItemAsync(key, todayKey());
+    } catch {
+      // storage unavailable: still warn
+    }
+    AppAlert.alert(copy.title, copy.body, undefined, { type: "warning" });
+  }
+}
+
 export function DeviceSecurityGate(): React.ReactElement | null {
-  const [blocked, setBlocked] = useState(false);
+  const [decision, setDecision] = useState<GateDecision>({ block: false, reasons: [], warnings: [] });
+  const [status, setStatus] = useState<DeviceSecurityStatus | null>(null);
   const [checking, setChecking] = useState(false);
   const lastReport = useRef<string>("");
+  const lastPolicy = useRef<DevicePolicy | null>(null);
 
   const check = useCallback(async () => {
     setChecking(true);
     try {
-      const status: DeviceSecurityStatus = await getDeviceSecurityStatus();
-      setBlocked(shouldBlockForDeveloperOptions(status));
-      if (status.available) {
-        const key = JSON.stringify([status.developerOptions, status.isRooted, status.isEmulator, status.debuggerAttached]);
-        if (key !== lastReport.current) {
+      const s = await getDeviceSecurityStatus();
+      setStatus(s);
+      if (!s.available) {
+        setDecision({ block: false, reasons: [], warnings: [] });
+        return;
+      }
+      const report = {
+        developer_options: s.developerOptions,
+        usb_debugging: s.usbDebugging,
+        is_rooted: s.isRooted,
+        is_emulator: s.isEmulator,
+        debugger_attached: s.debuggerAttached,
+        mock_location_enabled: s.mockLocationSetting || recentMockLocationDetected(),
+        debug_build: s.debugBuild,
+        app_version: s.appVersion || undefined,
+        os_version: s.osVersion,
+      };
+      const key = JSON.stringify(report);
+      let policy = lastPolicy.current;
+      if (key !== lastReport.current || !policy) {
+        try {
+          policy = await securityApi.reportDeviceStatus(report);
+          lastPolicy.current = policy;
           lastReport.current = key;
-          securityApi
-            .reportDeviceStatus({
-              // In debug builds Developer Options must stay on for development; the server is told the truth
-              // only when enforcement is on, so developers are not locked out of their own test server.
-              developer_options: shouldBlockForDeveloperOptions(status),
-              is_rooted: status.isRooted,
-              is_emulator: status.isEmulator,
-              debugger_attached: status.debuggerAttached,
-              mock_location_enabled: false,
-              os_version: status.osVersion,
-            })
-            .catch(() => {
-              lastReport.current = ""; // retry on the next check
-            });
+        } catch {
+          policy = null; // offline: fall back to the local rule; retry on the next check
+          lastReport.current = "";
         }
       }
+      const d = decideGate(s, policy);
+      setDecision(d);
+      if (!d.block && d.warnings.length) void warnOncePerDay(d.warnings);
     } finally {
       setChecking(false);
     }
@@ -55,40 +162,138 @@ export function DeviceSecurityGate(): React.ReactElement | null {
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") void check();
     });
-    return () => sub.remove();
+    const unsubMock = onMockLocationDetected(() => void check());
+    return () => {
+      sub.remove();
+      unsubMock();
+    };
   }, [check]);
 
+  const reason = decision.reasons[0];
+  const copy = reason ? blockCopy(reason, status) : null;
+
+  const recheck = async () => {
+    if (reason === "MOCK_LOCATION_ENABLED") {
+      // Verify with a fresh reading; a genuine fix clears the mock signal.
+      try {
+        const perm = await getPermissionInfo("location");
+        if (perm.state === "granted" || perm.state === "limited") {
+          const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          recordLocationReading(pos.mocked ?? false);
+        }
+      } catch {
+        // keep the current state
+      }
+    }
+    await check();
+  };
+
   return (
-    <Modal visible={blocked} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
+    <Modal visible={decision.block} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
       <View style={styles.backdrop}>
-        <View style={styles.card} accessibilityViewIsModal>
-          <Text style={styles.title}>Developer options is ON</Text>
-          <Text style={styles.body}>
-            You cannot use attendance and visits while Developer Options is on. Please turn OFF
-            {" 'Developer Options' "}in your phone settings to continue.
-          </Text>
-          <View style={styles.actions}>
-            <Pressable style={styles.secondary} onPress={() => void openDeveloperSettings()} accessibilityRole="button">
-              <Text style={styles.secondaryText}>OPEN SETTINGS</Text>
-            </Pressable>
-            <Pressable style={styles.primary} onPress={() => void check()} accessibilityRole="button" disabled={checking}>
-              {checking ? <ActivityIndicator color={colors.textLight} /> : <Text style={styles.primaryText}>OK, I TURNED IT OFF</Text>}
-            </Pressable>
+        {copy ? (
+          <View style={styles.card} accessibilityViewIsModal accessibilityRole="alert">
+            <View style={styles.halo}>
+              <View style={styles.disc}>
+                <Ionicons name={copy.icon} size={30} color={colors.textLight} />
+              </View>
+            </View>
+            <Text style={styles.title}>{copy.title}</Text>
+            <Text style={styles.body}>{copy.body}</Text>
+            <View style={styles.actions}>
+              {copy.settings ? (
+                <Pressable
+                  style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+                  onPress={() => void openDeveloperSettings()}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.secondaryText}>Open Settings</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+                onPress={() => void recheck()}
+                accessibilityRole="button"
+                disabled={checking}
+              >
+                {checking ? (
+                  <ActivityIndicator color={colors.textLight} />
+                ) : (
+                  <Text style={styles.primaryText}>{copy.settings ? "I've turned it off" : "Check again"}</Text>
+                )}
+              </Pressable>
+            </View>
           </View>
-        </View>
+        ) : null}
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 24 },
-  card: { backgroundColor: colors.surface, borderRadius: 24, padding: 24 },
-  title: { fontSize: 22, fontWeight: "700", color: colors.textInk, marginBottom: 12 },
-  body: { fontSize: 16, lineHeight: 23, color: colors.textInk },
-  actions: { marginTop: 24, gap: 12 },
-  primary: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
-  primaryText: { color: colors.textLight, fontWeight: "700", letterSpacing: 0.5 },
-  secondary: { borderRadius: 14, paddingVertical: 14, alignItems: "center", borderWidth: 1, borderColor: colors.border },
-  secondaryText: { color: colors.primary, fontWeight: "700", letterSpacing: 0.5 },
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: "center", padding: spacing.xxl },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.cardLg,
+    paddingTop: spacing.xxxl,
+    paddingHorizontal: spacing.xxl,
+    paddingBottom: spacing.xxl,
+    alignItems: "center",
+    elevation: 18,
+    shadowColor: colors.primaryDark,
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.22,
+    shadowRadius: 32,
+  },
+  halo: {
+    width: 92,
+    height: 92,
+    borderRadius: radii.full,
+    backgroundColor: colors.dangerPastel,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xl,
+  },
+  disc: {
+    width: 64,
+    height: 64,
+    borderRadius: radii.full,
+    backgroundColor: colors.danger,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    fontFamily: fontFamilies.extraBold,
+    fontSize: 20,
+    lineHeight: 26,
+    color: colors.textInk,
+    textAlign: "center",
+    marginBottom: spacing.sm,
+  },
+  body: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 14.5,
+    lineHeight: 21,
+    color: colors.textMuted,
+    textAlign: "center",
+  },
+  actions: { alignSelf: "stretch", marginTop: spacing.xxl, gap: spacing.md },
+  primary: {
+    minHeight: 50,
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryText: { color: colors.textLight, fontFamily: fontFamilies.bold, fontSize: 15.5 },
+  secondary: {
+    minHeight: 50,
+    borderRadius: radii.full,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.border,
+  },
+  secondaryText: { color: colors.textInk, fontFamily: fontFamilies.bold, fontSize: 15.5 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 });

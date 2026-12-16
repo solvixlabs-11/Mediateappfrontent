@@ -7,16 +7,37 @@
  * and this plugin re-creates them on every prebuild:
  *   1. copies DeviceSecurityModule.kt + DeviceSecurityPackage.kt into app/src/main/java/<package>/security/
  *   2. registers DeviceSecurityPackage in MainApplication.kt (the only manual package registration).
+ *   3. installs the "On duty" attendance tracker: AttendanceTrackerService (foreground service with an
+ *      ongoing notification), AttendanceTrackerModule (JS bridge), TrackerBootReceiver (restores it after a
+ *      reboot), the notification icon, and the manifest permissions/components they need.
  * It fails the build loudly if the Android package name or the MainApplication template changes, instead of
  * producing an app without the security module.
  */
 const fs = require("fs");
 const path = require("path");
-const { withDangerousMod, withMainApplication } = require("expo/config-plugins");
+const { withDangerousMod, withMainApplication, withAndroidManifest, AndroidConfig } = require("expo/config-plugins");
 
 const EXPECTED_PACKAGE = "com.mediatehealthcare.mrapp"; // the Kotlin files declare `package <this>.security`
 const SOURCE_DIR = path.join(__dirname, "device-security");
-const FILES = ["DeviceSecurityModule.kt", "DeviceSecurityPackage.kt"];
+const FILES = [
+  "DeviceSecurityModule.kt",
+  "DeviceSecurityPackage.kt",
+  "AttendanceTrackerService.kt",
+  "AttendanceTrackerModule.kt",
+  "TrackerBootReceiver.kt",
+];
+const DRAWABLES = ["ic_stat_attendance.xml"];
+const TRACKER_PERMISSIONS = [
+  "android.permission.FOREGROUND_SERVICE",
+  "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+  "android.permission.POST_NOTIFICATIONS",
+  "android.permission.RECEIVE_BOOT_COMPLETED",
+];
+const SERVICE_NAME = ".security.AttendanceTrackerService";
+const RECEIVER_NAME = ".security.TrackerBootReceiver";
+// Shown to Google Play reviewers for the specialUse foreground-service type.
+const SPECIAL_USE_SUBTYPE =
+  "Shows an ongoing 'On duty' notification with the punch-in time while the employee's attendance is active. No location or other data is collected by the service.";
 const REGISTRATION = `add(${EXPECTED_PACKAGE}.security.DeviceSecurityPackage())`;
 
 function assertPackage(config) {
@@ -47,6 +68,11 @@ const withSecuritySources = (config) =>
       for (const file of FILES) {
         fs.copyFileSync(path.join(SOURCE_DIR, file), path.join(targetDir, file));
       }
+      const drawableDir = path.join(cfg.modRequest.platformProjectRoot, "app", "src", "main", "res", "drawable");
+      fs.mkdirSync(drawableDir, { recursive: true });
+      for (const file of DRAWABLES) {
+        fs.copyFileSync(path.join(SOURCE_DIR, file), path.join(drawableDir, file));
+      }
       return cfg;
     },
   ]);
@@ -69,4 +95,43 @@ const withSecurityPackageRegistration = (config) =>
     return cfg;
   });
 
-module.exports = (config) => withSecurityPackageRegistration(withSecuritySources(config));
+const withTrackerManifest = (config) =>
+  withAndroidManifest(config, (cfg) => {
+    const manifest = cfg.modResults;
+    for (const perm of TRACKER_PERMISSIONS) {
+      AndroidConfig.Permissions.ensurePermission(manifest, perm);
+    }
+    const app = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
+    app.service = (app.service || []).filter((s) => s.$["android:name"] !== SERVICE_NAME);
+    app.service.push({
+      $: {
+        "android:name": SERVICE_NAME,
+        "android:exported": "false",
+        "android:foregroundServiceType": "specialUse",
+      },
+      property: [
+        {
+          $: {
+            "android:name": "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE",
+            "android:value": SPECIAL_USE_SUBTYPE,
+          },
+        },
+      ],
+    });
+    app.receiver = (app.receiver || []).filter((r) => r.$["android:name"] !== RECEIVER_NAME);
+    app.receiver.push({
+      $: { "android:name": RECEIVER_NAME, "android:exported": "false" },
+      "intent-filter": [
+        {
+          action: [
+            { $: { "android:name": "android.intent.action.BOOT_COMPLETED" } },
+            { $: { "android:name": "android.intent.action.MY_PACKAGE_REPLACED" } },
+          ],
+        },
+      ],
+    });
+    return cfg;
+  });
+
+module.exports = (config) =>
+  withTrackerManifest(withSecurityPackageRegistration(withSecuritySources(config)));

@@ -60,6 +60,33 @@ class DeviceSecurityModule(private val reactContext: ReactApplicationContext) :
       hardware.contains("goldfish") || hardware.contains("ranchu")
   }
 
+  private fun isDebugBuild(): Boolean =
+    (reactContext.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+  /**
+   * "Allow mock locations" switch. It only exists up to Android 5.1; on 6.0+ a mock app is chosen per app
+   * ("Select mock location app") and is detected per reading instead (Location.isFromMockProvider / isMock,
+   * exposed to JS as `mocked` by expo-location, and re-checked by the server's GPS engine).
+   */
+  @Suppress("DEPRECATION")
+  private fun legacyMockLocationSetting(): Boolean =
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+      try {
+        Settings.Secure.getString(reactContext.contentResolver, Settings.Secure.ALLOW_MOCK_LOCATION) == "1"
+      } catch (e: Exception) {
+        false
+      }
+    } else {
+      false
+    }
+
+  private fun appVersion(): String =
+    try {
+      reactContext.packageManager.getPackageInfo(reactContext.packageName, 0).versionName ?: ""
+    } catch (e: Exception) {
+      ""
+    }
+
   @ReactMethod
   fun getStatus(promise: Promise) {
     try {
@@ -69,6 +96,11 @@ class DeviceSecurityModule(private val reactContext: ReactApplicationContext) :
       map.putBoolean("isRooted", isRooted())
       map.putBoolean("isEmulator", isEmulator())
       map.putBoolean("debuggerAttached", Debug.isDebuggerConnected() || Debug.waitingForDebugger())
+      // Decided at compile time by Gradle, so a release APK always reports false even if its JS bundle is
+      // altered. The server only honours debug-build exemptions on non-production environments.
+      map.putBoolean("debugBuild", isDebugBuild())
+      map.putBoolean("mockLocationSetting", legacyMockLocationSetting())
+      map.putString("appVersion", appVersion())
       map.putString("osVersion", Build.VERSION.RELEASE)
       map.putString("model", "${Build.MANUFACTURER} ${Build.MODEL}")
       promise.resolve(map)

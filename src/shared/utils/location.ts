@@ -1,4 +1,6 @@
 import * as Location from "expo-location";
+import { ensureLocationServices, ensurePermission, getPermissionInfo } from "../permissions/permissions";
+import { recordLocationReading } from "../security/mockLocation";
 
 export interface GeoLocationResult {
   latitude: number;
@@ -57,11 +59,18 @@ export class LocationUnavailableError extends Error {
  */
 export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
   try {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") {
+    // Explain and ask only now, when a feature needs the position (punch-in/out, visits).
+    const allowed = await ensurePermission("location", { settingsPrompt: false });
+    if (!allowed) {
+      const { state } = await getPermissionInfo("location");
       throw new LocationUnavailableError(
-        "Location permission is required. Allow location access for this app in your phone settings.",
+        state === "blocked"
+          ? "Location access is turned off for this app. Open Settings > Apps > Mediate MR > Permissions > Location and choose 'Allow only while using the app' (with Precise location on)."
+          : "Location permission is required to continue. Please allow location access.",
       );
+    }
+    if (!(await ensureLocationServices())) {
+      throw new LocationUnavailableError("Location (GPS) is switched off on this phone. Turn it on and try again.");
     }
 
     // High accuracy position
@@ -83,6 +92,7 @@ export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
       throw new LocationUnavailableError("Could not get a fresh GPS position. Move to open sky and try again.");
     }
     const isMock = position.mocked ?? false;
+    recordLocationReading(isMock); // reported to the server as a device-level signal (see DeviceSecurityGate)
 
     let addressLine1 = "";
     let area = "";

@@ -474,6 +474,21 @@ export function ProfileScreen() {
         <View style={styles.sectionWrapper}>
           <Text style={styles.sectionLabel}>SECURITY & SESSIONS</Text>
           <View style={styles.menuCard}>
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => navigation.navigate(ROUTES.PermissionsSecurity as any)}
+              activeOpacity={0.7}
+              accessibilityLabel="Open App Permissions and Security"
+            >
+              <View style={[styles.menuIconBox, { backgroundColor: colors.successGreenPastel }]}>
+                <Feather name="shield" size={17} color={colors.success} />
+              </View>
+              <Text style={styles.menuLabel}>App Permissions & Security</Text>
+              <Feather name="chevron-right" size={18} color={colors.textFaint} />
+            </TouchableOpacity>
+
+            <View style={styles.cardDivider} />
+
             {/* Change MPIN with SecureStore Integration */}
             <TouchableOpacity
               style={styles.menuItem}

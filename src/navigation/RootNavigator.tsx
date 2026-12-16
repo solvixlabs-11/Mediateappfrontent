@@ -43,6 +43,7 @@ import { AdminHomeScreen } from "../features/dashboard/screens/AdminHomeScreen";
 import { MrActivityDetailScreen } from "../features/dashboard/screens/MrActivityDetailScreen";
 import { MrBuddyHomeScreen } from "../features/dashboard/screens/MrBuddyHomeScreen";
 
+import { PermissionsSecurityScreen } from "../features/security/screens/PermissionsSecurityScreen";
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export function RootNavigator() {
@@ -71,6 +72,7 @@ export function RootNavigator() {
             <Stack.Screen name={ROUTES.StockistVisit as any} component={StockistVisitScreen} />
             <Stack.Screen name={ROUTES.NewStockistVisit as any} component={NewStockistVisitScreen} />
             <Stack.Screen name={ROUTES.LiveTracking as any} component={LiveTrackingScreen} />
+            <Stack.Screen name={ROUTES.PermissionsSecurity as any} component={PermissionsSecurityScreen} />
             <Stack.Screen name={ROUTES.CustomerDetail as any} component={CustomerDetailScreen} />
             <Stack.Screen name={ROUTES.CustomerForm as any} component={CustomerFormScreen} />
             <Stack.Screen name={ROUTES.ComingSoon as any} component={ComingSoonScreen} />

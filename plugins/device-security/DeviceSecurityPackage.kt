@@ -7,7 +7,7 @@ import com.facebook.react.uimanager.ViewManager
 
 class DeviceSecurityPackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
-    listOf(DeviceSecurityModule(reactContext))
+    listOf(DeviceSecurityModule(reactContext), AttendanceTrackerModule(reactContext))
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
     emptyList()

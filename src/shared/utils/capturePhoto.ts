@@ -1,5 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { AppAlert } from "../components/alert";
+import { ensurePermission } from "../permissions/permissions";
 
 /**
  * Opens the camera and returns the URI of the photo the user really took, or null.
@@ -9,11 +10,8 @@ import { AppAlert } from "../components/alert";
  */
 export async function captureVisitPhoto(permissionMessage: string): Promise<string | null> {
   try {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      AppAlert.alert("Permission Required", permissionMessage);
-      return null;
-    }
+    // Explains why the camera is needed, asks the system, and offers Settings if access was turned off.
+    if (!(await ensurePermission("camera", { reason: permissionMessage }))) return null;
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
       aspect: [4, 3],

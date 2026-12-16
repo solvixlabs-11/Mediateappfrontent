@@ -1,8 +1,10 @@
 import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { captureVisitPhoto } from "../capturePhoto";
+import { ensurePermission } from "../../permissions/permissions";
 
 jest.mock("react-native", () => ({ Alert: { alert: jest.fn() } }));
+jest.mock("../../permissions/permissions", () => ({ ensurePermission: jest.fn() }));
 jest.mock("expo-image-picker", () => ({
   requestCameraPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
@@ -19,6 +21,7 @@ describe("captureVisitPhoto", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     alertSpy = Alert.alert as unknown as jest.Mock;
+    (ensurePermission as jest.Mock).mockResolvedValue(true);
   });
 
   it("returns the real photo URI the camera produced", async () => {
@@ -28,10 +31,10 @@ describe("captureVisitPhoto", () => {
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
-  it("explains a denied permission and returns null without opening the camera", async () => {
-    mockedPicker.requestCameraPermissionsAsync.mockResolvedValue({ granted: false });
+  it("asks for the camera permission with the caller's reason; returns null without opening the camera when refused", async () => {
+    (ensurePermission as jest.Mock).mockResolvedValue(false);
     await expect(captureVisitPhoto("Camera access is needed")).resolves.toBeNull();
-    expect(alertSpy).toHaveBeenCalledWith("Permission Required", "Camera access is needed");
+    expect(ensurePermission).toHaveBeenCalledWith("camera", { reason: "Camera access is needed" });
     expect(mockedPicker.launchCameraAsync).not.toHaveBeenCalled();
   });
 
