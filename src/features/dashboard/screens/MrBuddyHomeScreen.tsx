@@ -262,7 +262,8 @@ export function MrBuddyHomeScreen() {
         navigation.navigate(ROUTES.LiveTracking as any);
         break;
       case "change_territory":
-        setIsTerritoryModalOpen(true);
+        // Territories are assigned by Admin: a Manager cannot open this, whatever the menu sent
+        if ((user?.role || "").toUpperCase() !== "MANAGER") setIsTerritoryModalOpen(true);
         break;
       case "my_visits":
         navigation.navigate("Plan" as any);

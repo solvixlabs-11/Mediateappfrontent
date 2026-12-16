@@ -27,12 +27,20 @@ import { AppAlert } from "../../../shared/components/alert";
 export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
   const user = useAuthStore((s) => s.user);
   const roleUpper = (user?.role || "").toUpperCase();
-  const canApprove = roleUpper === "ADMIN" || roleUpper === "ERP ADMIN" || roleUpper === "MANAGER";
+  const isAdmin = roleUpper === "ADMIN" || roleUpper === "ERP ADMIN";
+  const isManager = roleUpper === "MANAGER";
+  const canApprove = isAdmin || isManager;
+  // MR and Manager can send their own requests (MR -> their Manager, Manager -> Admin)
+  const canAddRequest = !isAdmin;
 
   const [requests, setRequests] = useState<ApprovalRequestDto[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<"PENDING" | "HISTORY">("PENDING");
+  const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
+  // A Manager has two lists: requests from their team (to decide) and their own (sent to Admin)
+  const [source, setSource] = useState<"TEAM" | "MINE">("TEAM");
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const showingMine = !canApprove || (isManager && source === "MINE");
 
   // Rejection modal state
   const [rejectingItem, setRejectingItem] = useState<ApprovalRequestDto | null>(null);
@@ -41,7 +49,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
 
   const loadInbox = useCallback(async () => {
     try {
-      if (canApprove) {
+      if (canApprove && !(isManager && source === "MINE")) {
         // Pending items and decided history come from separate scopes so history is never empty
         const [pending, history] = await Promise.all([
           approvalsApi.getInbox("PENDING"),
@@ -52,12 +60,12 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
         setRequests(await approvalsApi.getMyRequests());
       }
     } catch {
-      AppAlert.alert("Error", canApprove ? "Could not load approvals inbox." : "Could not load your requests.");
+      AppAlert.alert("Error", showingMine ? "Could not load your requests." : "Could not load approvals inbox.");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [canApprove]);
+  }, [canApprove, isManager, source, showingMine]);
 
   useEffect(() => {
     loadInbox();
@@ -127,8 +135,14 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
   };
 
   const pendingList = requests.filter((r) => r.status === "PENDING");
-  const historyList = requests.filter((r) => r.status !== "PENDING");
-  const displayedList = activeTab === "PENDING" ? pendingList : historyList;
+  const approvedList = requests.filter((r) => r.status === "APPROVED");
+  const rejectedList = requests.filter((r) => r.status === "REJECTED" || r.status === "CANCELLED");
+  const displayedList = activeTab === "PENDING" ? pendingList : activeTab === "APPROVED" ? approvedList : rejectedList;
+
+  const startRequest = (route: string) => {
+    setIsAddOpen(false);
+    navigation.navigate(route as any);
+  };
 
   const getEntityIcon = (type: string) => {
     switch (type) {
@@ -145,13 +159,23 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* Top Header with ScreenHeader */}
       <ScreenHeader
-        title={canApprove ? "Approvals" : "My Requests"}
+        title={showingMine ? "My Requests" : "Approvals"}
         subtitle={`${pendingList.length} pending request${pendingList.length === 1 ? "" : "s"}`}
         variant="navy"
         onBack={navigation?.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
         rightElement={
           <View style={{ flexDirection: "row", gap: 8 }}>
-            {canApprove && (
+            {canAddRequest && (
+              <TouchableOpacity
+                style={styles.refreshBtn}
+                onPress={() => setIsAddOpen(true)}
+                activeOpacity={0.7}
+                accessibilityLabel="Add request"
+              >
+                <Feather name="plus" size={20} color={colors.surface} />
+              </TouchableOpacity>
+            )}
+            {isManager && (
               <TouchableOpacity
                 style={styles.refreshBtn}
                 onPress={() => navigation.navigate("TeamReview")}
@@ -168,38 +192,46 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
         }
       />
 
+      {/* Manager: team requests (to decide) vs the Manager's own requests (to Admin) */}
+      {isManager && (
+        <View style={styles.sourceRow}>
+          {([["TEAM", "Team requests"], ["MINE", "My requests"]] as const).map(([key, label]) => (
+            <TouchableOpacity
+              key={key}
+              style={[styles.sourceChip, source === key && styles.sourceChipActive]}
+              onPress={() => {
+                setSource(key);
+                setActiveTab("PENDING");
+                setIsLoading(true);
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.sourceChipText, source === key && styles.sourceChipTextActive]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
       {/* Tabs */}
       <View style={styles.tabsContainer}>
         <View style={styles.tabsRow}>
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === "PENDING" && styles.tabButtonActive]}
-            onPress={() => setActiveTab("PENDING")}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.tabButtonText, activeTab === "PENDING" && styles.tabButtonTextActive]}>
-              Pending
-            </Text>
-            <View style={[styles.tabBadge, activeTab === "PENDING" && styles.tabBadgeActive]}>
-              <Text style={[styles.tabBadgeText, activeTab === "PENDING" && styles.tabBadgeTextActive]}>
-                {pendingList.length}
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === "HISTORY" && styles.tabButtonActive]}
-            onPress={() => setActiveTab("HISTORY")}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.tabButtonText, activeTab === "HISTORY" && styles.tabButtonTextActive]}>
-              History
-            </Text>
-            <View style={[styles.tabBadge, activeTab === "HISTORY" && styles.tabBadgeActive]}>
-              <Text style={[styles.tabBadgeText, activeTab === "HISTORY" && styles.tabBadgeTextActive]}>
-                {historyList.length}
-              </Text>
-            </View>
-          </TouchableOpacity>
+          {([
+            ["PENDING", "Pending", pendingList.length],
+            ["APPROVED", "Approved", approvedList.length],
+            ["REJECTED", "Rejected", rejectedList.length],
+          ] as const).map(([key, label, count]) => (
+            <TouchableOpacity
+              key={key}
+              style={[styles.tabButton, activeTab === key && styles.tabButtonActive]}
+              onPress={() => setActiveTab(key)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.tabButtonText, activeTab === key && styles.tabButtonTextActive]}>{label}</Text>
+              <View style={[styles.tabBadge, activeTab === key && styles.tabBadgeActive]}>
+                <Text style={[styles.tabBadgeText, activeTab === key && styles.tabBadgeTextActive]}>{count}</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
         </View>
       </View>
 
@@ -217,12 +249,16 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
                 <Feather name="check" size={32} color={colors.teal} />
               </View>
               <Text style={styles.emptyTitle}>
-                {activeTab === "PENDING" ? "Inbox All Clear" : "No Past History"}
+                {activeTab === "PENDING"
+                  ? showingMine ? "No pending requests" : "Inbox All Clear"
+                  : activeTab === "APPROVED" ? "Nothing approved yet" : "Nothing rejected"}
               </Text>
               <Text style={styles.emptySubtitle}>
-                {activeTab === "PENDING"
-                  ? "You have reviewed all pending tour and leave requests."
-                  : "Processed approvals will appear here."}
+                {showingMine
+                  ? canAddRequest ? "Tap + to send a new request." : "Requests will appear here."
+                  : activeTab === "PENDING"
+                    ? "You have reviewed all pending tour and leave requests."
+                    : "Decided requests will appear here."}
               </Text>
             </View>
           ) : (
@@ -292,7 +328,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
                   </View>
 
                   {/* Actions for Pending Requests (Manager / Admin only) */}
-                  {isPending && canApprove && (
+                  {isPending && canApprove && !showingMine && item.requester_id !== user?.id && (
                     <View style={styles.actionButtonsRow}>
                       <TouchableOpacity
                         style={styles.rejectBtn}
@@ -322,6 +358,38 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
           )}
         </ScrollView>
       )}
+
+      {/* Add request: choose what to ask for */}
+      <Modal visible={isAddOpen} transparent animationType="fade" onRequestClose={() => setIsAddOpen(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setIsAddOpen(false)}>
+          <View style={styles.modalContent}>
+            <Text style={styles.addTitle}>Add request</Text>
+            <Text style={styles.addSubtitle}>
+              {isManager ? "Your request goes to Admin for approval." : "Your request goes to your Manager for approval."}
+            </Text>
+            <TouchableOpacity style={styles.addOption} activeOpacity={0.8} onPress={() => startRequest("LeaveApply")}>
+              <View style={[styles.iconCircle, { backgroundColor: colors.dangerPastel }]}>
+                <Feather name="calendar" size={16} color={colors.accentRed} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.addOptionTitle}>Leave request</Text>
+                <Text style={styles.addOptionDesc}>Casual, sick or earned leave</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={colors.textFaint} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.addOption} activeOpacity={0.8} onPress={() => startRequest("MonthlyTourPlan")}>
+              <View style={[styles.iconCircle, { backgroundColor: colors.bluePastel }]}>
+                <Feather name="map-pin" size={16} color={colors.brandBlue} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.addOptionTitle}>Monthly tour plan</Text>
+                <Text style={styles.addOptionDesc}>Plan your month and submit it for approval</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={colors.textFaint} />
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Rejection Modal with Mandatory Comments */}
       <Modal visible={!!rejectingItem} transparent animationType="fade">
@@ -382,6 +450,16 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  sourceRow: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.surface },
+  sourceChip: { paddingHorizontal: spacing.lg, paddingVertical: 8, borderRadius: radii.full, backgroundColor: colors.background },
+  sourceChipActive: { backgroundColor: colors.navy },
+  sourceChipText: { fontSize: 13, color: colors.textMuted, fontWeight: "600" },
+  sourceChipTextActive: { color: colors.surface },
+  addTitle: { fontSize: 18, fontWeight: "800", color: colors.textPrimary, marginBottom: 4 },
+  addSubtitle: { fontSize: 13, color: colors.textMuted, marginBottom: spacing.lg },
+  addOption: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
+  addOptionTitle: { fontSize: 15, fontWeight: "700", color: colors.textPrimary },
+  addOptionDesc: { fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
   container: {
     flex: 1,
     backgroundColor: colors.background,

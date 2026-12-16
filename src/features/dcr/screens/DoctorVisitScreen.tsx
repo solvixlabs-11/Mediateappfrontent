@@ -145,7 +145,8 @@ export function DoctorVisitScreen() {
         customer_type: "DOCTOR",
         doctor_id: selectedDoctor.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
-        ...workingWithPayload(workingWith),
+        // Only a Group Call can be joined by the Manager; Regular and Reminder calls are made alone
+        ...workingWithPayload(selectedVisitType === "GROUP" ? workingWith : null),
         call_purpose: selectedVisitType,
         call_time: new Date().toISOString(),
         call_duration_minutes: 15,
@@ -304,7 +305,10 @@ export function DoctorVisitScreen() {
               <CallPurposePicker
                 customerType="DOCTOR"
                 value={selectedVisitType}
-                onChange={setSelectedVisitType}
+                onChange={(v) => {
+                  setSelectedVisitType(v);
+                  if (v !== "GROUP") setWorkedWithManager(false); // Regular / Reminder calls are made alone
+                }}
               />
             </View>
           </View>
@@ -334,14 +338,16 @@ export function DoctorVisitScreen() {
               </View>
 
               {/* Working With Section with '+' Icon */}
-              <View style={styles.fieldBlock}>
-                <WorkingWithManagerSection
-                  state={managerState}
-                  selected={workedWithManager}
-                  onToggle={setWorkedWithManager}
-                  onRetry={reloadManager}
-                />
-              </View>
+              {selectedVisitType === "GROUP" && (
+                <View style={styles.fieldBlock}>
+                  <WorkingWithManagerSection
+                    state={managerState}
+                    selected={workedWithManager}
+                    onToggle={setWorkedWithManager}
+                    onRetry={reloadManager}
+                  />
+                </View>
+              )}
 
               {/* Doctor Picker */}
               <View style={styles.fieldBlock}>

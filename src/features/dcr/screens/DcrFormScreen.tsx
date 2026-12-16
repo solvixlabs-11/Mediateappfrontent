@@ -230,8 +230,8 @@ export function DcrFormScreen() {
           <Text style={styles.label}>Visit Mode</Text>
           <View style={styles.visitModeRow}>
             {[
+              // Working With (Manager) exists only on the Group Call of the visit screens
               { id: "INDEPENDENT", label: "Independent Call" },
-              { id: "JOINT_WITH_MANAGER", label: "Joint with Manager" },
             ].map((m) => {
               const active = visitType === m.id;
               return (

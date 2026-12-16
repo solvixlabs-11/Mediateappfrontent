@@ -48,7 +48,7 @@ const DEFAULT_DRAWER_ITEMS: DrawerMenuItem[] = [
 
 const ROLE_FALLBACK_KEYS: Record<string, string[]> = {
   MR: ["change_territory", "my_visits", "my_requests", "reports", "near_by_me", "settings", "whats_new"],
-  MANAGER: ["my_team", "approvals", "live_tracking", "change_territory", "my_visits", "reports", "near_by_me", "employee_route", "settings", "whats_new"],
+  MANAGER: ["my_team", "approvals", "live_tracking", "my_visits", "reports", "near_by_me", "employee_route", "settings", "whats_new"],
   ADMIN: ["admin_dashboard", "users_mgmt", "masters", "approvals", "live_tracking", "reports", "change_territory", "my_visits", "settings", "whats_new"],
 };
 
@@ -61,7 +61,7 @@ export function MrBuddyDrawer({
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const [activeItemKey, setActiveItemKey] = useState<string>("change_territory");
+  const [activeItemKey, setActiveItemKey] = useState<string>("");
 
   const userRole = (user?.role || "MR").toUpperCase();
   const fallbackKey = userRole === "ERP ADMIN" ? "ADMIN" : userRole;
@@ -89,8 +89,8 @@ export function MrBuddyDrawer({
       .get<Array<{ key: string; label: string }>>("/api/v1/navigation/mobile-drawer")
       .then((res) => {
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-          // Merge API items with known icons
-          const merged = res.data.map((item) => {
+          // Merge API items with known icons. A Manager never gets Change Territory (Admin assigns territories).
+          const merged = res.data.filter((item) => !(fallbackKey === "MANAGER" && item.key === "change_territory")).map((item) => {
             const found = DEFAULT_DRAWER_ITEMS.find((d) => d.key === item.key);
             return {
               key: item.key,
