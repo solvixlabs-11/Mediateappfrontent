@@ -4,38 +4,75 @@
     "slug": "mediate-mr",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logo.png",
+    "icon": "./assets/brand/app-icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/logo.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#12355B"
-    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mediatehealthcare.mrapp"
+      "bundleIdentifier": "com.mediatehealthcare.mrapp",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.mediatehealthcare.mrapp",
-      "usesCleartextTraffic": true,
       "adaptiveIcon": {
-        "backgroundColor": "#12355B",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/brand/adaptive-foreground.png",
+        "backgroundImage": "./assets/brand/adaptive-background.png",
+        "monochromeImage": "./assets/brand/adaptive-monochrome.png"
       },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Mediate MR uses your location to verify your attendance punch-in and punch-out and to record where each doctor, chemist or stockist visit took place.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Mediate MR uses the camera to take photos as evidence of your doctor, chemist and stockist visits.",
+          "photosPermission": "Mediate MR accesses your photos so you can choose a profile picture.",
+          "microphonePermission": false
+        }
+      ],
       "expo-sqlite",
       "expo-sharing",
       "expo-font",
       "expo-status-bar",
-      "./plugins/withDeviceSecurity"
+      "./plugins/withDeviceSecurity",
+      "./plugins/withNetworkSecurity",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
     ],
     "extra": {
       "eas": {

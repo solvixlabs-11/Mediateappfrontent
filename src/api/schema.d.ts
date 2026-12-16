@@ -4740,6 +4740,12 @@ export interface components {
              */
             area_id?: number | null;
             /**
+             * Create Area
+             * @description Approving a name-only request that has no master match: add it to the Areas master (requested name, under the requested city) and link it
+             * @default false
+             */
+            create_area: boolean;
+            /**
              * Assign To Employee
              * @description Also assign the area to the employee now (an explicit Admin action)
              * @default false
