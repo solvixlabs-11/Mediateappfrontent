@@ -15,6 +15,21 @@ export type { LocalAttendance } from "../offline/offlinePunch";
 export { isPendingSync } from "../offline/offlinePunch";
 
 export type AttendanceDto = components["schemas"]["AttendanceResponse"];
+
+/** Error code the server returns when a previous day still needs a punch-out. */
+export const PREVIOUS_PUNCH_OUT_PENDING = "PREVIOUS_PUNCH_OUT_PENDING";
+
+const pendingListeners = new Set<() => void>();
+/** Called when a punch-in is refused because a previous day is still open (the popup re-checks). */
+export function onPreviousPunchOutPending(listener: () => void): () => void {
+  pendingListeners.add(listener);
+  return () => pendingListeners.delete(listener);
+}
+
+export function isPreviousPunchOutPending(err: unknown): boolean {
+  const headers = (err as { response?: { headers?: Record<string, string> } })?.response?.headers;
+  return headers?.["x-error-code"] === PREVIOUS_PUNCH_OUT_PENDING;
+}
 export type AttendanceCheckInRequest = components["schemas"]["AttendanceCheckInRequest"];
 export type AttendanceCheckOutRequest = components["schemas"]["AttendanceCheckOutRequest"];
 
@@ -51,6 +66,7 @@ export const attendanceApi = {
       void onPunchIn(res.data);
       return res.data;
     } catch (err) {
+      if (isPreviousPunchOutPending(err)) pendingListeners.forEach((l) => l());
       if (!isNetworkError(err)) throw err;
       await queuePunch("ATTENDANCE_IN", data);
       const local = (await localToday()) as LocalAttendance;
@@ -73,6 +89,18 @@ export const attendanceApi = {
       void onPunchOut();
       return local;
     }
+  },
+
+  /** A previous day that still needs a punch-out, or null. */
+  getPendingPunchOut: async (): Promise<AttendanceDto | null> => {
+    const res = await apiClient.get<AttendanceDto | null>("/api/v1/attendance/pending-punch-out");
+    return res.data ?? null;
+  },
+
+  /** Punch out now for that previous day (needs network; the time recorded is the current time). */
+  punchOutPreviousDay: async (data: AttendanceCheckOutRequest): Promise<AttendanceDto> => {
+    const res = await apiClient.post<AttendanceDto>("/api/v1/attendance/pending-punch-out", data);
+    return res.data;
   },
 
   getHistory: async (params?: {

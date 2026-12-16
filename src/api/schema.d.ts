@@ -1661,6 +1661,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/pending-punch-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A previous day's attendance that still needs a punch-out
+         * @description The app shows a popup asking to punch out for that day before today's punch-in.
+         */
+        get: operations["get_pending_punch_out_api_v1_attendance_pending_punch_out_get"];
+        put?: never;
+        /**
+         * Punch out now for a previous day that was left open
+         * @description Records the punch-out at the current time on the forgotten day, marked as a late punch-out.
+         */
+        post: operations["punch_out_previous_day_api_v1_attendance_pending_punch_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attendance/history": {
         parameters: {
             query?: never;
@@ -15123,6 +15147,59 @@ export interface operations {
         };
     };
     check_out_api_v1_attendance_check_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceCheckOutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pending_punch_out_api_v1_attendance_pending_punch_out_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceResponse"] | null;
+                };
+            };
+        };
+    };
+    punch_out_previous_day_api_v1_attendance_pending_punch_out_post: {
         parameters: {
             query?: never;
             header?: never;

@@ -29,6 +29,13 @@ export interface DeviceSecurityStatus {
 interface NativeDeviceSecurity {
   getStatus(): Promise<Omit<DeviceSecurityStatus, "available">>;
   openDeveloperSettings(): Promise<boolean>;
+  getClock?(): Promise<DeviceClock>;
+}
+
+/** Milliseconds since boot (cannot be changed by the user) and the boot count. */
+export interface DeviceClock {
+  elapsedMs: number;
+  bootCount: number;
 }
 
 const native: NativeDeviceSecurity | undefined =
@@ -44,6 +51,17 @@ const UNAVAILABLE: DeviceSecurityStatus = {
   debugBuild: false,
   mockLocationSetting: false,
 };
+
+/** The phone's boot clock, or null when unavailable (iOS, or a build without the method). */
+export async function getDeviceClock(): Promise<DeviceClock | null> {
+  if (!native?.getClock) return null;
+  try {
+    const c = await native.getClock();
+    return typeof c?.elapsedMs === "number" ? c : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function getDeviceSecurityStatus(): Promise<DeviceSecurityStatus> {
   if (!native) return UNAVAILABLE;

@@ -17,6 +17,7 @@ import { Toast } from "./src/shared/components/Toast";
 import { AppAlertHost } from "./src/shared/components/alert/AppAlertHost";
 import { DeviceSecurityGate } from "./src/features/security/components/DeviceSecurityGate";
 import { DutyTrackerSync } from "./src/features/attendance/tracker/DutyTrackerSync";
+import { PendingPunchOutGate } from "./src/features/attendance/components/PendingPunchOutGate";
 import { getDatabase } from "./src/shared/services/sqlite";
 import { SplashScreen } from "./src/features/auth/screens/SplashScreen";
 
@@ -71,6 +72,7 @@ export default function App() {
           <RootNavigator />
           {isAuthenticated ? <DeviceSecurityGate /> : null}
           {isAuthenticated ? <DutyTrackerSync /> : null}
+          {isAuthenticated ? <PendingPunchOutGate /> : null}
           <Toast />
           <AppAlertHost />
         </QueryClientProvider>

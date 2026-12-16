@@ -3,6 +3,7 @@ package com.mediatehealthcare.mrapp.security
 import android.content.Intent
 import android.os.Build
 import android.os.Debug
+import android.os.SystemClock
 import android.provider.Settings
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -106,6 +107,23 @@ class DeviceSecurityModule(private val reactContext: ReactApplicationContext) :
       promise.resolve(map)
     } catch (e: Exception) {
       promise.reject("E_DEVICE_SECURITY", e.message, e)
+    }
+  }
+
+  /**
+   * A clock the user cannot change, for punches saved offline: milliseconds since boot plus the boot count.
+   * The server dates an offline punch as "server time minus how long it waited"; a different boot count means
+   * the phone restarted meanwhile, so the wait can only be estimated from the phone's own clock.
+   */
+  @ReactMethod
+  fun getClock(promise: Promise) {
+    try {
+      val map = Arguments.createMap()
+      map.putDouble("elapsedMs", SystemClock.elapsedRealtime().toDouble())
+      map.putInt("bootCount", Settings.Global.getInt(reactContext.contentResolver, Settings.Global.BOOT_COUNT, -1))
+      promise.resolve(map)
+    } catch (e: Exception) {
+      promise.reject("E_CLOCK", e.message, e)
     }
   }
 
