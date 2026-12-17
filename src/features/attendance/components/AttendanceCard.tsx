@@ -15,7 +15,6 @@ import { formatTimeIST } from "../../../shared/utils/date";
 import { newClientUuid } from "../../../shared/utils/clientUuid";
 import { SkeletonBlock, SkeletonGroup, SkeletonLines } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
-import { AppAlert } from "../../../shared/components/alert";
 
 interface AttendanceCardProps {
   onStatusChanged?: (attendance: AttendanceDto | null) => void;
@@ -61,7 +60,6 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
       checkInUuid.current = null;
       setAttendance(record);
       if (onStatusChanged) onStatusChanged(record);
-      AppAlert.alert(
       if (isPendingSync(record)) {
         AppAlert.alert("Check-in saved offline", OFFLINE_SAVED_MESSAGE);
         return;
@@ -78,7 +76,6 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
         if (onStatusChanged) onStatusChanged(today);
       } else {
         AppAlert.alert("Error", err?.response?.data?.detail || err?.message || "Check-in failed.");
-        AppAlert.alert("Error", err?.response?.data?.detail || err?.message || "Check-in failed.");
       }
     } finally {
       setIsActionLoading(false);
@@ -87,42 +84,39 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
 
   const handleCheckOut = async () => {
     AppAlert.alert(
-      AppAlert.alert(
-        "Confirm Check-Out",
-        "Are you sure you want to end your daily field calls and check out?",
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Check Out",
-            onPress: async () => {
-              setIsActionLoading(true);
-              try {
-                const geo = await getCurrentGeoLocation();
-                const record = await attendanceApi.checkOut({
-                  latitude: geo.latitude,
-                  longitude: geo.longitude,
-                  accuracy: geo.accuracy,
-                  address: geo.address,
-                  mock_location_flag: geo.mock_location_flag,
-                  remarks: "Day completed",
-                });
-                setAttendance(record);
-                if (onStatusChanged) onStatusChanged(record);
-                AppAlert.alert("Day Completed", "Check-out recorded successfully.");
-                AppAlert.alert(
-                  isPendingSync(record) ? "Check-out saved offline" : "Day Completed",
-                  isPendingSync(record) ? OFFLINE_SAVED_MESSAGE : "Check-out recorded successfully."
-                );
-              } catch (err: any) {
-                AppAlert.alert("Error", err?.response?.data?.detail || err?.message || "Check-out failed.");
-                AppAlert.alert("Error", err?.response?.data?.detail || err?.message || "Check-out failed.");
-              } finally {
-                setIsActionLoading(false);
-              }
-            },
+      "Confirm Check-Out",
+      "Are you sure you want to end your daily field calls and check out?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Check Out",
+          onPress: async () => {
+            setIsActionLoading(true);
+            try {
+              const geo = await getCurrentGeoLocation();
+              const record = await attendanceApi.checkOut({
+                latitude: geo.latitude,
+                longitude: geo.longitude,
+                accuracy: geo.accuracy,
+                address: geo.address,
+                mock_location_flag: geo.mock_location_flag,
+                remarks: "Day completed",
+              });
+              setAttendance(record);
+              if (onStatusChanged) onStatusChanged(record);
+              AppAlert.alert(
+                isPendingSync(record) ? "Check-out saved offline" : "Day Completed",
+                isPendingSync(record) ? OFFLINE_SAVED_MESSAGE : "Check-out recorded successfully."
+              );
+            } catch (err: any) {
+              AppAlert.alert("Error", err?.response?.data?.detail || err?.message || "Check-out failed.");
+            } finally {
+              setIsActionLoading(false);
+            }
           },
-        ]
-      );
+        },
+      ]
+    );
   };
 
   if (isLoading) {
