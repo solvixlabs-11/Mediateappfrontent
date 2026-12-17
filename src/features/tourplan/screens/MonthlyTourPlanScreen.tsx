@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -37,6 +36,7 @@ import {
   weekdayShort,
 } from "../utils/planDates";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 type DayType = "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
 const DAY_LABEL: Record<DayType, string> = {
@@ -133,7 +133,7 @@ export function MonthlyTourPlanScreen() {
       setDirty(false);
       return saved;
     } catch (e) {
-      Alert.alert("Could not save", errorText(e, "Please try again."));
+      AppAlert.alert("Could not save", errorText(e, "Please try again."));
       return null;
     } finally {
       setBusy(false);
@@ -142,7 +142,7 @@ export function MonthlyTourPlanScreen() {
 
   const submit = async () => {
     if (missing.length) {
-      Alert.alert("Complete the plan", `Choose an area for ${missing.length} working day(s) before submitting.`);
+      AppAlert.alert("Complete the plan", `Choose an area for ${missing.length} working day(s) before submitting.`);
       return;
     }
     const saved = dirty ? await save() : plan;
@@ -150,9 +150,9 @@ export function MonthlyTourPlanScreen() {
     try {
       setBusy(true);
       setPlan(await tourPlanApi.submitPlan(ym.year, ym.month));
-      Alert.alert("Submitted", reviewer?.manager ? `Sent to ${reviewer.manager.name} for approval.` : "Sent for approval.");
+      AppAlert.alert("Submitted", reviewer?.manager ? `Sent to ${reviewer.manager.name} for approval.` : "Sent for approval.");
     } catch (e) {
-      Alert.alert("Could not submit", errorText(e, "Please try again."));
+      AppAlert.alert("Could not submit", errorText(e, "Please try again."));
     } finally {
       setBusy(false);
     }
@@ -167,7 +167,7 @@ export function MonthlyTourPlanScreen() {
       const out = await tourPlanApi.prefill(ym.year, ym.month);
       const free = out.days.filter((d) => !draft[d.work_date]);
       if (!free.length) {
-        Alert.alert("Nothing to pre-fill", "Every holiday, weekly off, leave and meeting date is already planned.");
+        AppAlert.alert("Nothing to pre-fill", "Every holiday, weekly off, leave and meeting date is already planned.");
         return;
       }
       setDraft((cur) => {
@@ -178,26 +178,26 @@ export function MonthlyTourPlanScreen() {
         return next;
       });
       setDirty(true);
-      Alert.alert("Pre-filled", `${free.length} date(s) filled. Review them and save the draft.`);
+      AppAlert.alert("Pre-filled", `${free.length} date(s) filled. Review them and save the draft.`);
     } catch (e) {
-      Alert.alert("Could not pre-fill", errorText(e, "Please try again."));
+      AppAlert.alert("Could not pre-fill", errorText(e, "Please try again."));
     } finally {
       setBusy(false);
     }
   };
 
   const requestChange = (entryId: number, area: AreaRef, fromAreaId?: number | null) => {
-    Alert.prompt?.(
+    AppAlert.prompt(
       "Request area change",
       `Why do you need to work in ${area.name}? ${decider} decides this request.`,
       async (reason) => {
         if (!reason || reason.trim().length < 3) return;
         try {
           await tourPlanApi.requestChange(entryId, { to_area_id: area.id, from_area_id: fromAreaId ?? null, reason: reason.trim() });
-          Alert.alert("Requested", `Your area-change request was sent to ${decider}.`);
+          AppAlert.alert("Requested", `Your area-change request was sent to ${decider}.`);
           void load();
         } catch (e) {
-          Alert.alert("Could not request", errorText(e, "Please try again."));
+          AppAlert.alert("Could not request", errorText(e, "Please try again."));
         }
       },
     );
@@ -205,7 +205,7 @@ export function MonthlyTourPlanScreen() {
 
   const goMonth = (delta: number) => {
     if (dirty) {
-      Alert.alert("Unsaved changes", "Save the draft before changing the month.");
+      AppAlert.alert("Unsaved changes", "Save the draft before changing the month.");
       return;
     }
     setYm((cur) => shiftMonth(cur.year, cur.month, delta));
@@ -555,9 +555,9 @@ export function MonthlyTourPlanScreen() {
             setDirty(false);
             setRequestOpen(false);
             setEditDate(null);
-            Alert.alert("Request sent", "Admin will decide the new area. It is not assigned to you automatically.");
+            AppAlert.alert("Request sent", "Admin will decide the new area. It is not assigned to you automatically.");
           } catch (e) {
-            Alert.alert("Could not send request", errorText(e, "Please try again."));
+            AppAlert.alert("Could not send request", errorText(e, "Please try again."));
           } finally {
             setBusy(false);
           }

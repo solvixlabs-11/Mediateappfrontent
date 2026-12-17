@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Modal,
@@ -35,6 +34,7 @@ import {
   validatePincode,
 } from "../../../shared/utils/validation";
 import { formatDoctorName } from "../../../shared/utils/doctorName";
+import { AppAlert } from "../../../shared/components/alert";
 
 interface AreaMapping {
   id: number;
@@ -227,7 +227,7 @@ export function NewDoctorVisitScreen() {
   // Submit New Doctor & First Visit
   const handleSubmit = async () => {
     if (!doctorName.trim()) {
-      Alert.alert("Doctor Name Required", "Please enter doctor full name in Step 1.");
+      AppAlert.alert("Doctor Name Required", "Please enter doctor full name in Step 1.");
       setCurrentStep(1);
       return;
     }
@@ -236,22 +236,22 @@ export function NewDoctorVisitScreen() {
       label: "Doctor mobile number",
     });
     if (mobileErr) {
-      Alert.alert("Invalid Mobile Number", `${mobileErr} Please check Step 1.`);
+      AppAlert.alert("Invalid Mobile Number", `${mobileErr} Please check Step 1.`);
       setCurrentStep(1);
       return;
     }
     if (email.trim() && !validateEmail(email)) {
-      Alert.alert("Invalid Email", "Please enter a valid email address in Step 1.");
+      AppAlert.alert("Invalid Email", "Please enter a valid email address in Step 1.");
       setCurrentStep(1);
       return;
     }
     if (!areaText.trim()) {
-      Alert.alert("Area Required", "Please select doctor area in Step 3.");
+      AppAlert.alert("Area Required", "Please select doctor area in Step 3.");
       setCurrentStep(3);
       return;
     }
     if (pincodeText.trim() && !validatePincode(pincodeText)) {
-      Alert.alert("Invalid Pincode", "Please enter a valid 6-digit numeric pincode in Step 3.");
+      AppAlert.alert("Invalid Pincode", "Please enter a valid 6-digit numeric pincode in Step 3.");
       setCurrentStep(3);
       return;
     }
@@ -310,13 +310,13 @@ export function NewDoctorVisitScreen() {
         console.warn("DCR auto-log error:", dcrErr);
       }
 
-      Alert.alert(
+      AppAlert.alert(
         "New Doctor Enrolled 🎉",
         `${formatDoctorName(newDoc.full_name)} (${speciality ? speciality + " - " : ""}${areaText}) has been successfully created and initial visit recorded.${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
-      Alert.alert("Error Creating Doctor", err?.response?.data?.detail || "Please check details and try again.");
+      AppAlert.alert("Error Creating Doctor", err?.response?.data?.detail || "Please check details and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -731,11 +731,11 @@ export function NewDoctorVisitScreen() {
             style={styles.nextBtn}
             onPress={() => {
               if (currentStep === 1 && !doctorName.trim()) {
-                Alert.alert("Required", "Please enter Doctor Full Name.");
+                AppAlert.alert("Required", "Please enter Doctor Full Name.");
                 return;
               }
               if (currentStep === 3 && !areaText.trim()) {
-                Alert.alert("Required", "Please select an Area.");
+                AppAlert.alert("Required", "Please select an Area.");
                 return;
               }
               setCurrentStep(currentStep + 1);

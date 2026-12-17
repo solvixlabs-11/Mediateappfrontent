@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -14,6 +13,7 @@ import { getCurrentGeoLocation } from "../../../shared/utils/location";
 import { formatTimeIST } from "../../../shared/utils/date";
 import { newClientUuid } from "../../../shared/utils/clientUuid";
 import { SkeletonBlock, SkeletonGroup, SkeletonLines } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 interface AttendanceCardProps {
   onStatusChanged?: (attendance: AttendanceDto | null) => void;
@@ -59,7 +59,7 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
       checkInUuid.current = null;
       setAttendance(record);
       if (onStatusChanged) onStatusChanged(record);
-      Alert.alert(
+      AppAlert.alert(
         "GPS Check-in Verified 🎉",
         `Time: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}\nDate: ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}\nLocation: ${geo.address}\nGPS: ${geo.latitude.toFixed(5)}, ${geo.longitude.toFixed(5)}\n\nAdmin & Managers have received your live field location.`
       );
@@ -70,7 +70,7 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
         setAttendance(today);
         if (onStatusChanged) onStatusChanged(today);
       } else {
-        Alert.alert("Error", err?.response?.data?.detail || err?.message || "Check-in failed.");
+        AppAlert.alert("Error", err?.response?.data?.detail || err?.message || "Check-in failed.");
       }
     } finally {
       setIsActionLoading(false);
@@ -78,7 +78,7 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
   };
 
   const handleCheckOut = async () => {
-    Alert.alert(
+    AppAlert.alert(
       "Confirm Check-Out",
       "Are you sure you want to end your daily field calls and check out?",
       [
@@ -99,9 +99,9 @@ export function AttendanceCard({ onStatusChanged }: AttendanceCardProps) {
               });
               setAttendance(record);
               if (onStatusChanged) onStatusChanged(record);
-              Alert.alert("Day Completed", "Check-out recorded successfully.");
+              AppAlert.alert("Day Completed", "Check-out recorded successfully.");
             } catch (err: any) {
-              Alert.alert("Error", err?.response?.data?.detail || err?.message || "Check-out failed.");
+              AppAlert.alert("Error", err?.response?.data?.detail || err?.message || "Check-out failed.");
             } finally {
               setIsActionLoading(false);
             }

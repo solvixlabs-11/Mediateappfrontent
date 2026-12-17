@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   Modal,
@@ -31,6 +30,7 @@ import { normalizeMobileNumber } from "../../../shared/utils/validation";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import appConfig from "../../../../app.json";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 export function ProfileScreen() {
   const navigation = useNavigation<any>();
@@ -70,7 +70,7 @@ export function ProfileScreen() {
       setEditName(data.full_name);
       setEditPhone(normalizeMobileNumber(data.phone, { stripCountryCode: true }));
     } catch {
-      Alert.alert("Error", "Unable to load profile from server.");
+      AppAlert.alert("Error", "Unable to load profile from server.");
     } finally {
       setIsLoading(false);
     }
@@ -83,7 +83,7 @@ export function ProfileScreen() {
   const handlePickImage = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      Alert.alert("Permission Required", "Camera roll access is needed to upload a photo.");
+      AppAlert.alert("Permission Required", "Camera roll access is needed to upload a photo.");
       return;
     }
 
@@ -104,9 +104,9 @@ export function ProfileScreen() {
         const uploadedFile = await usersApi.uploadFile(asset.uri, filename, mimeType);
         await usersApi.updateProfile({ profile_picture_file_id: uploadedFile.id });
         await fetchProfile();
-        Alert.alert("Success", "Profile photo updated successfully!");
+        AppAlert.alert("Success", "Profile photo updated successfully!");
       } catch {
-        Alert.alert("Upload Failed", "Could not upload profile picture. Please try again.");
+        AppAlert.alert("Upload Failed", "Could not upload profile picture. Please try again.");
       } finally {
         setIsUploadingPhoto(false);
       }
@@ -115,7 +115,7 @@ export function ProfileScreen() {
 
   const handleSaveProfile = async () => {
     if (!editName.trim()) {
-      Alert.alert("Validation", "Name cannot be empty.");
+      AppAlert.alert("Validation", "Name cannot be empty.");
       return;
     }
 
@@ -127,16 +127,16 @@ export function ProfileScreen() {
       });
       setProfile(updated);
       setIsEditModalVisible(false);
-      Alert.alert("Success", "Profile updated successfully!");
+      AppAlert.alert("Success", "Profile updated successfully!");
     } catch {
-      Alert.alert("Error", "Failed to update profile.");
+      AppAlert.alert("Error", "Failed to update profile.");
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleLogoutAll = () => {
-    Alert.alert(
+    AppAlert.alert(
       "Log Out All Devices",
       "Are you sure you want to invalidate all sessions across all devices?",
       [
@@ -159,7 +159,7 @@ export function ProfileScreen() {
   };
 
   const handleSignOut = () => {
-    Alert.alert(
+    AppAlert.alert(
       "Sign Out",
       "Are you sure you want to sign out from Mediate Healthcare?",
       [
@@ -175,7 +175,7 @@ export function ProfileScreen() {
 
   const handleCallManager = (phone: string) => {
     Linking.openURL(`tel:${phone}`).catch(() => {
-      Alert.alert("Cannot Place Call", "Your device could not open the phone dialer.");
+      AppAlert.alert("Cannot Place Call", "Your device could not open the phone dialer.");
     });
   };
 
@@ -203,13 +203,13 @@ export function ProfileScreen() {
           try {
             setIsSavingMpin(true);
             await secureStorage.setMpin(newPin);
-            Alert.alert("Success", "Your 4-digit MPIN has been updated successfully!");
+            AppAlert.alert("Success", "Your 4-digit MPIN has been updated successfully!");
             setIsMpinModalVisible(false);
             setFirstMpin("");
             setConfirmMpin("");
             setMpinStep(1);
           } catch {
-            Alert.alert("Error", "Could not save MPIN to secure storage.");
+            AppAlert.alert("Error", "Could not save MPIN to secure storage.");
           } finally {
             setIsSavingMpin(false);
           }

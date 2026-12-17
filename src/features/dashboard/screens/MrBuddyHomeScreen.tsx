@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
   Animated,
   Dimensions,
   PanResponder,
@@ -37,6 +36,7 @@ import {
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
+import { AppAlert } from "../../../shared/components/alert";
 
 export function MrBuddyHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -170,7 +170,7 @@ export function MrBuddyHomeScreen() {
     ];
 
     if (isCheckedOut && punchRequiredCards.includes(type)) {
-      Alert.alert("Shift Completed", "You have already punched out for today.");
+      AppAlert.alert("Shift Completed", "You have already punched out for today.");
       return;
     }
 

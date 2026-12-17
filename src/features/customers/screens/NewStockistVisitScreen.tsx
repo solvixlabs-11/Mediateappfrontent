@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Modal,
@@ -34,6 +33,7 @@ import {
   validateEmail,
   validatePincode,
 } from "../../../shared/utils/validation";
+import { AppAlert } from "../../../shared/components/alert";
 
 interface AreaMapping {
   id: number;
@@ -210,7 +210,7 @@ export function NewStockistVisitScreen() {
 
   const handleSubmit = async () => {
     if (!agencyName.trim()) {
-      Alert.alert("Agency Name Required", "Please enter Stockist / Agency Name in Step 1.");
+      AppAlert.alert("Agency Name Required", "Please enter Stockist / Agency Name in Step 1.");
       setCurrentStep(1);
       return;
     }
@@ -219,22 +219,22 @@ export function NewStockistVisitScreen() {
       label: "Stockist mobile number",
     });
     if (mobileErr) {
-      Alert.alert("Invalid Mobile Number", `${mobileErr} Please check Step 1.`);
+      AppAlert.alert("Invalid Mobile Number", `${mobileErr} Please check Step 1.`);
       setCurrentStep(1);
       return;
     }
     if (email.trim() && !validateEmail(email)) {
-      Alert.alert("Invalid Email", "Please enter a valid email address in Step 1.");
+      AppAlert.alert("Invalid Email", "Please enter a valid email address in Step 1.");
       setCurrentStep(1);
       return;
     }
     if (!areaText.trim()) {
-      Alert.alert("Area Required", "Please select stockist area in Step 3.");
+      AppAlert.alert("Area Required", "Please select stockist area in Step 3.");
       setCurrentStep(3);
       return;
     }
     if (pincodeText.trim() && !validatePincode(pincodeText)) {
-      Alert.alert("Invalid Pincode", "Please enter a valid 6-digit numeric pincode in Step 3.");
+      AppAlert.alert("Invalid Pincode", "Please enter a valid 6-digit numeric pincode in Step 3.");
       setCurrentStep(3);
       return;
     }
@@ -291,13 +291,13 @@ export function NewStockistVisitScreen() {
         console.warn("DCR auto-log error:", dcrErr);
       }
 
-      Alert.alert(
+      AppAlert.alert(
         "New Stockist Registered 🎉",
         `${newStk.agency_name} (${areaText}) has been successfully enrolled and introductory call recorded.${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
-      Alert.alert("Error Creating Stockist", err?.response?.data?.detail || "Please check details and try again.");
+      AppAlert.alert("Error Creating Stockist", err?.response?.data?.detail || "Please check details and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -707,11 +707,11 @@ export function NewStockistVisitScreen() {
             style={styles.nextBtn}
             onPress={() => {
               if (currentStep === 1 && !agencyName.trim()) {
-                Alert.alert("Required", "Please enter Stockist / Agency Name.");
+                AppAlert.alert("Required", "Please enter Stockist / Agency Name.");
                 return;
               }
               if (currentStep === 3 && !areaText.trim()) {
-                Alert.alert("Required", "Please select an Area.");
+                AppAlert.alert("Required", "Please select an Area.");
                 return;
               }
               setCurrentStep(currentStep + 1);

@@ -2,7 +2,6 @@ import { getApiErrorMessage, isStaleRequestError } from "../../../shared/utils/a
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   RefreshControl,
   ScrollView,
@@ -23,6 +22,7 @@ import { formatDateIST } from "../../../shared/utils/date";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { useAuthStore } from "../../auth/store";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
   const user = useAuthStore((s) => s.user);
@@ -52,7 +52,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
         setRequests(await approvalsApi.getMyRequests());
       }
     } catch {
-      Alert.alert("Error", canApprove ? "Could not load approvals inbox." : "Could not load your requests.");
+      AppAlert.alert("Error", canApprove ? "Could not load approvals inbox." : "Could not load your requests.");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -69,7 +69,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
   };
 
   const handleApprove = (req: ApprovalRequestDto) => {
-    Alert.alert(
+    AppAlert.alert(
       "Confirm Approval",
       `Are you sure you want to approve "${req.title}" for ${req.requester_name || "MR"}?`,
       [
@@ -84,10 +84,10 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
                 decision: "APPROVED",
                 comments: "Approved by reporting manager",
               });
-              Alert.alert("Success", "Request approved successfully.");
+              AppAlert.alert("Success", "Request approved successfully.");
               loadInbox();
             } catch (err: any) {
-              Alert.alert("Approval Failed", getApiErrorMessage(err, "Failed to approve request."));
+              AppAlert.alert("Approval Failed", getApiErrorMessage(err, "Failed to approve request."));
               if (isStaleRequestError(err)) loadInbox();
             } finally {
               setIsProcessing(false);
@@ -101,7 +101,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
   const submitRejection = async () => {
     if (!rejectingItem) return;
     if (!rejectionComment.trim()) {
-      Alert.alert("Comment Required", "Please enter a reason/comment for rejecting this request.");
+      AppAlert.alert("Comment Required", "Please enter a reason/comment for rejecting this request.");
       return;
     }
 
@@ -111,12 +111,12 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
         decision: "REJECTED",
         comments: rejectionComment.trim(),
       });
-      Alert.alert("Rejected", "Request rejected with your comments.");
+      AppAlert.alert("Rejected", "Request rejected with your comments.");
       setRejectingItem(null);
       setRejectionComment("");
       loadInbox();
     } catch (err: any) {
-      Alert.alert("Rejection Failed", getApiErrorMessage(err, "Failed to reject request."));
+      AppAlert.alert("Rejection Failed", getApiErrorMessage(err, "Failed to reject request."));
       if (isStaleRequestError(err)) {
         setRejectingItem(null);
         loadInbox();

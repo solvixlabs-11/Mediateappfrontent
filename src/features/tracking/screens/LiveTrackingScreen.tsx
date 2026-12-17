@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Linking,
@@ -21,6 +20,7 @@ import { useNavigation } from "@react-navigation/native";
 import { WebView } from "react-native-webview";
 import { usersApi } from "../../users/api/usersApi";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
+import { AppAlert } from "../../../shared/components/alert";
 
 const RNWebView = WebView as unknown as React.ComponentType<any>;
 
@@ -97,7 +97,7 @@ export function LiveTrackingScreen() {
   const handleGetLocation = () => {
     if (!selectedUser) return;
     if (!selectedUser.coordinates) {
-      Alert.alert("Location unavailable", `${selectedUser.name} has no valid location today.`);
+      AppAlert.alert("Location unavailable", `${selectedUser.name} has no valid location today.`);
       return;
     }
     setIsLoadingLocation(false);

@@ -2,7 +2,6 @@ import React, { useRef, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   PixelRatio,
-  Alert,
   Dimensions,
   FlatList,
   Modal,
@@ -40,6 +39,7 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
 import { formatDoctorName } from "../../../shared/utils/doctorName";
 import { ratingNeedsFollowUp, ratingRemark } from "../utils/rating";
+import { AppAlert } from "../../../shared/components/alert";
 
 const STEPS = [
   { id: 1, title: "Visit Type", icon: "check-circle" as const },
@@ -121,7 +121,7 @@ export function DoctorVisitScreen() {
   // Submit DCR Visit
   const handleSubmitDcr = async () => {
     if (!selectedDoctor) {
-      Alert.alert("Doctor Required", "Please select a doctor for this visit.");
+      AppAlert.alert("Doctor Required", "Please select a doctor for this visit.");
       setCurrentStep(2);
       return;
     }
@@ -130,7 +130,7 @@ export function DoctorVisitScreen() {
     try {
       geo = await gps.ensureFresh();
     } catch (err) {
-      Alert.alert(
+      AppAlert.alert(
         "Location Required",
         err instanceof Error ? err.message : "Turn on GPS and allow location access to submit a visit.",
         [{ text: "Cancel", style: "cancel" }, { text: "Retry", onPress: () => void gps.refresh() }],
@@ -177,13 +177,13 @@ export function DoctorVisitScreen() {
             address: photo.location.addressResolved ? photo.location.address : null,
           })
         : null;
-      Alert.alert(
+      AppAlert.alert(
         "Doctor Visit Submitted 🎉",
         `Doctor call for ${formatDoctorName(selectedDoctor.full_name)} has been recorded. ${describeGeofenceResult(saved)}${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {
-      Alert.alert(
+      AppAlert.alert(
         "Error Submitting Visit",
         err?.response?.data?.detail || "Please check your inputs and try again."
       );
@@ -211,7 +211,7 @@ export function DoctorVisitScreen() {
         onBack={() => {
           if (currentStep > 1) setCurrentStep(currentStep - 1);
           else if (selectedDoctor || remarks.trim() || rating > 0) {
-            Alert.alert("Discard this visit?", "The details you entered will be lost.", [
+            AppAlert.alert("Discard this visit?", "The details you entered will be lost.", [
               { text: "Keep editing", style: "cancel" },
               { text: "Discard", style: "destructive", onPress: () => navigation.goBack() },
             ]);
@@ -488,7 +488,7 @@ export function DoctorVisitScreen() {
             style={styles.nextBtn}
             onPress={() => {
               if (currentStep === 2 && !selectedDoctor) {
-                Alert.alert("Doctor Required", "Please select a Doctor before proceeding.");
+                AppAlert.alert("Doctor Required", "Please select a Doctor before proceeding.");
                 return;
               }
               setCurrentStep(currentStep + 1);

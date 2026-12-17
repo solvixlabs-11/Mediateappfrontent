@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -30,6 +29,7 @@ import {
 } from "../api/reviewsApi";
 import { canShowReviewActions, isReviewer, reviewLabel } from "../utils/reviewRules";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 type Tab = "VISIT" | "ATTENDANCE";
 
@@ -91,7 +91,7 @@ export const TeamReviewScreen: React.FC = () => {
         const statuses = await reviewsApi.statuses(which as ReviewEntityType, own.map((r) => r.id));
         setDecisions(Object.fromEntries(statuses.map((s) => [s.entity_id, s.decision])));
       } catch (err) {
-        Alert.alert("Could not load", getApiErrorMessage(err, "Please try again."));
+        AppAlert.alert("Could not load", getApiErrorMessage(err, "Please try again."));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -115,7 +115,7 @@ export const TeamReviewScreen: React.FC = () => {
       setRejecting(null);
       setReason("");
     } catch (err) {
-      Alert.alert("Not saved", getApiErrorMessage(err, "The decision could not be saved."));
+      AppAlert.alert("Not saved", getApiErrorMessage(err, "The decision could not be saved."));
     } finally {
       setBusyId(null);
     }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, FlatList, RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { colors, radii, shadows, spacing } from "../../../theme";
@@ -8,6 +8,7 @@ import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet"
 import { ChangeRequestOut, PlanOut, PlanSummary, errorText, loadErrorText, tourPlanApi } from "../api/tourPlanApi";
 import { MONTHS, weekdayShort } from "../utils/planDates";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 const DAY_TEXT: Record<string, string> = { WEEKLY_OFF: "Weekly off", HOLIDAY: "Holiday", LEAVE: "Leave", MEETING: "Meeting" };
 
@@ -60,14 +61,14 @@ export function TeamPlansScreen() {
       tourPlanApi
         .getPlan(openId)
         .then(setPlan)
-        .catch((e) => Alert.alert("Error", errorText(e, "Could not open plan.")));
+        .catch((e) => AppAlert.alert("Error", errorText(e, "Could not open plan.")));
     }
   }, [openId]);
 
   const decide = async (approve: boolean) => {
     if (!plan) return;
     if (!approve && reason.trim().length < 3) {
-      Alert.alert("Reason required", "Tell the employee why the plan is " + (mode === "RETURN" ? "returned." : "rejected."));
+      AppAlert.alert("Reason required", "Tell the employee why the plan is " + (mode === "RETURN" ? "returned." : "rejected."));
       return;
     }
     try {
@@ -78,7 +79,7 @@ export function TeamPlansScreen() {
       setOpenId(null);
       void load();
     } catch (e) {
-      Alert.alert("Could not save decision", errorText(e, "Please try again."));
+      AppAlert.alert("Could not save decision", errorText(e, "Please try again."));
     } finally {
       setBusy(false);
     }
@@ -87,7 +88,7 @@ export function TeamPlansScreen() {
   const decideChange = async () => {
     if (!change) return;
     if (change.decision === "REJECTED" && changeNote.trim().length < 3) {
-      Alert.alert("Reason required", "Tell the employee why the area change is rejected.");
+      AppAlert.alert("Reason required", "Tell the employee why the area change is rejected.");
       return;
     }
     try {
@@ -100,7 +101,7 @@ export function TeamPlansScreen() {
       setChangeNote("");
       void load();
     } catch (e) {
-      Alert.alert("Could not save decision", errorText(e, "Please try again."));
+      AppAlert.alert("Could not save decision", errorText(e, "Please try again."));
     } finally {
       setBusy(false);
     }

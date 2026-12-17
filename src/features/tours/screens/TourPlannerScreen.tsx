@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -26,6 +25,7 @@ import {
   todayIso,
 } from "../utils/dates";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 type StatusKey = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -60,7 +60,7 @@ export function TourPlannerScreen() {
       const data = await toursApi.list();
       setTours(data);
     } catch {
-      Alert.alert("Error", "Could not load tour programs.");
+      AppAlert.alert("Error", "Could not load tour programs.");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -124,9 +124,9 @@ export function TourPlannerScreen() {
       setIsCreateOpen(false);
       resetForm();
       loadTours();
-      Alert.alert("Submitted", "Your tour program was sent to your manager for approval.");
+      AppAlert.alert("Submitted", "Your tour program was sent to your manager for approval.");
     } catch (err: any) {
-      Alert.alert("Submission failed", err?.response?.data?.detail || "Could not submit the tour plan.");
+      AppAlert.alert("Submission failed", err?.response?.data?.detail || "Could not submit the tour plan.");
     } finally {
       setIsSubmitting(false);
     }

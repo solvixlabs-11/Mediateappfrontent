@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Switch,
@@ -20,6 +19,7 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { colors, radii, spacing, typography, shadows } from "../../../theme";
 import { validateDateRange, validateIsoDate } from "../../../shared/utils/validation";
 import { SkeletonGroup, SkeletonStatGrid } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 const LEAVE_TYPES: Array<{
   key: "CASUAL" | "SICK" | "EARNED";
@@ -75,22 +75,22 @@ export function ApplyLeaveScreen() {
   const handleSubmit = async () => {
     const days = parseFloat(daysCount);
     if (isNaN(days) || days <= 0) {
-      Alert.alert("Invalid Days", "Please specify a valid number of leave days.");
+      AppAlert.alert("Invalid Days", "Please specify a valid number of leave days.");
       return;
     }
 
     if (!validateIsoDate(startDate, { required: true }) || !validateIsoDate(endDate, { required: true })) {
-      Alert.alert("Invalid Dates", "Please provide valid start and end dates in YYYY-MM-DD format.");
+      AppAlert.alert("Invalid Dates", "Please provide valid start and end dates in YYYY-MM-DD format.");
       return;
     }
 
     if (!validateDateRange(startDate, endDate)) {
-      Alert.alert("Invalid Date Range", "End date cannot be earlier than start date.");
+      AppAlert.alert("Invalid Date Range", "End date cannot be earlier than start date.");
       return;
     }
 
     if (!reason.trim()) {
-      Alert.alert("Reason Required", "Please state the reason for your leave request.");
+      AppAlert.alert("Reason Required", "Please state the reason for your leave request.");
       return;
     }
 
@@ -105,7 +105,7 @@ export function ApplyLeaveScreen() {
         client_uuid: `leave-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       });
 
-      Alert.alert("Applied", "Leave application submitted to reporting manager.", [
+      AppAlert.alert("Applied", "Leave application submitted to reporting manager.", [
         {
           text: "OK",
           onPress: () => navigation.goBack(),
@@ -113,7 +113,7 @@ export function ApplyLeaveScreen() {
       ]);
     } catch (err: any) {
       const msg = err?.response?.data?.detail || "Failed to submit leave application.";
-      Alert.alert("Application Failed", msg);
+      AppAlert.alert("Application Failed", msg);
     } finally {
       setIsSubmitting(false);
     }

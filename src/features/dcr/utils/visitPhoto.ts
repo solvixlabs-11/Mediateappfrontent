@@ -1,5 +1,5 @@
-import { Alert } from "react-native";
 import { dcrApi } from "../api/dcrApi";
+import { AppAlert } from "../../../shared/components/alert";
 
 export interface VisitPhotoUpload {
   uri: string;
@@ -29,7 +29,7 @@ export async function uploadVisitPhotoWithRetry(visitId: number, photo: VisitPho
     } catch (err: any) {
       const detail = err?.response?.data?.detail;
       const retry = await new Promise<boolean>((resolve) => {
-        Alert.alert(
+        AppAlert.alert(
           "Photo not uploaded",
           `Your visit was saved, but its photo could not be uploaded. ${
             typeof detail === "string" ? detail : "Check your connection and try again."

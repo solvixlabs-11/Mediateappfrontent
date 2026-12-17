@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   RefreshControl,
@@ -37,6 +36,7 @@ import { useToastStore } from "../../../shared/components/Toast";
 import { getApiErrorMessage } from "../../../shared/utils/apiError";
 import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
 import { colors, radii, shadows, spacing } from "../../../theme";
+import { AppAlert } from "../../../shared/components/alert";
 
 const STATUS_TONE: Record<MeetingStatus, { fg: string; bg: string }> = {
   DRAFT: { fg: colors.textMuted, bg: colors.inputBackground },
@@ -171,7 +171,7 @@ export function MeetingsScreen() {
       setIsFormOpen(false);
       await load();
     } catch (err) {
-      Alert.alert("Could not save meeting", getApiErrorMessage(err, "Please check the details and try again."));
+      AppAlert.alert("Could not save meeting", getApiErrorMessage(err, "Please check the details and try again."));
     } finally {
       setIsSaving(false);
     }
@@ -183,7 +183,7 @@ export function MeetingsScreen() {
       await action();
       showToast(success, "success");
     } catch (err) {
-      Alert.alert("Action failed", getApiErrorMessage(err, "Please try again."));
+      AppAlert.alert("Action failed", getApiErrorMessage(err, "Please try again."));
     } finally {
       setBusyId(null);
       await load();
@@ -191,13 +191,13 @@ export function MeetingsScreen() {
   };
 
   const confirmSubmit = (item: MeetingDto) =>
-    Alert.alert("Submit for approval?", `"${item.agenda}" will be sent for review.`, [
+    AppAlert.alert("Submit for approval?", `"${item.agenda}" will be sent for review.`, [
       { text: "Cancel", style: "cancel" },
       { text: "Submit", onPress: () => void runAction(item, () => meetingsApi.submit(item.id), "Meeting submitted") },
     ]);
 
   const confirmApprove = (item: MeetingDto) =>
-    Alert.alert("Approve meeting?", `"${item.agenda}"`, [
+    AppAlert.alert("Approve meeting?", `"${item.agenda}"`, [
       { text: "Cancel", style: "cancel" },
       { text: "Approve", onPress: () => void runAction(item, () => meetingsApi.decide(item.id, "approve"), "Meeting approved") },
     ]);
@@ -206,7 +206,7 @@ export function MeetingsScreen() {
     const item = rejecting;
     if (!item) return;
     if (!rejectRemarks.trim()) {
-      Alert.alert("Reason required", "Please add a short reason for rejecting this meeting.");
+      AppAlert.alert("Reason required", "Please add a short reason for rejecting this meeting.");
       return;
     }
     const remarks = rejectRemarks;

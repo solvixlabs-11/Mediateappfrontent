@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   Linking,
   RefreshControl,
@@ -42,6 +41,7 @@ import {
   type LiveStatus,
 } from "../utils/liveOverview";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 const STATUS_COLOR: Record<LiveStatus, { fg: string; bg: string }> = {
   VISITING: { fg: colors.successGreen, bg: colors.successGreenPastel },
@@ -119,7 +119,7 @@ export function AdminHomeScreen() {
     try {
       await Linking.openURL(url);
     } catch {
-      Alert.alert("Cannot open maps", "No maps application is available on this device.");
+      AppAlert.alert("Cannot open maps", "No maps application is available on this device.");
     }
   };
 

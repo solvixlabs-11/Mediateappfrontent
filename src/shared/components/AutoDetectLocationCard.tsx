@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, spacing, typography } from "../theme/tokens";
 import { getCurrentGeoLocation, GeoLocationResult } from "../utils/location";
+import { AppAlert } from "./alert";
 
 export interface AutoDetectLocationCardProps {
   onLocationDetected: (data: GeoLocationResult) => void;
@@ -55,14 +55,14 @@ export function AutoDetectLocationCard({
       setAddressPreview(geo.address);
       onLocationDetected(geo);
 
-      Alert.alert(
+      AppAlert.alert(
         "Location Captured",
         `GPS location detected successfully!\n\n📍 ${geo.address || `${geo.latitude.toFixed(4)}, ${geo.longitude.toFixed(4)}`}\n\nAddress fields have been auto-filled.`,
         [{ text: "OK" }]
       );
     } catch (err: any) {
       console.warn("Location detection error:", err);
-      Alert.alert(
+      AppAlert.alert(
         "Location Warning",
         "Could not acquire high-precision GPS. Applied default HQ location coordinates."
       );

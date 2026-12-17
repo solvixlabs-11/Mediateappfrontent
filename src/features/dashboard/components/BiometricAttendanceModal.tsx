@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -21,6 +20,7 @@ import { formatDateTimeIST, parseUtcDate } from "../../../shared/utils/date";
 import { newClientUuid } from "../../../shared/utils/clientUuid";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
+import { AppAlert } from "../../../shared/components/alert";
 
 export interface BiometricAttendanceModalProps {
   visible: boolean;
@@ -152,11 +152,11 @@ export function BiometricAttendanceModal({
       });
       punchInUuid.current = null;
 
-      Alert.alert("Punch In Successful", "Your attendance has been recorded with GPS verification.");
+      AppAlert.alert("Punch In Successful", "Your attendance has been recorded with GPS verification.");
       onAttendanceUpdated?.();
       onClose();
     } catch (err: any) {
-      Alert.alert("Punch In Failed", err?.response?.data?.detail || err?.message || "Please check connection.");
+      AppAlert.alert("Punch In Failed", err?.response?.data?.detail || err?.message || "Please check connection.");
     } finally {
       setIsSubmitting(false);
     }
@@ -181,7 +181,7 @@ export function BiometricAttendanceModal({
       onClose();
       onPunchOutSuccess?.();
     } catch (err: any) {
-      Alert.alert("Punch Out Failed", err?.response?.data?.detail || err?.message || "Please check connection.");
+      AppAlert.alert("Punch Out Failed", err?.response?.data?.detail || err?.message || "Please check connection.");
     } finally {
       setIsSubmitting(false);
     }

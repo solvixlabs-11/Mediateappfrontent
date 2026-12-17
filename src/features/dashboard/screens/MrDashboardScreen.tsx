@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Image,
   Linking,
   Platform,
@@ -43,6 +42,7 @@ import {
   SkeletonListItem,
   SkeletonStatGrid,
 } from "../../../shared/components/Skeleton";
+import { AppAlert } from "../../../shared/components/alert";
 
 interface MrDashboardScreenProps {
   navigation?: any;
@@ -130,7 +130,7 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
   // Handle Punch In / Out with Live GPS Coordinates
   const handlePunchCheckIn = async () => {
     if (isFieldWorkBlocked(assignment)) {
-      Alert.alert("Territory not assigned", assignmentMessage(assignment));
+      AppAlert.alert("Territory not assigned", assignmentMessage(assignment));
       return;
     }
     setIsPunchLoading(true);
@@ -148,7 +148,7 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
       });
       punchInUuid.current = null;
       setAttendance(record);
-      Alert.alert(
+      AppAlert.alert(
         "GPS Punch-In Recorded 🎉",
         `Time: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}\nDate: ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}\nLocation: ${geo.address}\nGPS: ${geo.latitude.toFixed(5)}, ${geo.longitude.toFixed(5)}\n\nDaily field operations are now unlocked! Admin & Managers have received your verified location.`
       );
@@ -159,10 +159,10 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
         const today = await attendanceApi.getToday();
         setAttendance(today);
       } else if (isAssignmentRequiredError(err)) {
-        Alert.alert("Territory not assigned", assignmentMessage(assignment));
+        AppAlert.alert("Territory not assigned", assignmentMessage(assignment));
         loadDashboardData();
       } else {
-        Alert.alert(
+        AppAlert.alert(
           "Punch Check-in",
           err?.response?.data?.detail || err?.message || "Could not record check-in. Please try again."
         );
@@ -173,7 +173,7 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
   };
 
   const handlePunchCheckOut = async () => {
-    Alert.alert(
+    AppAlert.alert(
       "Confirm Check-Out",
       "Are you sure you want to end your daily field calls and check out?",
       [
@@ -194,9 +194,9 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
                 remarks: "Day field work completed",
               });
               setAttendance(record);
-              Alert.alert("Day Completed", "Check-out recorded successfully.");
+              AppAlert.alert("Day Completed", "Check-out recorded successfully.");
             } catch (err: any) {
-              Alert.alert(
+              AppAlert.alert(
                 "Punch Check-out",
                 err?.response?.data?.detail || "Could not record check-out."
               );
@@ -215,11 +215,11 @@ export function MrDashboardScreen({ navigation }: MrDashboardScreenProps) {
   // Action Guard: Enforces daily punching before any field activity
   const requirePunchIn = (actionCallback: () => void) => {
     if (isFieldWorkBlocked(assignment)) {
-      Alert.alert("Territory not assigned", assignmentMessage(assignment));
+      AppAlert.alert("Territory not assigned", assignmentMessage(assignment));
       return;
     }
     if (!isCheckedIn) {
-      Alert.alert(
+      AppAlert.alert(
         "Attendance Punch-In Required 🔒",
         "Field operations are locked until daily attendance is recorded.\n\nPlease punch in now to verify your morning GPS location and enable field features for management oversight.",
         [

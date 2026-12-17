@@ -1,5 +1,5 @@
-import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import { AppAlert } from "../components/alert";
 
 /**
  * Opens the camera and returns the URI of the photo the user really took, or null.
@@ -11,7 +11,7 @@ export async function captureVisitPhoto(permissionMessage: string): Promise<stri
   try {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert("Permission Required", permissionMessage);
+      AppAlert.alert("Permission Required", permissionMessage);
       return null;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -22,7 +22,7 @@ export async function captureVisitPhoto(permissionMessage: string): Promise<stri
     if (result.canceled) return null;
     return result.assets?.[0]?.uri ?? null;
   } catch {
-    Alert.alert("Camera unavailable", "The camera could not be opened. Please try again.");
+    AppAlert.alert("Camera unavailable", "The camera could not be opened. Please try again.");
     return null;
   }
 }
