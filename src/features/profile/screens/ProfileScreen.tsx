@@ -31,6 +31,7 @@ import { NotificationsModal } from "../../notifications/screens/NotificationsScr
 import appConfig from "../../../../app.json";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
+import { pickGalleryPhoto } from "../../../shared/utils/capturePhoto";
 
 export function ProfileScreen() {
   const navigation = useNavigation<any>();
@@ -87,21 +88,16 @@ export function ProfileScreen() {
       return;
     }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
+    // Gallery → in-app editor (square crop by default; "Choose another" re-opens the gallery).
+    const photo = await pickGalleryPhoto({ defaultAspect: "1:1", aspects: ["1:1", "original", "free"], title: "Profile photo" });
 
-    if (!result.canceled && result.assets && result.assets.length > 0) {
-      const asset = result.assets[0];
+    if (photo) {
       try {
         setIsUploadingPhoto(true);
-        const filename = asset.fileName || `avatar_${Date.now()}.jpg`;
-        const mimeType = asset.mimeType || "image/jpeg";
+        const filename = photo.fileName || `avatar_${Date.now()}.jpg`;
+        const mimeType = photo.mimeType || "image/jpeg";
 
-        const uploadedFile = await usersApi.uploadFile(asset.uri, filename, mimeType);
+        const uploadedFile = await usersApi.uploadFile(photo.uri, filename, mimeType);
         await usersApi.updateProfile({ profile_picture_file_id: uploadedFile.id });
         await fetchProfile();
         AppAlert.alert("Success", "Profile photo updated successfully!");

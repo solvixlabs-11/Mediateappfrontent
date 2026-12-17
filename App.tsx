@@ -15,6 +15,7 @@ import { RootNavigator } from "./src/navigation/RootNavigator";
 import { ErrorBoundary } from "./src/shared/components/ErrorBoundary";
 import { Toast } from "./src/shared/components/Toast";
 import { AppAlertHost } from "./src/shared/components/alert/AppAlertHost";
+import { ImageEditorHost } from "./src/shared/imageEditor/ImageEditorHost";
 import { DeviceSecurityGate } from "./src/features/security/components/DeviceSecurityGate";
 import { DutyTrackerSync } from "./src/features/attendance/tracker/DutyTrackerSync";
 import { PendingPunchOutGate } from "./src/features/attendance/components/PendingPunchOutGate";
@@ -74,6 +75,7 @@ export default function App() {
           {isAuthenticated ? <DutyTrackerSync /> : null}
           {isAuthenticated ? <PendingPunchOutGate /> : null}
           <Toast />
+          <ImageEditorHost />
           <AppAlertHost />
         </QueryClientProvider>
       </ErrorBoundary>
