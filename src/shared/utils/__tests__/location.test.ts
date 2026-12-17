@@ -15,6 +15,16 @@ jest.mock("expo-location", () => ({
   },
 }));
 
+// The permission flow (explanation dialog + system request) is covered in permissions.test.ts; here it
+// simply follows the mocked system answer.
+jest.mock("../../permissions/permissions", () => ({
+  ensurePermission: jest.fn(
+    async () => (await require("expo-location").requestForegroundPermissionsAsync()).status === "granted",
+  ),
+  getPermissionInfo: jest.fn(async () => ({ kind: "location", state: "denied" })),
+  ensureLocationServices: jest.fn(async () => true),
+}));
+
 describe("Auto-Detect GeoLocation & Address Extraction Utility", () => {
   beforeEach(() => {
     jest.clearAllMocks();

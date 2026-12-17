@@ -43,6 +43,7 @@ export const ROUTES = {
   LeaveList: "LeaveList",
   LeaveApply: "LeaveApply",
   MyRequests: "MyRequests",
+  PermissionsSecurity: "PermissionsSecurity",
 
   // Manager Role Stacks & Screens
   ManagerHome: "ManagerHome",

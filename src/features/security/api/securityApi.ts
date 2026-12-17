@@ -6,6 +6,10 @@ export interface DeviceStatusReport {
   is_emulator: boolean;
   debugger_attached: boolean;
   mock_location_enabled: boolean;
+  usb_debugging?: boolean;
+  /** Debuggable developer build (native flag). The server honours exemptions only outside production. */
+  debug_build?: boolean;
+  app_version?: string;
   os_version?: string;
 }
 
@@ -17,6 +21,9 @@ export interface DevicePolicy {
   device_blocked: boolean;
   submissions_allowed: boolean;
   blocking_reasons: string[];
+  flagged_reasons?: string[];
+  debug_overrides_allowed?: boolean;
+  mock_location_action?: string;
 }
 
 export const securityApi = {

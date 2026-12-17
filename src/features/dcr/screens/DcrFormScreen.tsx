@@ -73,10 +73,10 @@ export function DcrFormScreen() {
   const submitUuid = useRef(newClientUuid("dcr"));
 
   useEffect(() => {
-    customersApi.listDoctors({ limit: 100 }).then(setDoctors).catch(() => {});
-    customersApi.listChemists({ limit: 100 }).then(setChemists).catch(() => {});
-    customersApi.listHospitals({ limit: 100 }).then(setHospitals).catch(() => {});
-    customersApi.listStockists({ limit: 100 }).then(setStockists).catch(() => {});
+    customersApi.listDoctors({ limit: 100 }).then(setDoctors).catch(() => { });
+    customersApi.listChemists({ limit: 100 }).then(setChemists).catch(() => { });
+    customersApi.listHospitals({ limit: 100 }).then(setHospitals).catch(() => { });
+    customersApi.listStockists({ limit: 100 }).then(setStockists).catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -207,8 +207,8 @@ export function DcrFormScreen() {
                   {t === "DOCTOR"
                     ? "Doctor"
                     : t === "CHEMIST"
-                    ? "Chemist"
-                    : "Stockist"}
+                      ? "Chemist"
+                      : "Stockist"}
                 </Text>
               </TouchableOpacity>
             );
@@ -230,8 +230,8 @@ export function DcrFormScreen() {
           <Text style={styles.label}>Visit Mode</Text>
           <View style={styles.visitModeRow}>
             {[
+              // Working With (Manager) exists only on the Group Call of the visit screens
               { id: "INDEPENDENT", label: "Independent Call" },
-              { id: "JOINT_WITH_MANAGER", label: "Joint with Manager" },
             ].map((m) => {
               const active = visitType === m.id;
               return (

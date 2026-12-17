@@ -6203,6 +6203,86 @@
         ]
       }
     },
+    "/api/v1/attendance/pending-punch-out": {
+      "get": {
+        "tags": [
+          "Attendance"
+        ],
+        "summary": "A previous day's attendance that still needs a punch-out",
+        "description": "The app shows a popup asking to punch out for that day before today's punch-in.",
+        "operationId": "get_pending_punch_out_api_v1_attendance_pending_punch_out_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AttendanceResponse"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Pending Punch Out Api V1 Attendance Pending Punch Out Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Attendance"
+        ],
+        "summary": "Punch out now for a previous day that was left open",
+        "description": "Records the punch-out at the current time on the forgotten day, marked as a late punch-out.",
+        "operationId": "punch_out_previous_day_api_v1_attendance_pending_punch_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceCheckOutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/attendance/history": {
       "get": {
         "tags": [
@@ -17826,6 +17906,12 @@
             "title": "Area Id",
             "description": "Master area to link when approving a name-only request"
           },
+          "create_area": {
+            "type": "boolean",
+            "title": "Create Area",
+            "description": "Approving a name-only request that has no master match: add it to the Areas master (requested name, under the requested city) and link it",
+            "default": false
+          },
           "assign_to_employee": {
             "type": "boolean",
             "title": "Assign To Employee",
@@ -18590,6 +18676,16 @@
               }
             ],
             "title": "Client Uuid"
+          },
+          "offline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfflineCapture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -18675,6 +18771,28 @@
               }
             ],
             "title": "Remarks"
+          },
+          "client_uuid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Uuid"
+          },
+          "offline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfflineCapture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -22050,6 +22168,24 @@
             "type": "array",
             "title": "Blocking Reasons",
             "default": []
+          },
+          "flagged_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flagged Reasons",
+            "default": []
+          },
+          "debug_overrides_allowed": {
+            "type": "boolean",
+            "title": "Debug Overrides Allowed",
+            "default": false
+          },
+          "mock_location_action": {
+            "type": "string",
+            "title": "Mock Location Action",
+            "default": "FLAG"
           }
         },
         "type": "object",
@@ -22088,6 +22224,17 @@
           "mock_location_enabled": {
             "type": "boolean",
             "title": "Mock Location Enabled",
+            "default": false
+          },
+          "usb_debugging": {
+            "type": "boolean",
+            "title": "Usb Debugging",
+            "default": false
+          },
+          "debug_build": {
+            "type": "boolean",
+            "title": "Debug Build",
+            "description": "True for a debuggable (developer) build. Honoured only on non-production servers.",
             "default": false
           },
           "app_version": {
@@ -29296,6 +29443,28 @@
         "title": "NotificationSummaryResponse",
         "description": "Unread badge counter."
       },
+      "OfflineCapture": {
+        "properties": {
+          "queued_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Queued Ms",
+            "description": "How long the punch waited on the phone, measured with a clock the user cannot change (Android elapsedRealtime). The server dates the punch at server time minus this wait."
+          },
+          "clock_trusted": {
+            "type": "boolean",
+            "title": "Clock Trusted",
+            "description": "False when the phone restarted while the punch waited, so the wait could only be taken from the phone's own (changeable) clock. Such punches are flagged for review.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued_ms"
+        ],
+        "title": "OfflineCapture",
+        "description": "Present when the punch was made without network and sent later from the phone's queue."
+      },
       "PendingApprovalsSummary": {
         "properties": {
           "tours_count": {
@@ -30681,6 +30850,28 @@
             },
             "type": "array",
             "title": "Groups"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "scope_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Label"
           }
         },
         "type": "object",

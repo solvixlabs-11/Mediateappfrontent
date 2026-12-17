@@ -1,3 +1,4 @@
+import { jsString, MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from "../../../shared/map/tiles";
 /** Pure logic for the Route Map: ordering stops, distance/duration stats and the map HTML. */
 
 export interface RouteVisitLike {
@@ -219,7 +220,7 @@ var stops=${safeJson(data)};
 if(typeof L==='undefined'){document.getElementById('msg').style.display='block';}
 else{
 var map=L.map('map',{zoomControl:true});
-var tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+var tiles=L.tileLayer(${jsString(MAP_TILE_URL)},{maxZoom:19,attribution:${jsString(MAP_TILE_ATTRIBUTION)}}).addTo(map);
 tiles.on('tileerror',function(){document.getElementById('msg').style.display='block';});
 var pts=[];
 stops.forEach(function(s){

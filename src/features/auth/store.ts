@@ -42,6 +42,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       // Ignore network errors on logout to guarantee clean local state
     } finally {
+      // Nobody is on duty on this phone after signing out.
+      try {
+        const { onPunchOut } = await import("../attendance/tracker/attendanceTracker");
+        await onPunchOut();
+      } catch {
+        // best-effort
+      }
       await secureStorage.clearTokens();
       set({ isAuthenticated: false, user: null, isLoading: false });
     }

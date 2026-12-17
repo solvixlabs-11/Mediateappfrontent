@@ -145,7 +145,8 @@ export function DoctorVisitScreen() {
         customer_type: "DOCTOR",
         doctor_id: selectedDoctor.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
-        ...workingWithPayload(workingWith),
+        // Only a Group Call can be joined by the Manager; Regular and Reminder calls are made alone
+        ...workingWithPayload(selectedVisitType === "GROUP" ? workingWith : null),
         call_purpose: selectedVisitType,
         call_time: new Date().toISOString(),
         call_duration_minutes: 15,
@@ -168,14 +169,14 @@ export function DoctorVisitScreen() {
       const saved = await dcrApi.submitDcr(payload);
       const photoSaved = photo
         ? await uploadVisitPhotoWithRetry(saved.id, {
-            uri: photo.uri,
-            uuid: photoUuid.current,
-            capturedAt: photo.capturedAt,
-            latitude: photo.location.latitude,
-            longitude: photo.location.longitude,
-            accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
-            address: photo.location.addressResolved ? photo.location.address : null,
-          })
+          uri: photo.uri,
+          uuid: photoUuid.current,
+          capturedAt: photo.capturedAt,
+          latitude: photo.location.latitude,
+          longitude: photo.location.longitude,
+          accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
+          address: photo.location.addressResolved ? photo.location.address : null,
+        })
         : null;
       AppAlert.alert(
         "Doctor Visit Submitted 🎉",
@@ -304,7 +305,10 @@ export function DoctorVisitScreen() {
               <CallPurposePicker
                 customerType="DOCTOR"
                 value={selectedVisitType}
-                onChange={setSelectedVisitType}
+                onChange={(v) => {
+                  setSelectedVisitType(v);
+                  if (v !== "GROUP") setWorkedWithManager(false); // Regular / Reminder calls are made alone
+                }}
               />
             </View>
           </View>
@@ -334,14 +338,16 @@ export function DoctorVisitScreen() {
               </View>
 
               {/* Working With Section with '+' Icon */}
-              <View style={styles.fieldBlock}>
-                <WorkingWithManagerSection
-                  state={managerState}
-                  selected={workedWithManager}
-                  onToggle={setWorkedWithManager}
-                  onRetry={reloadManager}
-                />
-              </View>
+              {selectedVisitType === "GROUP" && (
+                <View style={styles.fieldBlock}>
+                  <WorkingWithManagerSection
+                    state={managerState}
+                    selected={workedWithManager}
+                    onToggle={setWorkedWithManager}
+                    onRetry={reloadManager}
+                  />
+                </View>
+              )}
 
               {/* Doctor Picker */}
               <View style={styles.fieldBlock}>
@@ -404,14 +410,14 @@ export function DoctorVisitScreen() {
           <View style={{ gap: spacing.lg }}>
             {/* Photo Capture Card */}
             <VisitPhotoEvidenceCard
-                evidence={photo}
-                permissionMessage="Camera access is needed to capture doctor call photo."
-                disabled={isSubmitting}
-                onChange={(evidence) => {
-                  if (evidence) photoUuid.current = newPhotoUuid();
-                  setPhoto(evidence);
-                }}
-              />
+              evidence={photo}
+              permissionMessage="Camera access is needed to capture doctor call photo."
+              disabled={isSubmitting}
+              onChange={(evidence) => {
+                if (evidence) photoUuid.current = newPhotoUuid();
+                setPhoto(evidence);
+              }}
+            />
 
             {/* Remarks & Rating Card */}
             <View style={styles.sectionCard}>

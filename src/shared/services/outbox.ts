@@ -51,4 +51,13 @@ export const outboxService = {
       [error, id]
     );
   },
+
+  /** The server refused the item for good (e.g. a business rule): keep it for the record, never resend it. */
+  async markRejected(id: number, error: string): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync(
+      "UPDATE outbox SET status = 'REJECTED', attempts = attempts + 1, last_error = ? WHERE id = ?",
+      [error, id]
+    );
+  },
 };

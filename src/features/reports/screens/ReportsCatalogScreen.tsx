@@ -24,6 +24,41 @@ import { toPickerSchema } from "../utils/reportFilters";
 import { RecentExportItem } from "../services/reportsStorage";
 import { useToastStore } from "../../../shared/components/Toast";
 
+/** One recognisable icon per report (falls back to the group's icon). */
+const REPORT_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
+  daily_call_report: "phone-call",
+  visit_list: "map-pin",
+  mr_daily_punching: "log-in",
+  mr_attendance: "user-check",
+  pending_dcr: "alert-circle",
+  deviation_report: "git-branch",
+  tour_plan_report: "calendar",
+  tour_plan_status: "check-square",
+  leave_report: "coffee",
+  meeting_report: "users",
+  not_seen_doctor: "user-x",
+  doctor_list: "list",
+  chemist_list: "shopping-bag",
+  doctor_monthly_summary: "bar-chart",
+  doctor_yearly_summary: "bar-chart-2",
+  route_master: "map",
+  mr_wise_visit_detail: "clipboard",
+  mr_visits_analysis: "pie-chart",
+  doctor_chemist_call: "phone",
+  visit_analysis: "trending-up",
+  area_wise_visits: "navigation",
+  docsp_stats: "activity",
+  doctor_category_wise: "layers",
+  doctor_type_wise: "sun",
+  planned_vs_actual: "target",
+  field_force_health: "heart",
+  unassigned_mr_customer: "user-minus",
+  not_login_web: "log-out",
+  designation_visits_analysis: "award",
+  management_summary: "briefcase",
+  territory_hierarchy_report: "git-merge",
+};
+
 export function ReportsCatalogScreen() {
   const navigation = useNavigation<any>();
   const showToast = useToastStore((s) => s.showToast);
@@ -34,6 +69,7 @@ export function ReportsCatalogScreen() {
     errorMessage,
     refetch,
     scopeLabel,
+    userRole,
     searchQuery,
     setSearchQuery,
     groupedReports,
@@ -100,6 +136,16 @@ export function ReportsCatalogScreen() {
   // Compute total visible report count
   const totalCount = groupedReports.reduce((acc, g) => acc + g.items.length, 0);
 
+  const getReportIcon = (key: string, groupName: string): keyof typeof Feather.glyphMap =>
+    REPORT_ICONS[key] ?? getGroupIcon(groupName);
+
+  const subtitle =
+    userRole === "MR"
+      ? "Reports on your own work"
+      : userRole === "MANAGER"
+        ? "Reports on you and your team"
+        : "Reports across all employees";
+
   const getGroupIcon = (groupName: string): keyof typeof Feather.glyphMap => {
     switch (groupName) {
       case "Field Activity":
@@ -125,7 +171,7 @@ export function ReportsCatalogScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScreenHeader
         title="Reports"
-        subtitle="Operational analytics & coverage"
+        subtitle={subtitle}
         variant="navy"
         onBack={navigation?.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
       />
@@ -252,7 +298,7 @@ export function ReportsCatalogScreen() {
                               ]}
                             >
                               <Feather
-                                name={getGroupIcon(item.groupName)}
+                                name={getReportIcon(report.key, item.groupName)}
                                 size={18}
                                 color={isComingSoon ? colors.textMuted : colors.brandBlue}
                               />

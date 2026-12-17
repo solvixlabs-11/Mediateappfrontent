@@ -1661,6 +1661,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/pending-punch-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A previous day's attendance that still needs a punch-out
+         * @description The app shows a popup asking to punch out for that day before today's punch-in.
+         */
+        get: operations["get_pending_punch_out_api_v1_attendance_pending_punch_out_get"];
+        put?: never;
+        /**
+         * Punch out now for a previous day that was left open
+         * @description Records the punch-out at the current time on the forgotten day, marked as a late punch-out.
+         */
+        post: operations["punch_out_previous_day_api_v1_attendance_pending_punch_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attendance/history": {
         parameters: {
             query?: never;
@@ -4740,6 +4764,12 @@ export interface components {
              */
             area_id?: number | null;
             /**
+             * Create Area
+             * @description Approving a name-only request that has no master match: add it to the Areas master (requested name, under the requested city) and link it
+             * @default false
+             */
+            create_area: boolean;
+            /**
              * Assign To Employee
              * @description Also assign the area to the employee now (an explicit Admin action)
              * @default false
@@ -4996,6 +5026,7 @@ export interface components {
             remarks?: string | null;
             /** Client Uuid */
             client_uuid?: string | null;
+            offline?: components["schemas"]["OfflineCapture"] | null;
         };
         /**
          * AttendanceCheckOutRequest
@@ -5030,6 +5061,9 @@ export interface components {
             location_provider?: string | null;
             /** Remarks */
             remarks?: string | null;
+            /** Client Uuid */
+            client_uuid?: string | null;
+            offline?: components["schemas"]["OfflineCapture"] | null;
         };
         /**
          * AttendanceResponse
@@ -6065,6 +6099,21 @@ export interface components {
              * @default []
              */
             blocking_reasons: string[];
+            /**
+             * Flagged Reasons
+             * @default []
+             */
+            flagged_reasons: string[];
+            /**
+             * Debug Overrides Allowed
+             * @default false
+             */
+            debug_overrides_allowed: boolean;
+            /**
+             * Mock Location Action
+             * @default FLAG
+             */
+            mock_location_action: string;
         };
         /**
          * DeviceStatusReport
@@ -6096,6 +6145,17 @@ export interface components {
              * @default false
              */
             mock_location_enabled: boolean;
+            /**
+             * Usb Debugging
+             * @default false
+             */
+            usb_debugging: boolean;
+            /**
+             * Debug Build
+             * @description True for a debuggable (developer) build. Honoured only on non-production servers.
+             * @default false
+             */
+            debug_build: boolean;
             /** App Version */
             app_version?: string | null;
             /** Os Version */
@@ -9031,6 +9091,23 @@ export interface components {
             total_count: number;
         };
         /**
+         * OfflineCapture
+         * @description Present when the punch was made without network and sent later from the phone's queue.
+         */
+        OfflineCapture: {
+            /**
+             * Queued Ms
+             * @description How long the punch waited on the phone, measured with a clock the user cannot change (Android elapsedRealtime). The server dates the punch at server time minus this wait.
+             */
+            queued_ms: number;
+            /**
+             * Clock Trusted
+             * @description False when the phone restarted while the punch waited, so the wait could only be taken from the phone's own (changeable) clock. Such punches are flagged for review.
+             * @default true
+             */
+            clock_trusted: boolean;
+        };
+        /**
          * PendingApprovalsSummary
          * @description Summary of pending approval requests categorized by entity type.
          */
@@ -9613,6 +9690,10 @@ export interface components {
             page_size: number;
             /** Groups */
             groups?: string[];
+            /** Role */
+            role?: string | null;
+            /** Scope Label */
+            scope_label?: string | null;
         };
         /**
          * ReportColumn
@@ -15070,6 +15151,59 @@ export interface operations {
         };
     };
     check_out_api_v1_attendance_check_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceCheckOutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pending_punch_out_api_v1_attendance_pending_punch_out_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceResponse"] | null;
+                };
+            };
+        };
+    };
+    punch_out_previous_day_api_v1_attendance_pending_punch_out_post: {
         parameters: {
             query?: never;
             header?: never;

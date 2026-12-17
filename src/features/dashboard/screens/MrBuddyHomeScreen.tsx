@@ -53,7 +53,7 @@ export function MrBuddyHomeScreen() {
       .then((list) => {
         if (!cancelled && list && list.length > 0) setActiveTerritory(list[0].name);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -73,7 +73,7 @@ export function MrBuddyHomeScreen() {
       .then((summary) => {
         if (!cancelled) setUnreadCount(summary.unread_count);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -262,7 +262,8 @@ export function MrBuddyHomeScreen() {
         navigation.navigate(ROUTES.LiveTracking as any);
         break;
       case "change_territory":
-        setIsTerritoryModalOpen(true);
+        // Territories are assigned by Admin: a Manager cannot open this, whatever the menu sent
+        if ((user?.role || "").toUpperCase() !== "MANAGER") setIsTerritoryModalOpen(true);
         break;
       case "my_visits":
         navigation.navigate("Plan" as any);

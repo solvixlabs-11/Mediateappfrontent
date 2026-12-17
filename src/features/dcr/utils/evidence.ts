@@ -1,3 +1,4 @@
+import { MAP_TILE_URL, tileUrl } from "../../../shared/map/tiles";
 /** Pure helpers for the location-stamped visit photo (map preview + stamp text). */
 
 const TILE = 256;
@@ -46,7 +47,7 @@ export function buildMapPreview(
     for (let tx = Math.floor(originX / TILE); tx <= Math.floor((originX + width) / TILE); tx++) {
       const wrapped = ((tx % max) + max) % max;
       tiles.push({
-        url: `https://tile.openstreetmap.org/${zoom}/${wrapped}/${ty}.png`,
+        url: tileUrl(MAP_TILE_URL, zoom, wrapped, ty),
         left: tx * TILE - originX,
         top: ty * TILE - originY,
       });

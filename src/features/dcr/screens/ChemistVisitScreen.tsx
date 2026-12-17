@@ -137,7 +137,8 @@ export function ChemistVisitScreen() {
         customer_type: "CHEMIST",
         chemist_id: selectedChemist.id,
         planned_visit_id: route.params?.initialPlannedVisitId || null,
-        ...workingWithPayload(workingWith),
+        // Only a Group Call can be joined by the Manager; Regular and Reminder calls are made alone
+        ...workingWithPayload(selectedVisitType === "GROUP" ? workingWith : null),
         call_purpose: selectedVisitType,
         call_time: new Date().toISOString(),
         call_duration_minutes: 15,
@@ -160,14 +161,14 @@ export function ChemistVisitScreen() {
       const saved = await dcrApi.submitDcr(payload);
       const photoSaved = photo
         ? await uploadVisitPhotoWithRetry(saved.id, {
-            uri: photo.uri,
-            uuid: photoUuid.current,
-            capturedAt: photo.capturedAt,
-            latitude: photo.location.latitude,
-            longitude: photo.location.longitude,
-            accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
-            address: photo.location.addressResolved ? photo.location.address : null,
-          })
+          uri: photo.uri,
+          uuid: photoUuid.current,
+          capturedAt: photo.capturedAt,
+          latitude: photo.location.latitude,
+          longitude: photo.location.longitude,
+          accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
+          address: photo.location.addressResolved ? photo.location.address : null,
+        })
         : null;
       AppAlert.alert(
         "Chemist Visit Submitted 🎉",
@@ -297,7 +298,10 @@ export function ChemistVisitScreen() {
               <CallPurposePicker
                 customerType="CHEMIST"
                 value={selectedVisitType}
-                onChange={setSelectedVisitType}
+                onChange={(v) => {
+                  setSelectedVisitType(v);
+                  if (v !== "GROUP") setWorkedWithManager(false); // Regular / Reminder calls are made alone
+                }}
               />
             </View>
           </View>
@@ -327,14 +331,16 @@ export function ChemistVisitScreen() {
               </View>
 
               {/* Working With Section with '+' Icon */}
-              <View style={styles.fieldBlock}>
-                <WorkingWithManagerSection
-                  state={managerState}
-                  selected={workedWithManager}
-                  onToggle={setWorkedWithManager}
-                  onRetry={reloadManager}
-                />
-              </View>
+              {selectedVisitType === "GROUP" && (
+                <View style={styles.fieldBlock}>
+                  <WorkingWithManagerSection
+                    state={managerState}
+                    selected={workedWithManager}
+                    onToggle={setWorkedWithManager}
+                    onRetry={reloadManager}
+                  />
+                </View>
+              )}
 
               {/* Chemist Picker */}
               <View style={styles.fieldBlock}>
@@ -396,14 +402,14 @@ export function ChemistVisitScreen() {
         {currentStep === 3 && (
           <View style={{ gap: spacing.lg }}>
             <VisitPhotoEvidenceCard
-                evidence={photo}
-                permissionMessage="Camera access is needed to capture chemist store photo."
-                disabled={isSubmitting}
-                onChange={(evidence) => {
-                  if (evidence) photoUuid.current = newPhotoUuid();
-                  setPhoto(evidence);
-                }}
-              />
+              evidence={photo}
+              permissionMessage="Camera access is needed to capture chemist store photo."
+              disabled={isSubmitting}
+              onChange={(evidence) => {
+                if (evidence) photoUuid.current = newPhotoUuid();
+                setPhoto(evidence);
+              }}
+            />
 
             {/* Remarks & Rating Card */}
             <View style={styles.sectionCard}>
