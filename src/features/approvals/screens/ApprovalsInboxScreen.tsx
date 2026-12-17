@@ -1,5 +1,5 @@
 import { getApiErrorMessage, isStaleRequestError } from "../../../shared/utils/apiError";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -24,7 +24,12 @@ import { useAuthStore } from "../../auth/store";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
 
-export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
+export const ApprovalsInboxScreen: React.FC<any> = ({ navigation, route }) => {
+  // Opened from a notification: the request to show first (switches to its tab, highlights it, scrolls to it)
+  const focusId: number | undefined = route?.params?.focusId;
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const cardY = useRef<Record<number, number>>({});
+  const focusDone = useRef(false);
   const user = useAuthStore((s) => s.user);
   const roleUpper = (user?.role || "").toUpperCase();
   const isAdmin = roleUpper === "ADMIN" || roleUpper === "ERP ADMIN";
@@ -134,6 +139,16 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
     }
   };
 
+  useEffect(() => {
+    if (focusId === undefined || focusDone.current || isLoading) return;
+    const target = requests.find((r) => r.id === focusId);
+    if (!target) return;
+    focusDone.current = true;
+    setActiveTab(target.status === "PENDING" ? "PENDING" : target.status === "APPROVED" ? "APPROVED" : "REJECTED");
+    // after the tab's list has rendered and its cards have been measured
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, (cardY.current[focusId] ?? 0) - 12), animated: true }), 350);
+  }, [focusId, isLoading, requests]);
+
   const pendingList = requests.filter((r) => r.status === "PENDING");
   const approvedList = requests.filter((r) => r.status === "APPROVED");
   const rejectedList = requests.filter((r) => r.status === "REJECTED" || r.status === "CANCELLED");
@@ -239,6 +254,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
         <ScreenSkeleton variant="cards" rows={4} label="Loading requests" />
       ) : (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scrollList}
           refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.navy} />}
           showsVerticalScrollIndicator={false}
@@ -267,7 +283,13 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
               const isPending = item.status === "PENDING";
 
               return (
-                <View key={item.id} style={styles.card}>
+                <View
+                  key={item.id}
+                  style={[styles.card, item.id === focusId && styles.cardFocused]}
+                  onLayout={(e) => {
+                    cardY.current[item.id] = e.nativeEvent.layout.y;
+                  }}
+                >
                   <View style={styles.cardHeader}>
                     <View style={styles.typeBadgeRow}>
                       <View style={[styles.iconCircle, { backgroundColor: iconMeta.bg }]}>
@@ -450,6 +472,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  cardFocused: { borderWidth: 2, borderColor: colors.brandBlue },
   sourceRow: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.surface },
   sourceChip: { paddingHorizontal: spacing.lg, paddingVertical: 8, borderRadius: radii.full, backgroundColor: colors.background },
   sourceChipActive: { backgroundColor: colors.navy },

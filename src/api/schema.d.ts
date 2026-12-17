@@ -9008,6 +9008,54 @@ export interface components {
             reg_code: string;
         };
         /**
+         * NotificationAction
+         * @description The approval a notification is about, worked out by the server for the signed-in user.
+         *
+         *     ``can_act`` is true only while the request is still PENDING and this user is allowed to decide it, so the
+         *     app never has to guess who may approve. ``entity_id`` is what the decision call needs: the approval-request id
+         *     for ``LEAVE``, the plan id for ``TOURPLAN``, the change-request id for ``CHANGE_REQUEST``.
+         */
+        NotificationAction: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "LEAVE" | "TOURPLAN" | "CHANGE_REQUEST" | "AREA_REQUEST";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "APPROVER" | "REQUESTER";
+            /** Entity Id */
+            entity_id: number;
+            /**
+             * Status
+             * @description PENDING, APPROVED, REJECTED, RETURNED, CANCELLED or CLOSED (superseded)
+             */
+            status: string;
+            /**
+             * Can Act
+             * @default false
+             */
+            can_act: boolean;
+            /** Label */
+            label: string;
+            /** Requester Name */
+            requester_name?: string | null;
+            /** Fields */
+            fields?: components["schemas"]["NotificationActionField"][];
+        };
+        /**
+         * NotificationActionField
+         * @description One labelled detail line of the request a notification is about.
+         */
+        NotificationActionField: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
          * NotificationBroadcastRequest
          * @description Payload to broadcast an announcement to multiple employees.
          */
@@ -9073,6 +9121,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            action?: components["schemas"]["NotificationAction"] | null;
         };
         /**
          * NotificationSummaryResponse

@@ -11,16 +11,14 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { NotificationDto, notificationsApi } from "../api/notificationsApi";
-import { useAuthStore } from "../../auth/store";
-import { useNetwork } from "../../../shared/hooks/useNetwork";
-import { approvalsApi } from "../../approvals/api/approvalsApi";
+import { notificationsApi } from "../api/notificationsApi";
+import { belongsToTab, notificationTarget, type NotificationTab } from "../utils";
 import {
   NotificationCard,
   NotificationItemExtended,
 } from "../components/NotificationCard";
-import { NotificationRejectionModal } from "../components/NotificationRejectionModal";
 import { NotificationDetailModal } from "../components/NotificationDetailModal";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { Chip } from "../../../shared/components/Chip";
@@ -34,15 +32,13 @@ export interface NotificationsScreenProps {
 }
 
 type MainTabType = "Approval" | "SMS";
-type StatusChipType = "Received" | "Applied" | "Resolved";
+type StatusChipType = NotificationTab;
 
 export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   visible,
   onClose,
-  roleMode,
 }) => {
-  const user = useAuthStore((s) => s.user);
-  const network = useNetwork();
+  const navigation = useNavigation<any>();
 
   // Tabs & Filters
   const [activeTab, setActiveTab] = useState<MainTabType>("Approval");
@@ -57,11 +53,6 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
 
   // Full-message detail sheet
   const [detailItem, setDetailItem] = useState<NotificationItemExtended | null>(null);
-
-  // Rejection Bottom Sheet Modal State
-  const [rejectionItem, setRejectionItem] = useState<NotificationItemExtended | null>(null);
-  const [rejectionReason, setRejectionReason] = useState<string>("");
-  const [isSubmittingRejection, setIsSubmittingRejection] = useState<boolean>(false);
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -90,100 +81,21 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
     loadNotifications();
   };
 
-  const handleItemPress = async (item: NotificationItemExtended) => {
-    // Always show the complete message first; marking it read happens in the background
-    setDetailItem(item);
+  const handleItemPress = (item: NotificationItemExtended) => {
+    // Opening it counts as read (in the background; a failure here is harmless)
     if (!item.is_read) {
-      try {
-        await notificationsApi.markRead(item.id).catch(() => {});
-        setNotifications((prev) =>
-          prev.map((n) => (n.id === item.id ? { ...n, is_read: true } : n))
-        );
-      } catch (err) {
-        console.error("Failed to mark read:", err);
-      }
+      notificationsApi.markRead(item.id).catch(() => {});
+      setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, is_read: true } : n)));
     }
-  };
-
-  const handleApprove = (item: NotificationItemExtended) => {
-    AppAlert.alert(
-      "Confirm Approval",
-      `Are you sure you want to approve:\n"${item.title}"?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Approve",
-          onPress: async () => {
-            try {
-              if (item.entity_id) {
-                await approvalsApi.processDecision(Number(item.entity_id), {
-                  decision: "APPROVED",
-                  comments: "Approved via notifications center",
-                }).catch(() => {});
-              }
-              setNotifications((prev) =>
-                prev.map((n) =>
-                  n.id === item.id
-                    ? {
-                        ...n,
-                        is_read: true,
-                        status_chip: "Approved",
-                        is_approval_request: false,
-                        title: item.title.replace("needs 2nd approval", "Approved by you"),
-                      }
-                    : n
-                )
-              );
-              AppAlert.alert("Approved 🎉", "Request has been approved successfully.");
-            } catch (err: any) {
-              AppAlert.alert("Error", err?.message || "Failed to approve request.");
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const handleOpenRejectSheet = (item: NotificationItemExtended) => {
-    setRejectionItem(item);
-    setRejectionReason("");
-  };
-
-  const handleSubmitRejection = async () => {
-    if (!rejectionReason.trim()) {
-      AppAlert.alert("Reason Required", "Please provide a reason for rejecting this request.");
+    // A request waiting on the approver opens its own screen (the full plan / leave / area change) where they decide
+    const target = notificationTarget(item);
+    if (target) {
+      onClose?.();
+      navigation.navigate(target.route as never, target.params as never);
       return;
     }
-    if (!rejectionItem) return;
-
-    try {
-      setIsSubmittingRejection(true);
-      if (rejectionItem.entity_id) {
-        await approvalsApi.processDecision(Number(rejectionItem.entity_id), {
-          decision: "REJECTED",
-          comments: rejectionReason.trim(),
-        }).catch(() => {});
-      }
-      setNotifications((prev) =>
-        prev.map((n) =>
-          n.id === rejectionItem.id
-            ? {
-                ...n,
-                is_read: true,
-                status_chip: "Rejected",
-                is_approval_request: false,
-                body: `Rejected: ${rejectionReason.trim()}`,
-              }
-            : n
-        )
-      );
-      setRejectionItem(null);
-      AppAlert.alert("Rejected", "Request has been rejected with feedback sent to the representative.");
-    } catch (err: any) {
-      AppAlert.alert("Error", err?.message || "Failed to reject request.");
-    } finally {
-      setIsSubmittingRejection(false);
-    }
+    // Everything else: the complete message first, so long titles are never cut off
+    setDetailItem(item);
   };
 
   // Filtered Notifications based on Tab, Status, and Search Query
@@ -204,12 +116,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
         }
       }
 
-      // Status chip filtering
-      if (activeStatusChip === "Resolved") {
-        if (!item.is_read && item.status_chip !== "Approved" && item.status_chip !== "Rejected") {
-          return false;
-        }
-      }
+      // Received / Applied / Resolved (decided requests leave Received and move to Resolved)
+      if (!belongsToTab(item, activeStatusChip)) return false;
 
       // Search Query
       if (searchQuery.trim()) {
@@ -357,10 +265,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
               <NotificationCard
                 key={item.id}
                 item={item}
-                isAdminOrManager={false}
                 onPress={handleItemPress}
-                onApprove={handleApprove}
-                onReject={handleOpenRejectSheet}
               />
             ))
           )}
@@ -369,17 +274,6 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
 
       {/* Full message */}
       <NotificationDetailModal item={detailItem} onClose={() => setDetailItem(null)} />
-
-      {/* Rejection Sheet */}
-      <NotificationRejectionModal
-        visible={!!rejectionItem}
-        item={rejectionItem}
-        onClose={() => setRejectionItem(null)}
-        reason={rejectionReason}
-        onChangeReason={setRejectionReason}
-        onSubmit={handleSubmitRejection}
-        isSubmitting={isSubmittingRejection}
-      />
     </View>
   );
 

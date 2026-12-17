@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { formatDateTimeIST } from "../../../shared/utils/date";
 import { colors, radii, spacing, typography } from "../../../theme";
-import { notificationTypeLabel } from "../utils";
+import { notificationTypeLabel, statusBadge } from "../utils";
 import { getNotificationIconMeta, type NotificationItemExtended } from "./NotificationCard";
 
 interface NotificationDetailModalProps {
@@ -19,6 +19,8 @@ interface NotificationDetailModalProps {
 export function NotificationDetailModal({ item, onClose }: NotificationDetailModalProps) {
   if (!item) return null;
   const meta = getNotificationIconMeta(item);
+  const badge = statusBadge(item);
+  const action = item.action;
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
@@ -61,9 +63,45 @@ export function NotificationDetailModal({ item, onClose }: NotificationDetailMod
             ) : (
               <Text style={styles.noBody}>No additional details.</Text>
             )}
-            {item.status_chip ? (
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>{item.status_chip}</Text>
+            {action ? (
+              <View style={styles.detailBox}>
+                <Text style={styles.detailHeading}>{action.label}</Text>
+                {action.requester_name ? (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Requested by</Text>
+                    <Text style={styles.detailValue} selectable>{action.requester_name}</Text>
+                  </View>
+                ) : null}
+                {(action.fields ?? []).map((f) => (
+                  <View key={f.label} style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>{f.label}</Text>
+                    <Text style={styles.detailValue} selectable>{f.value}</Text>
+                  </View>
+                ))}
+                {badge ? (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Status</Text>
+                    <View
+                      style={[
+                        styles.chip,
+                        badge.tone === "approved" && styles.chipApproved,
+                        badge.tone === "rejected" && styles.chipRejected,
+                        badge.tone === "pending" && styles.chipPending,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          badge.tone === "approved" && styles.chipTextApproved,
+                          badge.tone === "rejected" && styles.chipTextRejected,
+                          badge.tone === "pending" && styles.chipTextPending,
+                        ]}
+                      >
+                        {badge.text}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </ScrollView>
@@ -122,15 +160,30 @@ const styles = StyleSheet.create({
   title: { ...typography.heading, fontSize: 20, lineHeight: 27, fontWeight: "800", color: colors.textInk },
   body: { ...typography.body, fontSize: 16, lineHeight: 24, color: colors.textInk, marginTop: spacing.md },
   noBody: { ...typography.body, fontSize: 14, color: colors.textFaint, marginTop: spacing.md },
+  detailBox: {
+    marginTop: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    backgroundColor: colors.inputBackground,
+    gap: spacing.sm,
+  },
+  detailHeading: { ...typography.caption, fontSize: 12, fontWeight: "800", color: colors.textMuted, textTransform: "uppercase" },
+  detailRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
+  detailLabel: { ...typography.caption, fontSize: 13, color: colors.textMuted, width: 104 },
+  detailValue: { ...typography.body, fontSize: 14, fontWeight: "600", color: colors.textInk, flex: 1 },
   chip: {
-    alignSelf: "flex-start",
-    marginTop: spacing.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: radii.full,
     backgroundColor: colors.bluePastel,
   },
+  chipApproved: { backgroundColor: colors.successGreenPastel },
+  chipRejected: { backgroundColor: colors.accentRedPastel },
+  chipPending: { backgroundColor: colors.orangePastel },
   chipText: { ...typography.caption, fontSize: 12, fontWeight: "700", color: colors.navy },
+  chipTextApproved: { color: colors.successGreen },
+  chipTextRejected: { color: colors.accentRed },
+  chipTextPending: { color: colors.orange },
   doneBtn: {
     marginTop: spacing.sm,
     backgroundColor: colors.navy,

@@ -39,7 +39,7 @@ export function NotificationRejectionModal({
         <View style={styles.rejectSheetContent}>
           <View style={styles.rejectSheetHeader}>
             <View style={styles.rejectSheetTitleCol}>
-              <Text style={styles.rejectSheetTitle}>Reject Approval Request</Text>
+              <Text style={styles.rejectSheetTitle}>{`Reject ${item.action?.label ?? "request"}`}</Text>
               <Text style={styles.rejectSheetSubtitle} numberOfLines={1}>
                 {item.title}
               </Text>
@@ -49,10 +49,10 @@ export function NotificationRejectionModal({
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.rejectInputLabel}>Reason for Rejection (Required) *</Text>
+          <Text style={styles.rejectInputLabel}>Reason for rejection (required) *</Text>
           <TextInput
             style={styles.rejectInput}
-            placeholder="e.g. Fare claims exceed city allowance ceiling. Please re-submit with bills."
+            placeholder={`Tell ${item.action?.requester_name ?? "the requester"} why, so they can correct it.`}
             placeholderTextColor="#94A3B8"
             multiline
             numberOfLines={4}

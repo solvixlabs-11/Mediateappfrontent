@@ -2,22 +2,18 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { NotificationDto } from "../api/notificationsApi";
-import { formatDateIST } from "../../../shared/utils/date";
+import { formatDateIST, parseUtcDate } from "../../../shared/utils/date";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
+import { canAct, cardDetailLines, statusBadge } from "../utils";
 
-export interface NotificationItemExtended extends NotificationDto {
-  entity_id?: string | number;
-  status_chip?: "Approved" | "Rejected" | "Pending" | "High Priority" | "Overdue";
-  sender_avatar?: string;
-  sender_name?: string;
-  is_approval_request?: boolean;
-  needs_action?: boolean;
-}
+/** A notification as the server sends it, including its `action` (the approval it is about, if any). */
+export type NotificationItemExtended = NotificationDto;
 
 export function getRelativeTime(dateString: string): string {
   try {
     const now = new Date();
-    const date = new Date(dateString);
+    const date = parseUtcDate(dateString);
+    if (!date) return "Recently";
     const diffMs = now.getTime() - date.getTime();
     const diffMin = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMin / 60);
@@ -38,14 +34,15 @@ export function getNotificationIconMeta(item: NotificationItemExtended) {
   const type = (item.notification_type || "").toUpperCase();
   const text = `${item.title} ${item.body}`.toLowerCase();
 
-  if (text.includes("approved") || item.status_chip === "Approved") {
+  const decided = item.action?.status;
+  if (decided === "APPROVED" || (!item.action && text.includes("approved"))) {
     return {
       iconName: "check-circle" as const,
       iconColor: colors.successGreen,
       bgColor: colors.successGreenPastel,
     };
   }
-  if (text.includes("rejected") || item.status_chip === "Rejected") {
+  if (decided === "REJECTED" || (!item.action && text.includes("rejected"))) {
     return {
       iconName: "alert-circle" as const,
       iconColor: colors.accentRed,
@@ -75,21 +72,18 @@ export function getNotificationIconMeta(item: NotificationItemExtended) {
 
 interface NotificationCardProps {
   item: NotificationItemExtended;
-  isAdminOrManager: boolean;
+  /** Opens the request (the Tour Plan, the leave...) where the approver reads it all and decides. */
   onPress: (item: NotificationItemExtended) => void;
-  onApprove: (item: NotificationItemExtended) => void;
-  onReject: (item: NotificationItemExtended) => void;
 }
 
 export function NotificationCard({
   item,
-  isAdminOrManager,
   onPress,
-  onApprove,
-  onReject,
 }: NotificationCardProps) {
   const iconMeta = getNotificationIconMeta(item);
   const relativeTime = getRelativeTime(item.created_at);
+  const badge = statusBadge(item);
+  const actionable = canAct(item);
 
   return (
     <TouchableOpacity
@@ -120,55 +114,66 @@ export function NotificationCard({
             </Text>
           ) : null}
 
-          {item.status_chip ? (
+          {actionable && item.action ? (
+            <View style={styles.detailBox}>
+              {item.action.requester_name ? (
+                <Text style={styles.detailLine} numberOfLines={1}>
+                  <Text style={styles.detailLabel}>From: </Text>
+                  {item.action.requester_name}
+                </Text>
+              ) : null}
+              {cardDetailLines(item.action).map((line) => (
+                <Text key={line} style={styles.detailLine} numberOfLines={2}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+
+          {badge ? (
             <View style={styles.chipsRow}>
               <View
                 style={[
                   styles.statusChip,
-                  item.status_chip === "Approved"
+                  badge.tone === "approved"
                     ? styles.statusChipApproved
-                    : item.status_chip === "Rejected"
+                    : badge.tone === "rejected"
                     ? styles.statusChipRejected
-                    : styles.statusChipPending,
+                    : badge.tone === "pending"
+                    ? styles.statusChipPending
+                    : styles.statusChipNeutral,
                 ]}
               >
                 <Text
                   style={[
                     styles.statusChipText,
-                    item.status_chip === "Approved"
+                    badge.tone === "approved"
                       ? styles.statusChipTextApproved
-                      : item.status_chip === "Rejected"
+                      : badge.tone === "rejected"
                       ? styles.statusChipTextRejected
-                      : styles.statusChipTextPending,
+                      : badge.tone === "pending"
+                      ? styles.statusChipTextPending
+                      : styles.statusChipTextNeutral,
                   ]}
                 >
-                  {item.status_chip}
+                  {badge.text}
                 </Text>
               </View>
             </View>
           ) : null}
 
           {/* Action Row for Pending Approvals */}
-          {isAdminOrManager && item.is_approval_request && !item.is_read ? (
-            <View style={styles.inlineActionRow}>
-              <TouchableOpacity
-                style={styles.inlineApproveBtn}
-                onPress={() => onApprove(item)}
-                activeOpacity={0.8}
-              >
-                <Feather name="check" size={14} color={colors.surface} />
-                <Text style={styles.inlineApproveBtnText}>Approve</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.inlineRejectBtn}
-                onPress={() => onReject(item)}
-                activeOpacity={0.8}
-              >
-                <Feather name="x" size={14} color={colors.accentRed} />
-                <Text style={styles.inlineRejectBtnText}>Reject</Text>
-              </TouchableOpacity>
-            </View>
+          {actionable ? (
+            <TouchableOpacity
+              style={styles.reviewBtn}
+              onPress={() => onPress(item)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Open and review"
+            >
+              <Text style={styles.reviewBtnText}>Open & review</Text>
+              <Feather name="chevron-right" size={16} color={colors.surface} />
+            </TouchableOpacity>
           ) : null}
         </View>
       </View>
@@ -261,6 +266,9 @@ const styles = StyleSheet.create({
   statusChipPending: {
     backgroundColor: colors.orangePastel,
   },
+  statusChipNeutral: {
+    backgroundColor: colors.bluePastel,
+  },
   statusChipText: {
     ...typography.caption,
     fontSize: 10,
@@ -275,41 +283,42 @@ const styles = StyleSheet.create({
   statusChipTextPending: {
     color: colors.orange,
   },
-  inlineActionRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.md,
+  statusChipTextNeutral: {
+    color: colors.navy,
   },
-  inlineApproveBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.navy,
+  detailBox: {
+    marginTop: spacing.sm,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: 7,
     borderRadius: radii.md,
+    backgroundColor: colors.inputBackground,
+    gap: 2,
   },
-  inlineApproveBtnText: {
+  detailLine: {
     ...typography.caption,
     fontSize: 12,
+    color: colors.textInk,
+  },
+  detailLabel: {
+    fontWeight: "700",
+    color: colors.textMuted,
+  },
+  reviewBtn: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: spacing.md,
+    backgroundColor: colors.navy,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.full,
+  },
+  reviewBtnText: {
+    ...typography.caption,
+    fontSize: 13,
     fontWeight: "700",
     color: colors.surface,
-    marginLeft: 4,
-  },
-  inlineRejectBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.accentRed,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radii.md,
-  },
-  inlineRejectBtnText: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.accentRed,
-    marginLeft: 4,
   },
 });

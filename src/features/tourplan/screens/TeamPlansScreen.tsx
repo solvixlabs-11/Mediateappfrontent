@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { colors, radii, shadows, spacing } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
@@ -18,11 +18,13 @@ const DAY_TEXT: Record<string, string> = { WEEKLY_OFF: "Weekly off", HOLIDAY: "H
  */
 export function TeamPlansScreen() {
   const navigation = useNavigation();
+  // Opened from a notification: the plan to show first
+  const startPlanId = (useRoute().params as { planId?: number } | undefined)?.planId;
   const [items, setItems] = useState<PlanSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<number | null>(startPlanId ?? null);
   const [plan, setPlan] = useState<PlanOut | null>(null);
   const [mode, setMode] = useState<"REJECT" | "RETURN" | null>(null);
   const rejecting = mode !== null;
