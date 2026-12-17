@@ -10,7 +10,7 @@ import { MONTHS, weekdayShort } from "../utils/planDates";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
 
-const DAY_TEXT: Record<string, string> = { WEEKLY_OFF: "Weekly off", HOLIDAY: "Holiday", LEAVE: "Leave", MEETING: "Meeting" };
+const DAY_TEXT: Record<string, string> = { ADMIN_WORK: "Admin work", HOLIDAY: "Holiday", LEAVE: "Leave", MEETING: "Meeting" };
 
 /**
  * Manager view: the monthly plans of the Manager's own MRs that wait for approval, and their area-change requests

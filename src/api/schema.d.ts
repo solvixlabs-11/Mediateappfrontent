@@ -2654,7 +2654,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Suggested holidays, weekly offs, approved leave and meetings for my month (saves nothing) */
+        /** Suggested holidays, admin work days, approved leave and meetings for my month (saves nothing) */
         get: operations["my_prefill_api_v1_tour_plans_me__year___month__prefill_get"];
         put?: never;
         post?: never;
@@ -6442,7 +6442,7 @@ export interface components {
              * @default WORKING
              * @enum {string}
              */
-            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
+            day_type: "WORKING" | "ADMIN_WORK" | "HOLIDAY" | "LEAVE" | "MEETING";
             /** Area Id */
             area_id?: number | null;
             /** Area Request Id */
@@ -6475,7 +6475,7 @@ export interface components {
              * Day Type
              * @enum {string}
              */
-            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
+            day_type: "WORKING" | "ADMIN_WORK" | "HOLIDAY" | "LEAVE" | "MEETING";
             area?: components["schemas"]["AreaRef"] | null;
             /** Area Kind */
             area_kind?: ("ASSIGNED" | "REQUEST_PENDING" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "REQUEST_WITHDRAWN") | null;
@@ -9298,10 +9298,10 @@ export interface components {
              */
             pending_area_requests: number;
             /**
-             * Weekly Offs
+             * Admin Work Days
              * @default 0
              */
-            weekly_offs: number;
+            admin_work_days: number;
             /**
              * Holidays
              * @default 0
@@ -9432,10 +9432,10 @@ export interface components {
              */
             pending_area_requests: number;
             /**
-             * Weekly Offs
+             * Admin Work Days
              * @default 0
              */
-            weekly_offs: number;
+            admin_work_days: number;
             /**
              * Holidays
              * @default 0
@@ -9621,12 +9621,12 @@ export interface components {
              * Day Type
              * @enum {string}
              */
-            day_type: "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
+            day_type: "WORKING" | "ADMIN_WORK" | "HOLIDAY" | "LEAVE" | "MEETING";
             /**
              * Source
              * @enum {string}
              */
-            source: "HOLIDAY" | "WEEKLY_OFF" | "LEAVE" | "MEETING";
+            source: "HOLIDAY" | "ADMIN_WORK" | "LEAVE" | "MEETING";
             /** Label */
             label: string;
         };

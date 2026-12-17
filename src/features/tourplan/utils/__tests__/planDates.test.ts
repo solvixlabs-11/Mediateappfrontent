@@ -26,7 +26,7 @@ describe("planDates", () => {
     const draft = {
       "2026-12-03": { work_date: "2026-12-03", day_type: "WORKING", area_id: null },
       "2026-12-02": { work_date: "2026-12-02", day_type: "WORKING", area_id: 9 },
-      "2026-12-01": { work_date: "2026-12-01", day_type: "WEEKLY_OFF" },
+      "2026-12-01": { work_date: "2026-12-01", day_type: "ADMIN_WORK" },
     } as never;
     expect(incompleteDates(draft)).toEqual(["2026-12-03"]);
     expect(draftToEntries(draft).map((e) => e.work_date)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03"]);

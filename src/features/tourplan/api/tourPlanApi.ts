@@ -45,7 +45,7 @@ export const tourPlanApi = {
     (await apiClient.put<PlanOut>(`${BASE}/me/${year}/${month}`, { entries })).data,
   submitPlan: async (year: number, month: number): Promise<PlanOut> =>
     (await apiClient.post<PlanOut>(`${BASE}/me/${year}/${month}/submit`)).data,
-  /** Holidays, weekly offs, approved leave and meetings of the month (suggestions only; nothing is saved). */
+  /** Holidays, admin work days, approved leave and meetings of the month (suggestions only; nothing is saved). */
   prefill: async (year: number, month: number): Promise<PrefillOut> =>
     (await apiClient.get<PrefillOut>(`${BASE}/me/${year}/${month}/prefill`)).data,
   requestArea: async (body: AreaRequestCreate): Promise<AreaRequestOut> =>

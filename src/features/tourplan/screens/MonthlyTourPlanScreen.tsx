@@ -38,10 +38,10 @@ import {
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
 
-type DayType = "WORKING" | "WEEKLY_OFF" | "HOLIDAY" | "LEAVE" | "MEETING";
+type DayType = "WORKING" | "ADMIN_WORK" | "HOLIDAY" | "LEAVE" | "MEETING";
 const DAY_LABEL: Record<DayType, string> = {
   WORKING: "Working",
-  WEEKLY_OFF: "Weekly off",
+  ADMIN_WORK: "Admin work",
   HOLIDAY: "Holiday",
   LEAVE: "Leave",
   MEETING: "Meeting",
@@ -160,14 +160,14 @@ export function MonthlyTourPlanScreen() {
 
   const decider = reviewer?.manager ? reviewer.manager.name : "Admin";
 
-  /** Fill dates that are not planned yet with holidays, weekly offs, approved leave and meetings from the server. */
+  /** Fill dates that are not planned yet with holidays, admin work days, approved leave and meetings from the server. */
   const prefill = async () => {
     try {
       setBusy(true);
       const out = await tourPlanApi.prefill(ym.year, ym.month);
       const free = out.days.filter((d) => !draft[d.work_date]);
       if (!free.length) {
-        AppAlert.alert("Nothing to pre-fill", "Every holiday, weekly off, leave and meeting date is already planned.");
+        AppAlert.alert("Nothing to pre-fill", "Every holiday, admin work, leave and meeting date is already planned.");
         return;
       }
       setDraft((cur) => {
@@ -291,7 +291,7 @@ export function MonthlyTourPlanScreen() {
             {editable ? (
               <TouchableOpacity style={styles.link} disabled={busy} onPress={() => void prefill()}>
                 <Feather name="calendar" size={16} color={colors.brandBlue} />
-                <Text style={styles.linkText}>Pre-fill holidays, weekly offs, leave and meetings</Text>
+                <Text style={styles.linkText}>Pre-fill holidays, admin work, leave and meetings</Text>
               </TouchableOpacity>
             ) : null}
 
