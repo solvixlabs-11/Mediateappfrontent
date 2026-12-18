@@ -63,6 +63,10 @@ export interface ReportMeta {
   columns?: ReportColumn[];
   total_records?: number;
   landscape?: boolean;
+  /** Second header line per column key (e.g. the weekday under a date column). */
+  sub_header?: Record<string, string> | null;
+  /** Grand-total row over all matching rows, keyed like `rows`. */
+  total_row?: Record<string, unknown> | null;
   [key: string]: unknown;
 }
 
@@ -102,6 +106,8 @@ export interface ReportQueryParams {
   verified?: boolean | null;
   deviation_type?: string | null;
   days_not_seen?: number | null;
+  /** Server-side search across all rows of the report. */
+  search?: string | null;
   page?: number;
   page_size?: number;
 }
@@ -137,7 +143,12 @@ export const reportsApi = {
       total: number;
       page: number;
       page_size: number;
-    }>(`/api/v1/reports/${encodeURIComponent(key)}/run`, { filters, page, page_size: pageSize });
+    }>(`/api/v1/reports/${encodeURIComponent(key)}/run`, {
+      filters,
+      page,
+      page_size: pageSize,
+      ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+    });
     const d = res.data;
     return {
       meta: d.meta,

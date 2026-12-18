@@ -76,3 +76,19 @@ describe("toPickerSchema", () => {
     expect(toPickerSchema({ mr_picker: true })).toEqual({ mr_picker: true });
   });
 });
+
+describe("named select filters", () => {
+  const fields: ReportSchemaField[] = [
+    { name: "customer_type", type: "select", options: ["DOCTOR_CHEMIST", "DOCTOR", "CHEMIST"], default: "DOCTOR_CHEMIST" },
+    { name: "month", type: "month" },
+    { name: "year", type: "year" },
+  ];
+  it("passes a picked value through when it is one of the field's options", () => {
+    const f = buildReportFilters(fields, { from_date: "2026-11-03", customer_type: "chemist" });
+    expect(f).toEqual({ customer_type: "CHEMIST", month: 11, year: 2026 });
+  });
+  it("falls back to the default for an unknown value", () => {
+    const f = buildReportFilters(fields, { from_date: "2026-11-03", customer_type: "HOSPITAL" });
+    expect(f.customer_type).toBe("DOCTOR_CHEMIST");
+  });
+});

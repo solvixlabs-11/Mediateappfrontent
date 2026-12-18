@@ -60,7 +60,13 @@ export function buildReportFilters(
           filters[f.name] = params.mr_id;
           break;
         }
-        const wanted = f.name === "status" || f.name === "filter" ? params.status : null;
+        const byName = (params as Record<string, unknown>)[f.name];
+        const wanted =
+          f.name === "status" || f.name === "filter"
+            ? params.status
+            : typeof byName === "string" && byName
+            ? byName
+            : null;
         const match = wanted ? f.options?.find((o) => o.toLowerCase() === String(wanted).toLowerCase()) : undefined;
         if (match !== undefined) filters[f.name] = match;
         else if (f.default !== undefined) filters[f.name] = f.default;

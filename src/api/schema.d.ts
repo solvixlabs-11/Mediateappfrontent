@@ -9862,6 +9862,8 @@ export interface components {
             sort?: {
                 [key: string]: unknown;
             } | null;
+            /** Search */
+            search?: string | null;
         };
         /**
          * ReportRunResponse

@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   FlatList,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -35,6 +36,14 @@ export function ReportResultScreen() {
     };
 
   const [isExportSheetVisible, setIsExportSheetVisible] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [search, setSearch] = useState("");
+
+  // Server-side search over every row of the report, debounced so typing doesn't fire a request per key.
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(searchText.trim()), 400);
+    return () => clearTimeout(t);
+  }, [searchText]);
 
   const queryParams = {
     from_date: filters?.from_date || undefined,
@@ -49,6 +58,7 @@ export function ReportResultScreen() {
     active: filters?.active,
     work_type: filters?.work_type,
     deviation_type: filters?.deviation_type,
+    search: search || undefined,
   };
 
   const {
@@ -91,6 +101,25 @@ export function ReportResultScreen() {
       .replace(/\bpct\b/g, "%")
       .replace(/\bavg\b/g, "Average")
       .replace(/\b\w/g, (c) => c.toUpperCase());
+  };
+
+  const subHeader = (meta?.sub_header || {}) as Record<string, string>;
+  const totalRow = (meta?.total_row || null) as Record<string, unknown> | null;
+
+  const columnLabel = (fieldKey: string): string => {
+    const matchedCol = columns.find((c) => c.key === fieldKey);
+    const base = matchedCol ? matchedCol.label : formatSummaryLabel(fieldKey);
+    return subHeader[fieldKey] ? `${base} (${subHeader[fieldKey]})` : base;
+  };
+
+  // Fields in the report's own column order (the same order as the Excel/PDF export); keys the server
+  // sends without a column (ids, hidden keys) are left out.
+  const orderedFields = (item: Record<string, unknown>): [string, unknown][] => {
+    const keys = columns.length > 0 ? columns.map((c) => c.key) : Object.keys(item);
+    return keys
+      .filter((k) => k !== "id" && k !== "date" && k !== "status")
+      .map((k) => [k, item[k]] as [string, unknown])
+      .filter(([, v]) => v !== null && v !== undefined && v !== "");
   };
 
   const formatSummaryValue = (val: any): string => {
@@ -206,6 +235,26 @@ export function ReportResultScreen() {
         </ScrollView>
       </View>
 
+      {/* Search (server-side, all rows) */}
+      <View style={styles.searchBar}>
+        <Ionicons name="search" size={16} color={colors.textSecondary} />
+        <TextInput
+          style={styles.searchInput}
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="Search this report"
+          placeholderTextColor={colors.textSecondary}
+          returnKeyType="search"
+          autoCorrect={false}
+          accessibilityLabel="Search report rows"
+        />
+        {searchText ? (
+          <TouchableOpacity onPress={() => setSearchText("")} accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
       {/* Main Content */}
       {isLoading ? (
         <ScreenSkeleton variant="report" rows={8} label="Loading report data" />
@@ -217,8 +266,12 @@ export function ReportResultScreen() {
         />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No records for these filters"
-          message="Try adjusting the date range or removing filters to view data."
+          title={search ? "No matching records" : "No records for these filters"}
+          message={
+            search
+              ? `Nothing in this report matches "${search}".`
+              : "Try adjusting the date range or removing filters to view data."
+          }
           actionLabel="Edit Filters"
           onAction={handleReopenFilters}
         />
@@ -292,21 +345,8 @@ export function ReportResultScreen() {
 
                 {/* Dynamic primary attributes */}
                 <View style={styles.recordDetails}>
-                  {Object.entries(item).map(([fieldKey, val]) => {
-                    if (
-                      fieldKey === "id" ||
-                      fieldKey === "date" ||
-                      fieldKey === "status" ||
-                      val === null ||
-                      val === undefined ||
-                      val === ""
-                    ) {
-                      return null;
-                    }
-
-                    const matchedCol = columns.find((c) => c.key === fieldKey);
-                    const label = matchedCol ? matchedCol.label : formatSummaryLabel(fieldKey);
-
+                  {orderedFields(item as Record<string, unknown>).map(([fieldKey, val]) => {
+                    const label = columnLabel(fieldKey);
                     return (
                       <View key={fieldKey} style={styles.attributeRow}>
                         <Text style={styles.attributeLabel}>{label}:</Text>
@@ -331,9 +371,26 @@ export function ReportResultScreen() {
               <View style={styles.loadingMore}>
                 <Loader message="Loading more entries..." />
               </View>
-            ) : meta?.footer ? (
-              <Text style={styles.footerNote}>{String(meta.footer)}</Text>
-            ) : undefined
+            ) : (
+              <View>
+                {totalRow && !hasNextPage ? (
+                  <Card style={[styles.recordCard, styles.totalCard]}>
+                    <Text style={styles.totalTitle}>GRAND TOTAL</Text>
+                    <View style={styles.recordDetails}>
+                      {orderedFields(totalRow).map(([fieldKey, val]) => (
+                        <View key={fieldKey} style={styles.attributeRow}>
+                          <Text style={styles.attributeLabel}>{columnLabel(fieldKey)}:</Text>
+                          <Text style={[styles.attributeValue, styles.totalValue]} numberOfLines={2}>
+                            {String(val)}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  </Card>
+                ) : null}
+                {meta?.footer ? <Text style={styles.footerNote}>{String(meta.footer)}</Text> : null}
+              </View>
+            )
           }
         />
       )}
@@ -354,6 +411,37 @@ export function ReportResultScreen() {
 }
 
 const styles = StyleSheet.create({
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.sm + 4,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    ...typography.body,
+    color: colors.text,
+  },
+  totalCard: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  totalTitle: {
+    ...typography.caption,
+    fontWeight: "700",
+    color: colors.primaryDark,
+    marginBottom: spacing.xs,
+  },
+  totalValue: {
+    fontWeight: "700",
+  },
   exportBtn: {
     flexDirection: "row",
     alignItems: "center",
