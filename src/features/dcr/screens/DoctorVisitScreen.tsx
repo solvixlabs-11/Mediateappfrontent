@@ -100,7 +100,13 @@ export function DoctorVisitScreen() {
       .then((docs) => {
         setDoctorsList(docs || []);
       })
-      .catch(() => {
+      .catch((err) => {
+        // Do not hide why the list is empty (shown in the Metro log)
+        console.warn(
+          "[DoctorVisit] could not load doctors:",
+          err?.response?.status ?? "no response",
+          JSON.stringify(err?.response?.data ?? err?.message ?? err)
+        );
         setDoctorsList([]);
       });
 
