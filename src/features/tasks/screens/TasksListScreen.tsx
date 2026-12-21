@@ -10,14 +10,14 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import { TaskDto, TaskSummaryDto, tasksApi } from "../api/tasksApi";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { TaskDetailModal } from "./TaskDetailScreen";
 import { TaskFormModal } from "./TaskFormScreen";
-import { useCan } from "../../../shared/utils/permissions";
+import { useAuthStore } from "../../auth/store";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
 import { parseIsoDate, prettyDate, todayIso } from "../../tours/utils/dates";
@@ -25,9 +25,14 @@ import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { dcrApi, FollowUpDto } from "../../dcr/api/dcrApi";
 import { getApiErrorMessage } from "../../../shared/utils/apiError";
 import { AppAlert } from "../../../shared/components/alert";
+import { nextStepHint, statusLabel } from "../utils/taskUi";
 
-/** FOLLOW_UPS: the follow-ups created from the user's own DCR visits ("follow-up required" on the visit form). */
-type TabFilter = "TODAY" | "UPCOMING" | "OVERDUE" | "COMPLETED" | "ALL" | "FOLLOW_UPS";
+const ADMIN_ROLES = ["ADMIN", "ERP ADMIN", "SUPERADMIN"];
+
+/** FOLLOW_UPS: the follow-ups created from the user's own DCR visits ("follow-up required" on the visit form).
+ *  REVIEW: submitted tasks the signed-in Admin / Manager may approve or send back. */
+type TabFilter = "OPEN" | "PENDING" | "IN_PROGRESS" | "SUBMITTED" | "OVERDUE" | "COMPLETED" | "ALL" | "REVIEW" | "FOLLOW_UPS";
+type TaskView = "mine" | "assigned";
 
 const PRIORITY_COLOR: Record<string, string> = {
   URGENT: colors.accentRed,
@@ -50,9 +55,14 @@ function dueLabel(due: string, done: boolean): { text: string; overdue: boolean 
 }
 
 export const TasksListScreen: React.FC = () => {
-  const canCreateTask = useCan("tasks:write");
+  const role = String(useAuthStore((s) => s.user?.role) ?? "").toUpperCase();
+  const currentUserId = useAuthStore((s) => s.user?.id);
+  const isAdmin = ADMIN_ROLES.includes(role);
+  const canAssign = isAdmin || role === "MANAGER"; // the server checks who each one may assign to
   const navigation = useNavigation<any>();
-  const [activeTab, setActiveTab] = useState<TabFilter>("TODAY");
+  const route = useRoute<any>();
+  const [view, setView] = useState<TaskView>("mine");
+  const [activeTab, setActiveTab] = useState<TabFilter>("OPEN");
   const [tasks, setTasks] = useState<TaskDto[]>([]);
   const [summary, setSummary] = useState<TaskSummaryDto | null>(null);
   const [unreadNotifsCount, setUnreadNotifsCount] = useState<number>(0);
@@ -65,15 +75,14 @@ export const TasksListScreen: React.FC = () => {
   const [completingFollowUpId, setCompletingFollowUpId] = useState<number | null>(null);
 
   // Modals
-  const [selectedTask, setSelectedTask] = useState<TaskDto | null>(null);
-  const [isDetailVisible, setIsDetailVisible] = useState<boolean>(false);
+  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [isFormVisible, setIsFormVisible] = useState<boolean>(false);
   const [isNotifsVisible, setIsNotifsVisible] = useState<boolean>(false);
 
   const loadData = useCallback(async () => {
     try {
       const [summaryRes, notifsRes, followUpsRes] = await Promise.all([
-        tasksApi.getSummary().catch(() => null),
+        tasksApi.getSummary(view === "mine" ? "mine" : undefined).catch(() => null),
         notificationsApi.getSummary().catch(() => null),
         dcrApi.listFollowUps().then(
           (rows) => ({ rows, error: null as string | null }),
@@ -86,11 +95,10 @@ export const TasksListScreen: React.FC = () => {
       setFollowUpsError(followUpsRes.error);
       if (activeTab === "FOLLOW_UPS") return; // the follow-up list is already loaded above
 
-      const params: Parameters<typeof tasksApi.list>[0] = {};
-      if (activeTab === "TODAY") params.today_only = true;
-      else if (activeTab === "UPCOMING") params.upcoming_only = true;
-      else if (activeTab === "OVERDUE") params.overdue_only = true;
-      else if (activeTab === "COMPLETED") params.status = "COMPLETED";
+      const params: Parameters<typeof tasksApi.list>[0] = { view, limit: 200 };
+      if (activeTab === "OVERDUE") params.overdue_only = true;
+      else if (activeTab === "REVIEW") params.awaiting_my_review = true;
+      else if (activeTab !== "ALL") params.status = activeTab;
 
       if (selectedPriority) params.priority = selectedPriority;
       if (searchQuery.trim()) params.search = searchQuery.trim();
@@ -103,7 +111,7 @@ export const TasksListScreen: React.FC = () => {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [activeTab, selectedPriority, searchQuery]);
+  }, [activeTab, selectedPriority, searchQuery, view]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -115,15 +123,17 @@ export const TasksListScreen: React.FC = () => {
     loadData();
   };
 
-  const handleToggleComplete = async (taskId: number) => {
-    try {
-      const updated = await tasksApi.toggleComplete(taskId);
-      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
-      tasksApi.getSummary().then(setSummary).catch(() => null);
-    } catch (err) {
-      console.error("Failed to toggle task:", err);
+  // A TASK notification opens its task here (route param from the notification list)
+  const openTaskId: number | undefined = route?.params?.openTaskId;
+  useEffect(() => {
+    if (openTaskId) {
+      setSelectedTaskId(openTaskId);
+      navigation.setParams?.({ openTaskId: undefined });
     }
-  };
+  }, [openTaskId, navigation]);
+
+  const refreshSummary = () =>
+    tasksApi.getSummary(view === "mine" ? "mine" : undefined).then(setSummary).catch(() => null);
 
   const handleCompleteFollowUp = async (id: number) => {
     setCompletingFollowUpId(id);
@@ -213,10 +223,7 @@ export const TasksListScreen: React.FC = () => {
     );
   };
 
-  const openDetail = (task: TaskDto) => {
-    setSelectedTask(task);
-    setIsDetailVisible(true);
-  };
+  const openDetail = (task: TaskDto) => setSelectedTaskId(task.id);
 
   const renderPriorityBadge = (priority: string) => {
     let bg: string = colors.border;
@@ -242,7 +249,8 @@ export const TasksListScreen: React.FC = () => {
   };
 
   const renderTaskItem = ({ item }: { item: TaskDto }) => {
-    const isCompleted = item.status === "COMPLETED";
+    const isCompleted = item.status === "COMPLETED" || item.status === "CANCELLED";
+    const hint = nextStepHint(item.status, item.assigned_to_id === currentUserId);
     return (
       <TouchableOpacity
         style={[
@@ -254,21 +262,6 @@ export const TasksListScreen: React.FC = () => {
         onPress={() => openDetail(item)}
       >
         <View style={styles.cardHeader}>
-          <TouchableOpacity
-            style={styles.checkCircle}
-            onPress={() => handleToggleComplete(item.id)}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityLabel={isCompleted ? "Mark incomplete" : "Mark complete"}
-          >
-            {isCompleted ? (
-              <View style={styles.checkDoneCircle}>
-                <Feather name="check" size={14} color={colors.surface} />
-              </View>
-            ) : (
-              <View style={styles.checkPendingCircle} />
-            )}
-          </TouchableOpacity>
-
           <View style={styles.cardTitleBox}>
             <Text
               style={[styles.taskTitle, isCompleted && styles.taskTitleCompleted]}
@@ -281,6 +274,16 @@ export const TasksListScreen: React.FC = () => {
                 {item.description}
               </Text>
             ) : null}
+            {view === "assigned" ? (
+              <Text style={styles.taskDesc} numberOfLines={1}>
+                To: {item.assigned_to_name ?? "—"}
+                {item.assigned_to_code ? ` (${item.assigned_to_code})` : ""}
+              </Text>
+            ) : item.created_by_name ? (
+              <Text style={styles.taskDesc} numberOfLines={1}>
+                From: {item.created_by_name}
+              </Text>
+            ) : null}
           </View>
 
           {renderPriorityBadge(item.priority)}
@@ -288,15 +291,12 @@ export const TasksListScreen: React.FC = () => {
 
         <View style={styles.cardFooter}>
           <View style={styles.metaRow}>
-            {item.customer_type ? (
-              <View style={styles.customerChip}>
-                <Feather name="briefcase" size={12} color={colors.navy} />
-                <Text style={styles.customerChipText}>{item.customer_type}</Text>
-              </View>
-            ) : null}
+            <View style={styles.customerChip}>
+              <Text style={styles.customerChipText}>{statusLabel(item.status)}</Text>
+            </View>
 
             {(() => {
-              const due = dueLabel(String(item.due_date), isCompleted);
+              const due = dueLabel(String(item.due_date), isCompleted || item.status === "SUBMITTED");
               return (
                 <View style={[styles.dateChip, due.overdue && styles.dateChipOverdue]}>
                   <Feather name="calendar" size={12} color={due.overdue ? colors.accentRed : colors.textMuted} />
@@ -306,10 +306,16 @@ export const TasksListScreen: React.FC = () => {
             })()}
           </View>
 
-          <View style={styles.commentCount}>
-            <Feather name="message-square" size={13} color={colors.textMuted} />
-            <Text style={styles.commentCountText}>{item.comments_count || 0}</Text>
-          </View>
+          {hint ? (
+            <Text style={styles.commentCountText} numberOfLines={1}>
+              {hint}
+            </Text>
+          ) : (
+            <View style={styles.commentCount}>
+              <Feather name="message-square" size={13} color={colors.textMuted} />
+              <Text style={styles.commentCountText}>{item.comments_count || 0}</Text>
+            </View>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -318,8 +324,8 @@ export const TasksListScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScreenHeader
-        title="Tasks & Schedule"
-        subtitle="Manage daily field assignments"
+        title="Tasks"
+        subtitle={canAssign ? "Your tasks and the tasks you assigned" : "Tasks assigned to you"}
         variant="navy"
         onBack={navigation?.canGoBack && navigation.canGoBack() ? () => navigation.goBack() : undefined}
         rightElement={
@@ -345,7 +351,7 @@ export const TasksListScreen: React.FC = () => {
       <View style={styles.hero}>
         <View style={styles.heroTop}>
           <View>
-            <Text style={styles.heroKicker}>YOUR TASKS</Text>
+            <Text style={styles.heroKicker}>{view === "mine" ? "MY TASKS" : "ASSIGNED BY ME / MY TEAM"}</Text>
             <Text style={styles.heroTitle}>
               {(summary?.today_count ?? 0) === 0
                 ? "Nothing due today"
@@ -359,9 +365,9 @@ export const TasksListScreen: React.FC = () => {
         <View style={styles.heroTiles}>
           {(
             [
-              { key: "TODAY" as const, label: "Today", count: summary?.today_count ?? 0 },
+              { key: "PENDING" as const, label: "Not started", count: summary?.pending_count ?? 0 },
+              { key: "IN_PROGRESS" as const, label: "In progress", count: summary?.in_progress_count ?? 0 },
               { key: "OVERDUE" as const, label: "Overdue", count: summary?.overdue_count ?? 0 },
-              { key: "COMPLETED" as const, label: "Done", count: summary?.completed_count ?? 0 },
             ]
           ).map((tile) => (
             <TouchableOpacity
@@ -380,6 +386,28 @@ export const TasksListScreen: React.FC = () => {
             </TouchableOpacity>
           ))}
         </View>
+        {canAssign ? (
+          <View style={styles.viewToggle}>
+            {(
+              [
+                { key: "mine" as const, label: "My Tasks" },
+                { key: "assigned" as const, label: "Assigned Tasks" },
+              ]
+            ).map((v) => (
+              <TouchableOpacity
+                key={v.key}
+                style={[styles.viewBtn, view === v.key && styles.viewBtnOn]}
+                onPress={() => {
+                  setView(v.key);
+                  if (activeTab === "FOLLOW_UPS" && v.key === "assigned") setActiveTab("OPEN");
+                }}
+                accessibilityLabel={v.label}
+              >
+                <Text style={[styles.viewBtnText, view === v.key && styles.viewBtnTextOn]}>{v.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
       </View>
 
       {/* Filter chips */}
@@ -391,15 +419,19 @@ export const TasksListScreen: React.FC = () => {
       >
         {(
           [
-            { key: "TODAY" as const, label: "Today" },
-            { key: "UPCOMING" as const, label: `Upcoming${summary ? ` (${summary.upcoming_count})` : ""}` },
+            { key: "OPEN" as const, label: "Open" },
+            { key: "PENDING" as const, label: "Pending" },
+            { key: "IN_PROGRESS" as const, label: "In Progress" },
+            { key: "SUBMITTED" as const, label: "Submitted" },
             { key: "OVERDUE" as const, label: "Overdue" },
-            { key: "COMPLETED" as const, label: "Done" },
+            { key: "COMPLETED" as const, label: "Completed" },
             { key: "ALL" as const, label: "All" },
-            {
-              key: "FOLLOW_UPS" as const,
-              label: `Follow-ups${pendingFollowUps > 0 ? ` (${pendingFollowUps})` : ""}`,
-            },
+            ...(canAssign && view === "assigned"
+              ? [{ key: "REVIEW" as const, label: `To review${summary?.awaiting_my_review_count ? ` (${summary.awaiting_my_review_count})` : ""}` }]
+              : []),
+            ...(view === "mine"
+              ? [{ key: "FOLLOW_UPS" as const, label: `Follow-ups${pendingFollowUps > 0 ? ` (${pendingFollowUps})` : ""}` }]
+              : []),
           ]
         ).map((c) => {
           const on = activeTab === c.key;
@@ -486,24 +518,24 @@ export const TasksListScreen: React.FC = () => {
               </View>
               <Text style={styles.emptyTitle}>No tasks found</Text>
               <Text style={styles.emptySubtitle}>
-                {activeTab === "TODAY"
-                  ? "Great job! You have cleared all tasks scheduled for today."
-                  : activeTab === "OVERDUE"
+                {activeTab === "OVERDUE"
                   ? "No overdue tasks. Your schedule is up to date!"
-                  : "Tap the '+' button below to create a new task or reminder."}
+                  : view === "assigned"
+                  ? "Tasks you assign, and your team's tasks, appear here."
+                  : "Tasks assigned to you appear here."}
               </Text>
             </View>
           }
         />
       )}
 
-      {/* Floating Action Button (Admin only - managers and MRs can view and complete tasks, not create them) */}
-      {canCreateTask ? (
+      {/* Assign a task: Admin (anyone) and Manager (own MRs). MRs cannot assign. */}
+      {canAssign ? (
         <TouchableOpacity
           style={styles.fab}
           activeOpacity={0.85}
           onPress={() => setIsFormVisible(true)}
-          accessibilityLabel="Create task"
+          accessibilityLabel="Assign task"
         >
           <Feather name="plus" size={26} color={colors.surface} />
         </TouchableOpacity>
@@ -511,21 +543,18 @@ export const TasksListScreen: React.FC = () => {
 
       {/* Modals */}
       <TaskDetailModal
-        visible={isDetailVisible}
-        task={selectedTask}
-        onClose={() => {
-          setIsDetailVisible(false);
-          setSelectedTask(null);
-        }}
+        visible={selectedTaskId !== null}
+        taskId={selectedTaskId}
+        onClose={() => setSelectedTaskId(null)}
         onTaskUpdated={(updated) => {
-          setSelectedTask(updated);
           setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-          tasksApi.getSummary().then(setSummary).catch(() => null);
+          void refreshSummary();
         }}
       />
 
       <TaskFormModal
         visible={isFormVisible}
+        isAdmin={isAdmin}
         onClose={() => setIsFormVisible(false)}
         onTaskCreated={() => {
           setIsFormVisible(false);
@@ -607,6 +636,17 @@ const styles = StyleSheet.create({
   heroTileOverdue: { backgroundColor: "rgba(229,51,63,0.35)" },
   heroTileCount: { fontSize: 22, fontWeight: "800", color: colors.surface },
   heroTileLabel: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.85)" },
+  viewToggle: {
+    flexDirection: "row",
+    marginTop: spacing.md,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderRadius: radii.full,
+    padding: 3,
+  },
+  viewBtn: { flex: 1, paddingVertical: 8, borderRadius: radii.full, alignItems: "center" },
+  viewBtnOn: { backgroundColor: colors.surface },
+  viewBtnText: { fontSize: 13, fontWeight: "700", color: "rgba(255,255,255,0.85)" },
+  viewBtnTextOn: { color: colors.navy },
   chipScroll: { flexGrow: 0 },
   chipRow: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 8 },
   filterChip: {
@@ -745,24 +785,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.sm,
-  },
-  checkCircle: {
-    marginTop: 2,
-  },
-  checkPendingCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: colors.border,
-  },
-  checkDoneCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.teal,
-    alignItems: "center",
-    justifyContent: "center",
   },
   cardTitleBox: {
     flex: 1,

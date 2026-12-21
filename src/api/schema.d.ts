@@ -2902,10 +2902,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get task counters for badges and cards
-         * @description Return task summary counts.
-         */
+        /** Task counters for badges and cards */
         get: operations["get_task_summary_api_v1_tasks_summary_get"];
         put?: never;
         post?: never;
@@ -2922,17 +2919,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List tasks with filters and scoping
-         * @description List operational tasks.
-         */
+        /** List tasks the caller can see, with filters */
         get: operations["list_tasks_api_v1_tasks_get"];
         put?: never;
-        /**
-         * Create a new task
-         * @description Create task.
-         */
+        /** Create and assign a task (one row per assignee) */
         post: operations["create_task_api_v1_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/assignable-employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employees the caller may assign a task to (Admin: all active; Manager: own active MRs; MR: none) */
+        get: operations["assignable_employees_api_v1_tasks_assignable_employees_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2946,22 +2954,114 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get task details and comments
-         * @description Get single task.
-         */
+        /** Task details, comments and history */
         get: operations["get_task_api_v1_tasks__task_id__get"];
-        /**
-         * Update task details
-         * @description Update task.
-         */
+        /** Edit an open task's details (Admin) */
         put: operations["update_task_api_v1_tasks__task_id__put"];
         post?: never;
-        /**
-         * Delete task
-         * @description Delete task.
-         */
-        delete: operations["delete_task_api_v1_tasks__task_id__delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assignee starts the task */
+        post: operations["start_task_api_v1_tasks__task_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assignee records progress */
+        post: operations["task_progress_api_v1_tasks__task_id__progress_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assignee submits the task for review */
+        post: operations["submit_task_api_v1_tasks__task_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve (complete) or reject (reopen, reason required) a submitted task */
+        post: operations["review_task_api_v1_tasks__task_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a task (Admin, reason required) */
+        post: operations["cancel_task_api_v1_tasks__task_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen a completed or cancelled task (Admin, reason required) */
+        post: operations["reopen_task_api_v1_tasks__task_id__reopen_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2977,10 +3077,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Toggle task completion status
-         * @description Toggle completed state.
+         * Older apps' 'mark done': submits the task for review (does not complete it)
+         * @deprecated
          */
-        post: operations["toggle_complete_api_v1_tasks__task_id__complete_post"];
+        post: operations["legacy_complete_api_v1_tasks__task_id__complete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2996,10 +3096,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post comment or chat reply to task
-         * @description Add a comment/message to a task.
-         */
+        /** Post a comment on a task */
         post: operations["add_task_comment_api_v1_tasks__task_id__comments_post"];
         delete?: never;
         options?: never;
@@ -4854,6 +4951,24 @@ export interface components {
         AssignTerritoryRequest: {
             /** User Id */
             user_id: number;
+        };
+        /**
+         * AssignableEmployee
+         * @description An employee the caller may assign a task to.
+         */
+        AssignableEmployee: {
+            /** Id */
+            id: number;
+            /** Full Name */
+            full_name: string;
+            /** Employee Code */
+            employee_code?: string | null;
+            /** Role */
+            role: string;
+            /** Manager Id */
+            manager_id?: number | null;
+            /** Manager Name */
+            manager_name?: string | null;
         };
         /**
          * AssignmentClose
@@ -10351,7 +10466,10 @@ export interface components {
         };
         /**
          * TaskCreate
-         * @description Payload to create a new task.
+         * @description Create and assign a task. One task row is created per assignee (they share a group id).
+         *
+         *     ``assignee_ids`` and/or ``team_manager_ids`` (Admin only: every active MR of those Managers). The old single
+         *     ``assigned_to_id`` is still accepted. A Manager may assign only to their own active MRs; an MR may not assign.
          */
         TaskCreate: {
             /** Title */
@@ -10359,17 +10477,36 @@ export interface components {
             /** Description */
             description?: string | null;
             /**
-             * Due Date
-             * Format: date
+             * Instructions
+             * @description Additional instructions or remarks
              */
-            due_date: string;
+            instructions?: string | null;
             /**
              * Priority
              * @description LOW, MEDIUM, HIGH, URGENT
              * @default MEDIUM
              */
             priority: string;
-            /** Assigned To Id */
+            /** Start Date */
+            start_date?: string | null;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Due Time
+             * @description Optional IST time on the due date
+             */
+            due_time?: string | null;
+            /** Assignee Ids */
+            assignee_ids?: number[];
+            /** Team Manager Ids */
+            team_manager_ids?: number[];
+            /**
+             * Assigned To Id
+             * @description Deprecated: use assignee_ids
+             */
             assigned_to_id?: number | null;
             /** Customer Type */
             customer_type?: string | null;
@@ -10379,31 +10516,123 @@ export interface components {
             client_uuid?: string | null;
         };
         /**
+         * TaskCreateResponse
+         * @description The task rows created by one assignment (one per assignee).
+         */
+        TaskCreateResponse: {
+            /** Group Uuid */
+            group_uuid: string;
+            /** Created Count */
+            created_count: number;
+            /** Tasks */
+            tasks: components["schemas"]["TaskResponse"][];
+        };
+        /**
+         * TaskHistoryResponse
+         * @description One event in a task's history.
+         */
+        TaskHistoryResponse: {
+            /** Id */
+            id: number;
+            /** Action */
+            action: string;
+            /** From Status */
+            from_status?: string | null;
+            /** To Status */
+            to_status?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Progress Percent */
+            progress_percent?: number | null;
+            /** Actor Id */
+            actor_id?: number | null;
+            /** Actor Name */
+            actor_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * TaskProgressUpdate
+         * @description Assignee's progress remark while working on the task.
+         */
+        TaskProgressUpdate: {
+            /** Note */
+            note: string;
+            /** Progress Percent */
+            progress_percent?: number | null;
+        };
+        /**
+         * TaskReason
+         * @description Reason for cancelling or reopening a task (required).
+         */
+        TaskReason: {
+            /** Reason */
+            reason: string;
+        };
+        /**
          * TaskResponse
          * @description Full task record response.
          */
         TaskResponse: {
             /** Id */
             id: number;
+            /** Group Uuid */
+            group_uuid?: string | null;
             /** Title */
             title: string;
             /** Description */
             description?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /** Start Date */
+            start_date?: string | null;
             /**
              * Due Date
              * Format: date
              */
             due_date: string;
+            /** Due Time */
+            due_time?: string | null;
             /** Priority */
             priority: string;
             /** Status */
             status: string;
+            /**
+             * Is Overdue
+             * @default false
+             */
+            is_overdue: boolean;
+            /** Progress Percent */
+            progress_percent?: number | null;
+            /** Completion Note */
+            completion_note?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Reviewed By Id */
+            reviewed_by_id?: number | null;
+            /** Reviewed By Name */
+            reviewed_by_name?: string | null;
             /** Completed At */
             completed_at?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
             /** Assigned To Id */
             assigned_to_id: number;
             /** Assigned To Name */
             assigned_to_name?: string | null;
+            /** Assigned To Code */
+            assigned_to_code?: string | null;
+            /** Assigned To Role */
+            assigned_to_role?: string | null;
             /** Created By Id */
             created_by_id?: number | null;
             /** Created By Name */
@@ -10425,6 +10654,16 @@ export interface components {
              */
             comments: components["schemas"]["TaskCommentResponse"][];
             /**
+             * History
+             * @default []
+             */
+            history: components["schemas"]["TaskHistoryResponse"][];
+            /**
+             * Allowed Actions
+             * @description What the caller may do now: start, progress, submit, approve, reject, edit, cancel, reopen, comment
+             */
+            allowed_actions?: string[];
+            /**
              * Created At
              * Format: date-time
              */
@@ -10436,8 +10675,29 @@ export interface components {
             updated_at: string;
         };
         /**
+         * TaskReview
+         * @description Reviewer's decision on a submitted task. A rejection needs a reason.
+         */
+        TaskReview: {
+            /**
+             * Decision
+             * @description APPROVED or REJECTED
+             */
+            decision: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * TaskSubmit
+         * @description Assignee submits the task for completion review.
+         */
+        TaskSubmit: {
+            /** Completion Note */
+            completion_note: string;
+        };
+        /**
          * TaskSummaryResponse
-         * @description Task counts by state for dashboard & tab badges.
+         * @description Task counts by state for dashboard & tab badges (within the caller's view).
          */
         TaskSummaryResponse: {
             /**
@@ -10465,24 +10725,46 @@ export interface components {
              * @default 0
              */
             total_active: number;
+            /**
+             * Pending Count
+             * @default 0
+             */
+            pending_count: number;
+            /**
+             * In Progress Count
+             * @default 0
+             */
+            in_progress_count: number;
+            /**
+             * Submitted Count
+             * @default 0
+             */
+            submitted_count: number;
+            /**
+             * Awaiting My Review Count
+             * @default 0
+             */
+            awaiting_my_review_count: number;
         };
         /**
          * TaskUpdate
-         * @description Payload to update an existing task.
+         * @description Admin edit of an open task's details. Status changes use the workflow actions, not this.
          */
         TaskUpdate: {
             /** Title */
             title?: string | null;
             /** Description */
             description?: string | null;
-            /** Due Date */
-            due_date?: string | null;
+            /** Instructions */
+            instructions?: string | null;
             /** Priority */
             priority?: string | null;
-            /** Status */
-            status?: string | null;
-            /** Assigned To Id */
-            assigned_to_id?: number | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Due Time */
+            due_time?: string | null;
         };
         /**
          * TerritoryAssignmentResponse
@@ -17484,7 +17766,10 @@ export interface operations {
     };
     get_task_summary_api_v1_tasks_summary_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description mine = only tasks assigned to me; default = everything I can see */
+                view?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -17500,24 +17785,42 @@ export interface operations {
                     "application/json": components["schemas"]["TaskSummaryResponse"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     list_tasks_api_v1_tasks_get: {
         parameters: {
             query?: {
-                /** @description PENDING, IN_PROGRESS, COMPLETED, CANCELLED */
+                /** @description mine | assigned (tasks I oversee, not mine) | all (default) */
+                view?: string | null;
+                /** @description ASSIGNED, IN_PROGRESS, SUBMITTED, COMPLETED, REOPENED, CANCELLED, PENDING (not started), OPEN */
                 status?: string | null;
                 /** @description LOW, MEDIUM, HIGH, URGENT */
                 priority?: string | null;
-                /** @description Exact due date filter */
                 due_date?: string | null;
-                /** @description Filter for overdue tasks */
+                due_from?: string | null;
+                due_to?: string | null;
                 overdue_only?: boolean;
-                /** @description Filter for tasks due today */
                 today_only?: boolean;
-                /** @description Filter for tasks due in the future */
                 upcoming_only?: boolean;
-                /** @description Keyword search in title and description */
+                /** @description Employee the task is assigned to */
+                assignee_id?: number | null;
+                /** @description Tasks of this Manager's current team (Admin) */
+                manager_id?: number | null;
+                /** @description Assignee role code, e.g. MR or MANAGER */
+                role?: string | null;
+                /** @description All rows of one multi-assignee task */
+                group_uuid?: string | null;
+                /** @description Submitted tasks the caller may approve or reject */
+                awaiting_my_review?: boolean;
                 search?: string | null;
                 skip?: number;
                 limit?: number;
@@ -17567,7 +17870,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskResponse"];
+                    "application/json": components["schemas"]["TaskCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assignable_employees_api_v1_tasks_assignable_employees_get: {
+        parameters: {
+            query?: {
+                role?: string | null;
+                manager_id?: number | null;
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignableEmployee"][];
                 };
             };
             /** @description Validation Error */
@@ -17647,7 +17983,7 @@ export interface operations {
             };
         };
     };
-    delete_task_api_v1_tasks__task_id__delete: {
+    start_task_api_v1_tasks__task_id__start_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -17659,11 +17995,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -17676,7 +18014,182 @@ export interface operations {
             };
         };
     };
-    toggle_complete_api_v1_tasks__task_id__complete_post: {
+    task_progress_api_v1_tasks__task_id__progress_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskProgressUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_task_api_v1_tasks__task_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskSubmit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_task_api_v1_tasks__task_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_task_api_v1_tasks__task_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_task_api_v1_tasks__task_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    legacy_complete_api_v1_tasks__task_id__complete_post: {
         parameters: {
             query?: never;
             header?: never;

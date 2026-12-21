@@ -1,5 +1,6 @@
 import { ROUTES } from "../../navigation/routes";
 import type { NotificationDto } from "./api/notificationsApi";
+import { taskIdFromReference } from "../tasks/utils/taskUi";
 
 /** Friendly label for a notification type code (e.g. "LEAVE_REQUEST" -> "Leave request"). */
 export function notificationTypeLabel(type: string | null | undefined): string {
@@ -46,7 +47,14 @@ export interface NotificationTarget {
  *  - Area change: Team Plans (the "Area changes awaiting you" list)
  *  - Leave: Approvals inbox, on that request
  */
-export function notificationTarget(n: Pick<NotificationDto, "action">): NotificationTarget | null {
+export function notificationTarget(
+  n: Pick<NotificationDto, "action"> & Partial<Pick<NotificationDto, "notification_type" | "reference_id">>,
+): NotificationTarget | null {
+  // A task notification (assigned, submitted, sent back, reminder...) opens that task
+  if ((n.notification_type || "").toUpperCase() === "TASK") {
+    const taskId = taskIdFromReference(n.reference_id);
+    if (taskId) return { route: "Tasks", params: { openTaskId: taskId } };
+  }
   const a = n.action;
   if (!a || a.role !== "APPROVER") return null;
   switch (a.kind) {
