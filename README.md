@@ -10,7 +10,7 @@ The application automatically provisions role-tailored bottom tab navigation upo
 
 | Role | Bottom Tabs | Key Screen Workspaces |
 | :--- | :--- | :--- |
-| **MR (Medical Rep)** | `Planner` • `Visits` • `DCR` • `Orders` • `Profile` | - **Operations Dashboard (`Planner`)**: Field work GPS punch-in/out, live greeting, target metrics, Next Up visit detailing, quick action tiles.<br>- **Visits**: Daily planned beats, geofence status, visit timeline.<br>- **DCR**: Customer directory & call report launcher.<br>- **Profile**: Account settings, photo upload, logout. |
+| **MR (Medical Rep)** | `Planner` • `Visits` • `DCR` • `Orders` • `Profile` | - **Operations Dashboard (`Planner`)**: Field work GPS punch-in/out, live greeting, target metrics, Next Up visit detailing, quick action tiles.<br>- **DCR**: Customer directory & call report launcher.<br>- **Profile**: Account settings, photo upload, logout. |
 | **Manager** | `Home` • `Team` • `Approvals` • `Tasks` • `Profile` | - **Team**: Real-time list of reporting MRs, contact details, attendance status.<br>- **Approvals Inbox**: Review Tour Programs, Expense Claims, and Leaves with Approve/Reject flows. |
 | **Admin** | `Home` • `Users` • `Masters` • `Reports` • `Profile` | - **Users**: Create new MR/Managers with validation, assign reporting managers.<br>- **Masters**: Configure States, Cities, Areas, and territories. |
 
@@ -74,7 +74,7 @@ src/
 │   ├── auth/             # LoginScreen, store, SecureStore persistence
 │   ├── customers/        # Doctors, Chemists, Stockists lists & detail modals
 │   ├── dashboard/        # MrDashboardScreen (high-converting MR field cockpit)
-│   ├── dcr/              # Daily Call Report multi-step form & planned visits
+│   ├── dcr/              # Daily Call Report multi-step form & customer visit screens
 │   ├── expenses/         # Expense claims list, add modal, monthly summaries
 │   ├── leaves/           # Leave balances, apply modal, cancellation flows
 │   ├── masters/          # Admin master data editors

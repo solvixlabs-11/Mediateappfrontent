@@ -22,8 +22,12 @@ import { NotificationsModal } from "../../notifications/screens/NotificationsScr
 import { notificationsApi } from "../../notifications/api/notificationsApi";
 import { parseIsoDate, prettyDate, todayIso } from "../../tours/utils/dates";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
+import { dcrApi, FollowUpDto } from "../../dcr/api/dcrApi";
+import { getApiErrorMessage } from "../../../shared/utils/apiError";
+import { AppAlert } from "../../../shared/components/alert";
 
-type TabFilter = "TODAY" | "UPCOMING" | "OVERDUE" | "COMPLETED" | "ALL";
+/** FOLLOW_UPS: the follow-ups created from the user's own DCR visits ("follow-up required" on the visit form). */
+type TabFilter = "TODAY" | "UPCOMING" | "OVERDUE" | "COMPLETED" | "ALL" | "FOLLOW_UPS";
 
 const PRIORITY_COLOR: Record<string, string> = {
   URGENT: colors.accentRed,
@@ -56,6 +60,9 @@ export const TasksListScreen: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedPriority, setSelectedPriority] = useState<string | null>(null);
+  const [followUps, setFollowUps] = useState<FollowUpDto[]>([]);
+  const [followUpsError, setFollowUpsError] = useState<string | null>(null);
+  const [completingFollowUpId, setCompletingFollowUpId] = useState<number | null>(null);
 
   // Modals
   const [selectedTask, setSelectedTask] = useState<TaskDto | null>(null);
@@ -65,12 +72,19 @@ export const TasksListScreen: React.FC = () => {
 
   const loadData = useCallback(async () => {
     try {
-      const [summaryRes, notifsRes] = await Promise.all([
+      const [summaryRes, notifsRes, followUpsRes] = await Promise.all([
         tasksApi.getSummary().catch(() => null),
         notificationsApi.getSummary().catch(() => null),
+        dcrApi.listFollowUps().then(
+          (rows) => ({ rows, error: null as string | null }),
+          (err) => ({ rows: [] as FollowUpDto[], error: getApiErrorMessage(err, "Could not load follow-ups.") }),
+        ),
       ]);
       if (summaryRes) setSummary(summaryRes);
       if (notifsRes) setUnreadNotifsCount(notifsRes.unread_count);
+      setFollowUps(followUpsRes.rows);
+      setFollowUpsError(followUpsRes.error);
+      if (activeTab === "FOLLOW_UPS") return; // the follow-up list is already loaded above
 
       const params: Parameters<typeof tasksApi.list>[0] = {};
       if (activeTab === "TODAY") params.today_only = true;
@@ -109,6 +123,94 @@ export const TasksListScreen: React.FC = () => {
     } catch (err) {
       console.error("Failed to toggle task:", err);
     }
+  };
+
+  const handleCompleteFollowUp = async (id: number) => {
+    setCompletingFollowUpId(id);
+    try {
+      const updated = await dcrApi.completeFollowUp(id);
+      setFollowUps((prev) => prev.map((f) => (f.id === id ? updated : f)));
+    } catch (err) {
+      AppAlert.alert("Could not update", getApiErrorMessage(err, "Please try again."));
+    } finally {
+      setCompletingFollowUpId(null);
+    }
+  };
+
+  const pendingFollowUps = followUps.filter((f) => f.status === "PENDING").length;
+  const shownFollowUps = followUps
+    .filter((f) => {
+      const q = searchQuery.trim().toLowerCase();
+      return !q || [f.title, f.notes, f.customer_name].some((v) => (v || "").toLowerCase().includes(q));
+    })
+    // open ones first (earliest due first), then the done/cancelled ones
+    .sort((a, b) =>
+      a.status === b.status
+        ? String(a.due_date).localeCompare(String(b.due_date))
+        : a.status === "PENDING"
+          ? -1
+          : b.status === "PENDING"
+            ? 1
+            : 0,
+    );
+
+  const renderFollowUpItem = ({ item }: { item: FollowUpDto }) => {
+    const isOpen = item.status === "PENDING";
+    const due = dueLabel(String(item.due_date), !isOpen);
+    return (
+      <View
+        style={[
+          styles.taskCard,
+          { borderLeftColor: PRIORITY_COLOR[item.priority] ?? colors.border },
+          !isOpen && styles.taskCardCompleted,
+        ]}
+      >
+        <View style={styles.cardHeader}>
+          <View style={styles.cardTitleBox}>
+            <Text style={[styles.taskTitle, !isOpen && styles.taskTitleCompleted]} numberOfLines={2}>
+              {item.title}
+            </Text>
+            {item.notes ? (
+              <Text style={styles.taskDesc} numberOfLines={2}>
+                {item.notes}
+              </Text>
+            ) : null}
+          </View>
+          {isOpen ? renderPriorityBadge(item.priority) : (
+            <View style={[styles.priorityBadge, { backgroundColor: colors.tealPastel }]}>
+              <Text style={[styles.priorityText, { color: colors.teal }]}>{item.status}</Text>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.cardFooter}>
+          <View style={styles.metaRow}>
+            <View style={styles.customerChip}>
+              <Feather name="briefcase" size={12} color={colors.navy} />
+              <Text style={styles.customerChipText}>{item.customer_name || item.customer_type}</Text>
+            </View>
+            <View style={[styles.dateChip, due.overdue && styles.dateChipOverdue]}>
+              <Feather name="calendar" size={12} color={due.overdue ? colors.accentRed : colors.textMuted} />
+              <Text style={[styles.dateText, due.overdue && styles.dateTextOverdue]}>{due.text}</Text>
+            </View>
+          </View>
+          {isOpen ? (
+            <TouchableOpacity
+              style={styles.followUpDoneBtn}
+              onPress={() => handleCompleteFollowUp(item.id)}
+              disabled={completingFollowUpId === item.id}
+              activeOpacity={0.8}
+              accessibilityLabel="Mark follow-up done"
+            >
+              <Feather name="check" size={13} color={colors.surface} />
+              <Text style={styles.followUpDoneText}>
+                {completingFollowUpId === item.id ? "Saving..." : "Mark done"}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      </View>
+    );
   };
 
   const openDetail = (task: TaskDto) => {
@@ -294,6 +396,10 @@ export const TasksListScreen: React.FC = () => {
             { key: "OVERDUE" as const, label: "Overdue" },
             { key: "COMPLETED" as const, label: "Done" },
             { key: "ALL" as const, label: "All" },
+            {
+              key: "FOLLOW_UPS" as const,
+              label: `Follow-ups${pendingFollowUps > 0 ? ` (${pendingFollowUps})` : ""}`,
+            },
           ]
         ).map((c) => {
           const on = activeTab === c.key;
@@ -333,6 +439,32 @@ export const TasksListScreen: React.FC = () => {
       {/* Task List */}
       {isLoading ? (
         <ScreenSkeleton variant="cards" rows={4} label="Loading tasks" />
+      ) : activeTab === "FOLLOW_UPS" ? (
+        <FlatList
+          data={followUpsError ? [] : shownFollowUps}
+          keyExtractor={(item) => `fu-${item.id}`}
+          renderItem={renderFollowUpItem}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={colors.navy} />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <View style={styles.emptyIconCircle}>
+                <Feather name={followUpsError ? "wifi-off" : "clock"} size={32} color={colors.teal} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {followUpsError ? "Follow-ups not loaded" : "No follow-ups"}
+              </Text>
+              <Text style={styles.emptySubtitle}>
+                {followUpsError
+                  ? `${followUpsError} Pull down to try again.`
+                  : "When you tick \"follow-up required\" while recording a visit, the follow-up appears here."}
+              </Text>
+            </View>
+          }
+        />
       ) : (
         <FlatList
           data={tasks}
@@ -577,6 +709,20 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 14,
     color: colors.textMuted,
+  },
+  followUpDoneBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.teal,
+    borderRadius: radii.full,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  followUpDoneText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: colors.surface,
   },
   listContent: {
     padding: spacing.md,

@@ -1,8 +1,6 @@
 import { apiClient } from "../../../api/client";
 import { components } from "../../../api/schema";
 
-export type PlannedVisitDto = components["schemas"]["PlannedVisitResponse"];
-export type PlannedVisitCreatePayload = components["schemas"]["PlannedVisitCreate"];
 export type PostCallAnalysisDto = components["schemas"]["DcrPostCallAnalysisResponse"];
 export type DcrVisitDto = components["schemas"]["DcrVisitResponse"];
 export type DcrVisitCreatePayload = components["schemas"]["DcrVisitCreate"];
@@ -12,20 +10,6 @@ export type LastVisitDto = components["schemas"]["LastVisitResponse"];
 export type DcrDailySummaryDto = components["schemas"]["DcrDailySummary"];
 
 export const dcrApi = {
-  // PLANS
-  createPlan: async (data: PlannedVisitCreatePayload): Promise<PlannedVisitDto> => {
-    const res = await apiClient.post<PlannedVisitDto>("/api/v1/dcr/plans", data);
-    return res.data;
-  },
-
-  listPlans: async (params?: {
-    plan_date?: string;
-    status?: string;
-  }): Promise<PlannedVisitDto[]> => {
-    const res = await apiClient.get<PlannedVisitDto[]>("/api/v1/dcr/plans", { params });
-    return res.data;
-  },
-
   // DCR VISITS
   submitDcr: async (data: DcrVisitCreatePayload): Promise<DcrVisitDto> => {
     const res = await apiClient.post<DcrVisitDto>("/api/v1/dcr/visits", data);

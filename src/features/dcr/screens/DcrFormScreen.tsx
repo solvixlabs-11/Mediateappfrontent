@@ -33,7 +33,6 @@ export function DcrFormScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, "DcrForm">>();
 
-  const initialPlannedVisitId = route.params?.initialPlannedVisitId;
   const initialCustomerType = route.params?.initialCustomerType || "DOCTOR";
   const initialCustomerId = route.params?.initialCustomerId;
 
@@ -132,7 +131,6 @@ export function DcrFormScreen() {
       const payload: any = {
         dcr_date: todayStr,
         customer_type: customerType,
-        planned_visit_id: initialPlannedVisitId,
         visit_type: visitType,
         call_duration_minutes: parseInt(callDuration) || 15,
         latitude: latitude ?? undefined,

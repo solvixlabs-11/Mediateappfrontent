@@ -8,7 +8,6 @@ import { CustomersHomeScreen } from "../features/customers/screens/CustomersHome
 import { AdminMastersScreen } from "../features/masters/screens/AdminMastersScreen";
 import { ApprovalsInboxScreen } from "../features/approvals/screens/ApprovalsInboxScreen";
 import { MrBuddyHomeScreen } from "../features/dashboard/screens/MrBuddyHomeScreen";
-import { PlanVisitsScreen } from "../features/dcr/screens/PlanVisitsScreen";
 import { TasksListScreen } from "../features/tasks/screens/TasksListScreen";
 import { ReportsCatalogScreen } from "../features/reports/screens/ReportsCatalogScreen";
 
@@ -28,12 +27,11 @@ export function RoleTabNavigator() {
     },
   });
 
-  // MR: Home (MR Buddy Grid) | Plan | Customers | Tasks | More
+  // MR: Home (MR Buddy Grid) | Customers | Tasks | More
   if (role === "MR") {
     return (
       <Tab.Navigator tabBar={() => null} screenOptions={screenOptions}>
         <Tab.Screen name="Home" component={MrBuddyHomeScreen} />
-        <Tab.Screen name="Plan" component={PlanVisitsScreen} />
         <Tab.Screen name="Customers" component={CustomersHomeScreen} />
         <Tab.Screen name="Tasks" component={TasksListScreen} />
         <Tab.Screen name="More" component={ProfileScreen} />

@@ -2011,30 +2011,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/dcr/plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List planned visits
-         * @description Fetch user's planned calls.
-         */
-        get: operations["list_planned_visits_api_v1_dcr_plans_get"];
-        put?: never;
-        /**
-         * Create planned customer visit
-         * @description Add a customer to today or future plan.
-         */
-        post: operations["create_planned_visit_api_v1_dcr_plans_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/dcr/follow-ups": {
         parameters: {
             query?: never;
@@ -4047,7 +4023,7 @@ export interface paths {
         put?: never;
         /**
          * Execute transactional soft delete with side-effect rollback (Admin only)
-         * @description Soft delete up to 5,000 visits with atomic rollback of planned visits and follow-ups.
+         * @description Soft delete up to 5,000 visits and cancel the follow-ups those visits created.
          */
         post: operations["execute_delete_visits_api_v1_admin_visits_delete_post"];
         delete?: never;
@@ -5610,10 +5586,6 @@ export interface components {
             stockist_calls: number;
             /** Geofence Verified Count */
             geofence_verified_count: number;
-            /** Planned Calls Count */
-            planned_calls_count: number;
-            /** Missed Calls Count */
-            missed_calls_count: number;
         };
         /**
          * DcrPostCallAnalysisCreate
@@ -5693,8 +5665,6 @@ export interface components {
             hospital_id?: number | null;
             /** Stockist Id */
             stockist_id?: number | null;
-            /** Planned Visit Id */
-            planned_visit_id?: number | null;
             /**
              * Visit Type
              * @description INDEPENDENT, JOINT_WITH_MANAGER, HOSPITAL_OPD
@@ -5773,8 +5743,6 @@ export interface components {
             area?: string | null;
             /** Address */
             address?: string | null;
-            /** Planned Visit Id */
-            planned_visit_id?: number | null;
             /** Visit Type */
             visit_type: string;
             /** Call Purpose */
@@ -5848,8 +5816,6 @@ export interface components {
         DeleteVisitsExecuteResponse: {
             /** Deleted Count */
             deleted_count: number;
-            /** Planned Visits Reverted */
-            planned_visits_reverted: number;
             /** Follow Ups Cancelled */
             follow_ups_cancelled: number;
             /** Deletion Token */
@@ -9527,89 +9493,6 @@ export interface components {
              */
             pending_change_requests: number;
         };
-        /**
-         * PlannedVisitCreate
-         * @description Payload to create a planned visit.
-         */
-        PlannedVisitCreate: {
-            /**
-             * Plan Date
-             * Format: date
-             * @description Target visit date
-             */
-            plan_date: string;
-            /**
-             * Customer Type
-             * @description DOCTOR, CHEMIST, HOSPITAL, STOCKIST
-             */
-            customer_type: string;
-            /** Doctor Id */
-            doctor_id?: number | null;
-            /** Chemist Id */
-            chemist_id?: number | null;
-            /** Hospital Id */
-            hospital_id?: number | null;
-            /** Stockist Id */
-            stockist_id?: number | null;
-            /**
-             * Priority
-             * @description HIGH, MEDIUM, LOW
-             * @default MEDIUM
-             */
-            priority: string;
-            /** Visit Purpose */
-            visit_purpose?: string | null;
-            /** Notes */
-            notes?: string | null;
-            /** Client Uuid */
-            client_uuid?: string | null;
-        };
-        /**
-         * PlannedVisitResponse
-         * @description Planned visit details response.
-         */
-        PlannedVisitResponse: {
-            /** Id */
-            id: number;
-            /** User Id */
-            user_id: number;
-            /**
-             * Plan Date
-             * Format: date
-             */
-            plan_date: string;
-            /** Customer Type */
-            customer_type: string;
-            /** Doctor Id */
-            doctor_id?: number | null;
-            /** Chemist Id */
-            chemist_id?: number | null;
-            /** Hospital Id */
-            hospital_id?: number | null;
-            /** Stockist Id */
-            stockist_id?: number | null;
-            /** Customer Name */
-            customer_name?: string | null;
-            /** Priority */
-            priority: string;
-            /** Visit Purpose */
-            visit_purpose?: string | null;
-            /** Status */
-            status: string;
-            /** Notes */
-            notes?: string | null;
-            /** Client Uuid */
-            client_uuid?: string | null;
-            /** User Name */
-            user_name?: string | null;
-            /** Employee Code */
-            employee_code?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
         /** PrefillDay */
         PrefillDay: {
             /**
@@ -9986,8 +9869,6 @@ export interface components {
         RestoreVisitsResponse: {
             /** Restored Count */
             restored_count: number;
-            /** Planned Visits Restored */
-            planned_visits_restored: number;
             /** Follow Ups Restored */
             follow_ups_restored: number;
             /** Message */
@@ -15791,73 +15672,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DcrDailySummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_planned_visits_api_v1_dcr_plans_get: {
-        parameters: {
-            query?: {
-                plan_date?: string | null;
-                status?: string | null;
-                skip?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlannedVisitResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_planned_visit_api_v1_dcr_plans_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlannedVisitCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlannedVisitResponse"];
                 };
             };
             /** @description Validation Error */

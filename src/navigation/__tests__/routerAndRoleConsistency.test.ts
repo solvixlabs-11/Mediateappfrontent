@@ -3,9 +3,9 @@ import { getVisitRouteTarget } from "../../features/dcr/utils/visitNavigation";
 
 describe("Mobile Router & Role Consistency", () => {
   test("getVisitRouteTarget routes customer types to category-specific visit screens", () => {
-    expect(getVisitRouteTarget("DOCTOR", { customerId: 12, plannedVisitId: 5 })).toEqual({
+    expect(getVisitRouteTarget("DOCTOR", { customerId: 12 })).toEqual({
       screen: ROUTES.DoctorVisit,
-      params: { initialCustomerId: 12, initialPlannedVisitId: 5 },
+      params: { initialCustomerId: 12 },
     });
 
     expect(getVisitRouteTarget("chemist", { customerId: 21 })).toEqual({

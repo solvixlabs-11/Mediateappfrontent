@@ -17,7 +17,7 @@ import { attendanceApi, AttendanceDto, isPendingSync } from "../../attendance/ap
 import { OFFLINE_SAVED_MESSAGE } from "../../attendance/offline/offlinePunch";
 import { dcrApi } from "../../dcr/api/dcrApi";
 import { getCurrentGeoLocation } from "../../../shared/utils/location";
-import { formatDateTimeIST, parseUtcDate } from "../../../shared/utils/date";
+import { formatDateTimeIST, getTodayDateIST, parseUtcDate } from "../../../shared/utils/date";
 import { newClientUuid } from "../../../shared/utils/clientUuid";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
@@ -49,7 +49,6 @@ export function BiometricAttendanceModal({
   const [currentTimeFormatted, setCurrentTimeFormatted] = useState<string>("");
   const [workingTimeFormatted, setWorkingTimeFormatted] = useState<string>("00 : 00");
   const [visitsDoneCount, setVisitsDoneCount] = useState<number>(0);
-  const [totalPlannedVisitsCount, setTotalPlannedVisitsCount] = useState<number>(1);
   const [lastPunchInDisplay, setLastPunchInDisplay] = useState<string | null>(null);
 
   const formatDateTime = (date: Date) => {
@@ -108,18 +107,11 @@ export function BiometricAttendanceModal({
         .catch(() => { });
 
       // 2. Fetch Today's Visits
-      const todayStr = now.toISOString().split("T")[0];
+      const todayStr = getTodayDateIST(); // the India day (the UTC day is still "yesterday" before 5:30 AM)
       try {
-        const [plans, visits] = await Promise.all([
-          dcrApi.listPlans({ plan_date: todayStr }),
-          dcrApi.listVisits({ dcr_date: todayStr }),
-        ]);
-        const plannedCount = plans && plans.length > 0 ? plans.length : 1;
-        const doneCount = visits ? visits.length : 0;
-        setTotalPlannedVisitsCount(plannedCount);
-        setVisitsDoneCount(doneCount);
+        const visits = await dcrApi.listVisits({ dcr_date: todayStr });
+        setVisitsDoneCount(visits ? visits.length : 0);
       } catch {
-        setTotalPlannedVisitsCount(1);
         setVisitsDoneCount(0);
       }
     } catch {
@@ -234,7 +226,7 @@ export function BiometricAttendanceModal({
               </View>
 
               <Text style={styles.summaryText}>
-                Total working time: {workingTimeFormatted} ({visitsDoneCount} of {totalPlannedVisitsCount} visits completed).
+                Total working time: {workingTimeFormatted} ({visitsDoneCount} visit{visitsDoneCount === 1 ? "" : "s"} completed).
               </Text>
 
               <PrimaryButton
@@ -259,7 +251,7 @@ export function BiometricAttendanceModal({
                   Your today working time is <Text style={styles.punchSummaryBold}>{workingTimeFormatted}</Text>
                 </Text>
                 <Text style={styles.punchSummaryLine}>
-                  You have done <Text style={styles.punchSummaryBold}>{visitsDoneCount}</Text> visit{visitsDoneCount === 1 ? "" : "s"} out of {totalPlannedVisitsCount}
+                  You have done <Text style={styles.punchSummaryBold}>{visitsDoneCount}</Text> visit{visitsDoneCount === 1 ? "" : "s"} today
                 </Text>
                 {lastPunchInDisplay && (
                   <Text style={styles.lastPunchText}>

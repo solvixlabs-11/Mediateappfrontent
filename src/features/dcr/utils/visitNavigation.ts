@@ -6,7 +6,6 @@ export interface VisitRouteTarget {
     | typeof ROUTES.ChemistVisit
     | typeof ROUTES.StockistVisit;
   params: {
-    initialPlannedVisitId?: number;
     initialCustomerId?: number;
     initialCustomerType?: string;
   };
@@ -17,13 +16,10 @@ export interface VisitRouteTarget {
  */
 export function getVisitRouteTarget(
   customerType?: string | null,
-  options?: { plannedVisitId?: number; customerId?: number }
+  options?: { customerId?: number }
 ): VisitRouteTarget {
   const typeUpper = (customerType || "").toUpperCase();
   const baseParams = {
-    ...(options?.plannedVisitId !== undefined
-      ? { initialPlannedVisitId: options.plannedVisitId }
-      : {}),
     ...(options?.customerId !== undefined ? { initialCustomerId: options.customerId } : {}),
   };
 

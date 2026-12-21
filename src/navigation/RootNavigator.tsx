@@ -32,7 +32,6 @@ import { ReportFiltersScreen } from "../features/reports/screens/ReportFiltersSc
 import { ReportResultScreen } from "../features/reports/screens/ReportResultScreen";
 
 // Role-level screen aliases to prevent any "action NAVIGATE was not handled" error
-import { PlanVisitsScreen } from "../features/dcr/screens/PlanVisitsScreen";
 import { TasksListScreen } from "../features/tasks/screens/TasksListScreen";
 import { CustomersHomeScreen } from "../features/customers/screens/CustomersHomeScreen";
 import { UsersListScreen } from "../features/users/screens/UsersListScreen";
@@ -84,8 +83,6 @@ export function RootNavigator() {
 
             {/* Infallible Route Aliases (Ensures all buttons in MR, Manager, Admin never fail) */}
             <Stack.Screen name={"Approvals" as any} component={ApprovalsInboxScreen} />
-            <Stack.Screen name={"Visits" as any} component={PlanVisitsScreen} />
-            <Stack.Screen name={"Plan" as any} component={PlanVisitsScreen} />
             <Stack.Screen name={"Tasks" as any} component={TasksListScreen} />
             <Stack.Screen name={"Customers" as any} component={CustomersHomeScreen} />
             <Stack.Screen name={ROUTES.Nearby as any} component={CustomersHomeScreen} />

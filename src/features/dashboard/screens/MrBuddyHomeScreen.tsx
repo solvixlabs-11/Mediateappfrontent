@@ -88,7 +88,8 @@ export function MrBuddyHomeScreen() {
 
   // DCR Calls and Targets state
   const [callsDone, setCallsDone] = useState(0);
-  const [callsTarget, setCallsTarget] = useState(8);
+  // Daily call target from the server dashboard (0 until loaded: then only the calls done are shown)
+  const [callsTarget, setCallsTarget] = useState(0);
   const [mrKpis, setMrKpis] = useState<MrDashboardResponse | null>(null);
 
   // Slider animation state for slide-to-punch
@@ -106,16 +107,16 @@ export function MrBuddyHomeScreen() {
 
     try {
       const todayStr = getTodayDateIST();
-      const [plans, visits, kpis] = await Promise.all([
-        dcrApi.listPlans({ plan_date: todayStr }).catch(() => []),
+      const [visits, kpis] = await Promise.all([
         dcrApi.listVisits({ dcr_date: todayStr }).catch(() => []),
         dashboardApi.getMrDashboard().catch(() => null),
       ]);
       const done = visits ? visits.length : 0;
-      const target = plans && plans.length > 0 ? plans.length : 8;
       setCallsDone(done);
-      setCallsTarget(target);
-      if (kpis) setMrKpis(kpis);
+      if (kpis) {
+        setMrKpis(kpis);
+        setCallsTarget(kpis.visits_target ?? 0);
+      }
     } catch {
       // keep default fallback
     }
@@ -264,9 +265,6 @@ export function MrBuddyHomeScreen() {
       case "change_territory":
         // Territories are assigned by Admin: a Manager cannot open this, whatever the menu sent
         if ((user?.role || "").toUpperCase() !== "MANAGER") setIsTerritoryModalOpen(true);
-        break;
-      case "my_visits":
-        navigation.navigate("Plan" as any);
         break;
       case "reports":
         navigation.navigate(ROUTES.ReportsCatalog as any);
@@ -434,7 +432,9 @@ export function MrBuddyHomeScreen() {
               </Text>
               <View style={styles.callsRow}>
                 <Text style={styles.callsBigNumber}>{callsDone}</Text>
-                <Text style={styles.callsTotalTarget}> / {callsTarget} calls</Text>
+                <Text style={styles.callsTotalTarget}>
+                  {callsTarget > 0 ? ` / ${callsTarget} calls` : ` call${callsDone === 1 ? "" : "s"}`}
+                </Text>
               </View>
 
               {/* Progress Line */}
@@ -761,8 +761,9 @@ export function MrBuddyHomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {userRole === "MANAGER" && (
-          <View style={styles.workspaceRow}>
+        {/* Tasks (assignments + follow-ups); a Manager also gets their own Customers tile in this row */}
+        <View style={styles.workspaceRow}>
+          {userRole === "MANAGER" && (
             <TouchableOpacity
               style={styles.workspaceCard}
               onPress={() => navigation.navigate("Customers" as any)}
@@ -775,46 +776,18 @@ export function MrBuddyHomeScreen() {
               <Text style={styles.workspaceCardTitle}>Customers</Text>
               <Text style={styles.workspaceCardSubtitle}>Doctors, chemists & stockists</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.workspaceCard}
-              onPress={() => navigation.navigate("Plan" as any)}
-              activeOpacity={0.8}
-              accessibilityLabel="Open Plan and Visits"
-            >
-              <View style={[styles.workspaceIconBox, { backgroundColor: colors.bluePastel }]}>
-                <Feather name="map-pin" size={22} color={colors.brandBlue} />
-              </View>
-              <Text style={styles.workspaceCardTitle}>Plan & Visits</Text>
-              <Text style={styles.workspaceCardSubtitle}>My visits & DCR</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <View style={styles.workspaceRow}>
+          )}
           <TouchableOpacity
             style={styles.workspaceCard}
             onPress={() => navigation.navigate("Tasks" as any)}
             activeOpacity={0.8}
-            accessibilityLabel="Open Daily Tasks"
+            accessibilityLabel="Open Tasks and Follow-ups"
           >
             <View style={[styles.workspaceIconBox, { backgroundColor: colors.orangePastel }]}>
               <Feather name="check-square" size={22} color={colors.orange} />
             </View>
             <Text style={styles.workspaceCardTitle}>Tasks</Text>
-            <Text style={styles.workspaceCardSubtitle}>Daily assignments</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.workspaceCard}
-            onPress={() => navigation.navigate("Plan" as any)}
-            activeOpacity={0.8}
-            accessibilityLabel="Open Plan and Visits"
-          >
-            <View style={[styles.workspaceIconBox, { backgroundColor: colors.purplePastel }]}>
-              <Feather name="calendar" size={22} color={colors.purple} />
-            </View>
-            <Text style={styles.workspaceCardTitle}>Visits & Plan</Text>
-            <Text style={styles.workspaceCardSubtitle}>Daily schedule</Text>
+            <Text style={styles.workspaceCardSubtitle}>Assignments & follow-ups</Text>
           </TouchableOpacity>
         </View>
 

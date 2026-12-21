@@ -1,5 +1,15 @@
 # Changelog - Mediate Healthcare MR Mobile App
 
+## [Removal] - Daily Visits & Plan removed (2026-12-21)
+
+### Removed
+- `PlanVisitsScreen`, the Plan tab, `Visits`/`Plan` aliases, `TodayPlan`/`PlanVisit` routes, `initialPlannedVisitId`, the Home plan tiles and the "My visits" drawer item; unrouted `MrDashboardScreen` and its two cards.
+
+### Changed
+- Tasks screen: new "Follow-ups" chip lists own DCR follow-ups with Mark done.
+- Home call target comes from `kpis.visits_target`; the punch-out sheet uses the IST date.
+- See `project-docs/DAILY_PLAN_REMOVAL_REPORT.md`.
+
 ## [Phase 7] - Reports Engine with View, Filters, & Download (2026-10-05)
 
 ### Added

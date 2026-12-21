@@ -136,7 +136,6 @@ export function StockistVisitScreen() {
         dcr_date: getTodayDateIST(),
         customer_type: "STOCKIST",
         stockist_id: selectedStockist.id,
-        planned_visit_id: route.params?.initialPlannedVisitId || null,
         // Only a Group Call can be joined by the Manager; Regular and Reminder calls are made alone
         ...workingWithPayload(selectedVisitType === "GROUP" ? workingWith : null),
         call_purpose: selectedVisitType,

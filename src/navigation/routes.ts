@@ -16,8 +16,6 @@ export const ROUTES = {
   MrActivityDetail: "MrActivityDetail",
   CheckIn: "CheckIn",
   AttendanceHistory: "AttendanceHistory",
-  TodayPlan: "TodayPlan",
-  PlanVisit: "PlanVisit",
   Customers: "Customers",
   CustomerDetail: "CustomerDetail",
   CustomerForm: "CustomerForm",
