@@ -20,6 +20,8 @@ import { colors, radii, spacing, typography, shadows } from "../../../theme";
 import { validateDateRange, validateIsoDate } from "../../../shared/utils/validation";
 import { SkeletonGroup, SkeletonStatGrid } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
+import { getTodayDateIST } from "../../../shared/utils/date";
+import { countLeaveDays } from "../utils/leaveDays";
 
 const LEAVE_TYPES: Array<{
   key: "CASUAL" | "SICK" | "EARNED";
@@ -34,7 +36,7 @@ const LEAVE_TYPES: Array<{
 export function ApplyLeaveScreen() {
   const { inset: keyboardInset, onLayout: onKeyboardLayout } = useKeyboardInset();
   const navigation = useNavigation();
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = getTodayDateIST();
   const [balance, setBalance] = useState<LeaveBalanceDto | null>(null);
   const [isLoadingBalance, setIsLoadingBalance] = useState<boolean>(true);
 
@@ -42,7 +44,6 @@ export function ApplyLeaveScreen() {
   const [startDate, setStartDate] = useState<string>(todayStr);
   const [endDate, setEndDate] = useState<string>(todayStr);
   const [isHalfDay, setIsHalfDay] = useState<boolean>(false);
-  const [daysCount, setDaysCount] = useState<string>("1.0");
   const [reason, setReason] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -64,21 +65,13 @@ export function ApplyLeaveScreen() {
 
   const handleHalfDayToggle = (val: boolean) => {
     setIsHalfDay(val);
-    if (val) {
-      setDaysCount("0.5");
-      setEndDate(startDate);
-    } else {
-      setDaysCount("1.0");
-    }
+    if (val) setEndDate(startDate);
   };
 
-  const handleSubmit = async () => {
-    const days = parseFloat(daysCount);
-    if (isNaN(days) || days <= 0) {
-      AppAlert.alert("Invalid Days", "Please specify a valid number of leave days.");
-      return;
-    }
+  // The server counts the days (calendar days, Sundays included); the form only shows the same count.
+  const days = countLeaveDays(startDate, endDate, isHalfDay);
 
+  const handleSubmit = async () => {
     if (!validateIsoDate(startDate, { required: true }) || !validateIsoDate(endDate, { required: true })) {
       AppAlert.alert("Invalid Dates", "Please provide valid start and end dates in YYYY-MM-DD format.");
       return;
@@ -100,7 +93,7 @@ export function ApplyLeaveScreen() {
         leave_type: leaveType,
         start_date: startDate.trim(),
         end_date: endDate.trim(),
-        days_count: days,
+        days_count: days ?? 1,
         reason: reason.trim(),
         client_uuid: `leave-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       });
@@ -277,19 +270,12 @@ export function ApplyLeaveScreen() {
           {/* Days Count */}
           {!isHalfDay && (
             <View style={styles.fieldBlock}>
-              <Text style={styles.label}>
-                Total Days <Text style={styles.required}>*</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
+              <Text style={styles.label}>Total Days</Text>
+              <View style={styles.inputWrapper} accessibilityLabel={`Total days ${days ?? "not set"}`}>
                 <Feather name="clock" size={16} color={colors.textMuted} />
-                <TextInput
-                  style={styles.textInput}
-                  value={daysCount}
-                  onChangeText={setDaysCount}
-                  placeholder="1.0"
-                  placeholderTextColor={colors.textFaint}
-                  keyboardType="numeric"
-                />
+                <Text style={styles.textInput}>
+                  {days === null ? "Enter valid dates" : `${days} day(s), counted from the dates`}
+                </Text>
               </View>
             </View>
           )}

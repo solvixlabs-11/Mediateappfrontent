@@ -9869,6 +9869,12 @@ export interface components {
         RestoreVisitsResponse: {
             /** Restored Count */
             restored_count: number;
+            /**
+             * Skipped Expired
+             * @description Visits not restored: deleted more than 30 days ago
+             * @default 0
+             */
+            skipped_expired: number;
             /** Follow Ups Restored */
             follow_ups_restored: number;
             /** Message */

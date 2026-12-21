@@ -158,7 +158,9 @@ export function DcrFormScreen() {
         response.is_geofence_verified ? "DCR Verified" : "DCR Recorded",
         response.is_geofence_verified
           ? "Visit submitted and server geofence verified successfully!"
-          : "Visit submitted. (Outside customer geofence radius).",
+          : response.distance_to_customer_meters == null
+            ? "Visit submitted. Location not checked: this customer has no saved location."
+            : "Visit submitted. (Outside customer geofence radius).",
         [
           {
             text: "OK",
