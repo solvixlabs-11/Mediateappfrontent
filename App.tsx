@@ -32,7 +32,7 @@ const queryClient = new QueryClient({
 });
 
 export default function App() {
-  const initializeAuth = useAuthStore((s) => s.initializeAuth);
+  const bootstrapAuth = useAuthStore((s) => s.bootstrap);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [showSplash, setShowSplash] = useState(true);
 
@@ -50,11 +50,12 @@ export default function App() {
       console.error("Failed to initialize SQLite:", err);
     });
 
-    // Restore authentication session from SecureStore
-    initializeAuth().catch((err) => {
+    // Decide the sign-in screen from what is stored on this phone. The app is never entered here: a stored
+    // session always goes through the MPIN screen first, which then checks the session with the server.
+    bootstrapAuth().catch((err) => {
       console.error("Failed to initialize Auth:", err);
     });
-  }, [initializeAuth]);
+  }, [bootstrapAuth]);
 
   if (showSplash) {
     return (

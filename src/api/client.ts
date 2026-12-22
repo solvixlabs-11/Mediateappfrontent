@@ -1,34 +1,123 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { secureStorage } from "../shared/services/secureStore";
 import { useAuthStore } from "../features/auth/store";
+import { markSessionError, type SessionRefreshOutcome } from "./sessionErrors";
 
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:8000";
 
+export const REQUEST_TIMEOUT_MS = 15000;
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: REQUEST_TIMEOUT_MS,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Single-flight refresh token promise
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (err: unknown) => void;
-}> = [];
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else if (token) {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
+// Outcome markers live in sessionErrors.ts (no imports), so the auth store can read them without an import cycle.
+export { isSessionEnded, isSessionRefreshDeferred } from "./sessionErrors";
+export type { SessionRefreshOutcome } from "./sessionErrors";
+const mark = markSessionError;
+
+/**
+ * Only a definite answer from the server ends the session. A failure without a response (no internet, timeout,
+ * DNS, connection reset) or a temporary server condition says nothing about the token, so it must not sign the
+ * user out. Any other 4xx from /auth/refresh is the server rejecting the token (401 invalid / expired / reused,
+ * 403 account deactivated, 400/422 malformed) and does end it.
+ */
+export function classifyRefreshFailure(err: unknown): SessionRefreshOutcome {
+  if (!axios.isAxiosError(err)) return "deferred"; // a local failure, not a server verdict
+  const status = err.response?.status;
+  if (status === undefined) return "deferred";
+  if (status >= 500 || status === 408 || status === 429) return "deferred";
+  return "ended";
+}
+
+/**
+ * Routes whose 401 must never trigger a refresh: login and refresh themselves, and logout. Logout runs while a
+ * session is being ended (often with an expired access token); refreshing for it would deadlock or loop.
+ * Matched exactly so that /auth/logout-all (a normal signed-in call) still refreshes.
+ */
+function isAuthRoute(url?: string): boolean {
+  if (!url) return false;
+  const path = url.split("?")[0];
+  return path.includes("/auth/login") || path.includes("/auth/refresh") || /\/auth\/logout$/.test(path);
+}
+
+function sentBearer(config: InternalAxiosRequestConfig): string | null {
+  const header = config.headers?.Authorization;
+  if (typeof header !== "string" || !header.startsWith("Bearer ")) return null;
+  return header.slice("Bearer ".length);
+}
+
+// Single flight: every 401 that arrives while a refresh is running waits for that same refresh.
+let refreshInFlight: Promise<string> | null = null;
+
+async function performRefresh(): Promise<string> {
+  let refreshToken: string | null;
+  try {
+    // Strict read: a keystore failure must not be mistaken for "no refresh token" (that would sign the user out).
+    refreshToken = await secureStorage.getRefreshTokenStrict();
+  } catch (err) {
+    console.warn("[auth] token refresh deferred: secure storage unreadable, session kept");
+    throw mark(err, "deferred");
+  }
+  if (!refreshToken) {
+    // Nothing to refresh with: there is no session to keep.
+    console.warn("[auth] token refresh impossible: no refresh token stored, session ended");
+    await useAuthStore.getState().logout("no_refresh_token");
+    throw mark(new Error("No refresh token stored"), "ended");
+  }
+
+  let data: { access_token?: unknown; refresh_token?: unknown };
+  try {
+    // Plain axios (not apiClient), so the refresh itself never passes through this interceptor.
+    // Bounded like every other API call, so a stalled connection cannot hold the queued requests forever.
+    const res = await axios.post(
+      `${API_BASE_URL}/api/v1/auth/refresh`,
+      { refresh_token: refreshToken },
+      { timeout: REQUEST_TIMEOUT_MS },
+    );
+    data = res.data ?? {};
+  } catch (err) {
+    const outcome = classifyRefreshFailure(err);
+    // Diagnostics only: the outcome, HTTP status and error code. Never the tokens or the response body.
+    const status = axios.isAxiosError(err) ? err.response?.status ?? "none" : "none";
+    const code = axios.isAxiosError(err) ? err.code ?? "none" : "local";
+    console.warn(`[auth] token refresh ${outcome === "ended" ? "rejected, session ended" : "deferred, session kept"} (status=${status}, code=${code})`);
+    // Logout runs once per refresh, here, not once per queued request.
+    if (outcome === "ended") await useAuthStore.getState().logout("refresh_rejected");
+    throw mark(err, outcome);
+  }
+
+  if (typeof data.access_token !== "string" || !data.access_token) {
+    // A 2xx without a token is a server fault, not a verdict on the session.
+    throw mark(new Error("Refresh response had no access token"), "deferred");
+  }
+  await secureStorage.setAccessToken(data.access_token);
+  if (typeof data.refresh_token === "string" && data.refresh_token) {
+    await secureStorage.setRefreshToken(data.refresh_token);
+  }
+  console.info("[auth] token refresh succeeded");
+  return data.access_token;
+}
+
+function refreshAccessToken(): Promise<string> {
+  if (!refreshInFlight) {
+    refreshInFlight = performRefresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+/** Test hook. */
+export function __resetRefreshStateForTests(): void {
+  refreshInFlight = null;
+}
 
 // Request interceptor: attach bearer token
 apiClient.interceptors.request.use(
@@ -42,76 +131,42 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: single-flight refresh on 401
+// Response interceptor: one refresh per 401, shared by concurrent requests, at most one retry per request.
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
-
-    const isAuthRoute =
-      originalRequest?.url?.includes("/auth/login") ||
-      originalRequest?.url?.includes("/auth/refresh");
+    const originalRequest = error.config as RetriableConfig | undefined;
+    if (!originalRequest) return Promise.reject(error);
+    const authRoute = isAuthRoute(originalRequest.url);
 
     // Immediately terminate session + clear MPIN if account is deactivated/locked on server
-    if (error.response?.status === 403 && !isAuthRoute) {
+    if (error.response?.status === 403 && !authRoute) {
       const detail = String((error.response?.data as { detail?: string })?.detail || "").toLowerCase();
       if (detail.includes("deactivated") || detail.includes("locked")) {
         await secureStorage.clearMpin();
-        await useAuthStore.getState().logout();
+        await useAuthStore.getState().logout("account_blocked");
         return Promise.reject(error);
       }
     }
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
-      if (isRefreshing) {
-        return new Promise<string>((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-            }
-            return apiClient(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
+    if (error.response?.status === 401 && !originalRequest._retry && !authRoute) {
+      // Marked before anything else: a second 401 on the retried request is returned to the caller, never
+      // refreshed again, so a token the server keeps refusing cannot cause a loop.
       originalRequest._retry = true;
-      isRefreshing = true;
 
-      const refreshToken = await secureStorage.getRefreshToken();
-      if (!refreshToken) {
-        isRefreshing = false;
-        await useAuthStore.getState().logout();
-        return Promise.reject(error);
-      }
-
-      try {
-        const refreshResponse = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, {
-          refresh_token: refreshToken,
-        });
-
-        const { access_token, refresh_token: newRefreshToken } = refreshResponse.data;
-        await secureStorage.setAccessToken(access_token);
-        if (newRefreshToken) {
-          await secureStorage.setRefreshToken(newRefreshToken);
+      // This request may have left with an access token that a concurrent refresh has since replaced.
+      // Retry it with the current token instead of rotating the refresh token again.
+      const current = await secureStorage.getAccessToken();
+      const sent = sentBearer(originalRequest);
+      if (!(current && sent && current !== sent)) {
+        try {
+          await refreshAccessToken();
+        } catch (refreshErr) {
+          return Promise.reject(refreshErr);
         }
-
-        processQueue(null, access_token);
-
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${access_token}`;
-        }
-        return apiClient(originalRequest);
-      } catch (refreshErr) {
-        processQueue(refreshErr, null);
-        await useAuthStore.getState().logout();
-        return Promise.reject(refreshErr);
-      } finally {
-        isRefreshing = false;
       }
+      // The request interceptor attaches the newest stored access token to the retry.
+      return apiClient(originalRequest);
     }
 
     return Promise.reject(error);

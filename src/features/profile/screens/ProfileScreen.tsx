@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
 import { API_BASE_URL } from "../../../api/client";
 import { ROUTES } from "../../../navigation/routes";
 import { authApi } from "../../auth/api/authApi";
@@ -82,12 +81,9 @@ export function ProfileScreen() {
   }, []);
 
   const handlePickImage = async () => {
-    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permissionResult.granted) {
-      AppAlert.alert("Permission Required", "Camera roll access is needed to upload a photo.");
-      return;
-    }
-
+    // No gallery permission is requested: the system photo picker (Android) and PHPicker (iOS) need none.
+    // Asking for it broke this flow on Android 12 and older, where it requests WRITE_EXTERNAL_STORAGE,
+    // which app.json blocks, so Android refused silently and the picker never opened.
     // Gallery → in-app editor (square crop by default; "Choose another" re-opens the gallery).
     const photo = await pickGalleryPhoto({ defaultAspect: "1:1", aspects: ["1:1", "original", "free"], title: "Profile photo" });
 

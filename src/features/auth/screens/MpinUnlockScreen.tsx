@@ -30,12 +30,14 @@ export const MpinUnlockScreen: React.FC<MpinUnlockScreenProps> = ({
   isBiometricAvailable = true,
 }) => {
   const user = useAuthStore((s) => s.user);
+  const lockedProfile = useAuthStore((s) => s.lockedProfile);
   const [pin, setPin] = useState("");
   const [hasError, setHasError] = useState(false);
 
-  // Compute initials and first name dynamically from existing user state
-  const fullName = user?.fullName || "User";
-  const firstName = fullName.split(" ")[0];
+  // The server-confirmed user is not loaded yet on this screen; the name saved with the session is.
+  const shownUser = user ?? lockedProfile;
+  const fullName = (shownUser?.fullName || "").trim();
+  const firstName = fullName.split(" ")[0] || "";
   const initials = fullName
     .split(" ")
     .map((n) => n[0])
@@ -44,7 +46,7 @@ export const MpinUnlockScreen: React.FC<MpinUnlockScreenProps> = ({
     .join("")
     .toUpperCase() || "MR";
 
-  const territoryOrRole = `${user?.role || "MR"}`;
+  const territoryOrRole = `${shownUser?.role || "MR"}`;
 
   const handlePressDigit = async (digit: string) => {
     if (pin.length >= 4) return;
@@ -64,7 +66,7 @@ export const MpinUnlockScreen: React.FC<MpinUnlockScreenProps> = ({
         }
       } else {
         // Clearly marked stub handler (UI-only implementation)
-        console.log("[STUB] MPIN entered:", newPin);
+        console.log("[STUB] MPIN entered"); // never log the PIN itself: release builds write console output to logcat
       }
     }
   };
@@ -118,7 +120,7 @@ export const MpinUnlockScreen: React.FC<MpinUnlockScreenProps> = ({
         </View>
 
         {/* Welcome Back & Subtitle */}
-        <Text style={styles.welcomeTitle}>Welcome back, {firstName}</Text>
+        <Text style={styles.welcomeTitle}>{firstName ? `Welcome back, ${firstName}` : "Welcome back"}</Text>
         <Text style={styles.userSubtitle}>{territoryOrRole}</Text>
       </LinearGradient>
 

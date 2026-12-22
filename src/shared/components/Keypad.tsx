@@ -65,18 +65,17 @@ export const Keypad: React.FC<KeypadProps> = ({
           <Text style={styles.digitText}>0</Text>
         </TouchableOpacity>
 
-        <View style={styles.bottomKeyContainer}>
-          <TouchableOpacity
-            style={styles.key}
-            onPress={onPressDelete}
-            disabled={disabled}
-            activeOpacity={0.65}
-            accessibilityRole="button"
-            accessibilityLabel="Delete digit"
-          >
-            <Ionicons name="backspace-outline" size={24} color={colors.navy} />
-          </TouchableOpacity>
-        </View>
+        {/* A direct row child like the 0 key, so it gets the same full key width. */}
+        <TouchableOpacity
+          style={styles.key}
+          onPress={onPressDelete}
+          disabled={disabled}
+          activeOpacity={0.65}
+          accessibilityRole="button"
+          accessibilityLabel="Delete digit"
+        >
+          <Ionicons name="backspace-outline" size={26} color={colors.navy} />
+        </TouchableOpacity>
       </View>
     </View>
   );

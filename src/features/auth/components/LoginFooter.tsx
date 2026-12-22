@@ -1,10 +1,12 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { colors, typography } from "../../../theme";
 
-/** Small footer under the sign-in sheet. */
+/** Footer under the sign-in card. */
 export const LoginFooter: React.FC = () => (
   <View style={styles.footer}>
+    <Feather name="shield" size={12} color={colors.textFaint} />
     <Text style={styles.text}>Secure sign-in · Mediate Healthcare</Text>
   </View>
 );
@@ -12,10 +14,11 @@ export const LoginFooter: React.FC = () => (
 const styles = StyleSheet.create({
   footer: {
     flexGrow: 1,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "flex-end",
-    paddingVertical: 20,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "center",
+    paddingTop: 24,
+    paddingBottom: 20,
   },
-  text: { ...typography.caption, color: colors.textFaint, fontSize: 11 },
+  text: { ...typography.caption, color: colors.textFaint, fontSize: 11, marginLeft: 6 },
 });

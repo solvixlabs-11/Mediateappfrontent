@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { colors, radii, typography } from "../../../theme";
 import { TextField } from "../../../shared/components/TextField";
@@ -14,6 +14,13 @@ export interface LoginFormProps {
   mobileError?: string | null;
   isLoading: boolean;
   errorMessage: string | null;
+  /** Why the user is on this page (e.g. the session ended). */
+  notice?: string | null;
+  /** The server could not be reached. */
+  serverOffline?: boolean;
+  onRetryServer?: () => void;
+  /** Present when a session with an MPIN is stored on this phone: offers to go back to the MPIN screen. */
+  onUseMpin?: () => void;
   onSubmit: () => void;
 }
 
@@ -27,143 +34,189 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   mobileError,
   isLoading,
   errorMessage,
+  notice,
+  serverOffline,
+  onRetryServer,
+  onUseMpin,
   onSubmit,
 }) => {
   const mobileRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   return (
-    <View style={styles.sheetContainer}>
-      <Text style={styles.sheetTitle}>Sign in</Text>
+    <View style={styles.sheet}>
+      <View style={styles.header}>
+        <View style={styles.headerIcon}>
+          <Feather name="log-in" size={20} color={colors.brandBlue} />
+        </View>
+        <View style={styles.headerText}>
+          <Text style={styles.title}>Sign in</Text>
+          <Text style={styles.subtitle}>Use the registration code and mobile number registered with your company.</Text>
+        </View>
+      </View>
 
-      {/* Registration Code */}
+      {notice ? (
+        <View style={[styles.banner, styles.bannerInfo]}>
+          <Feather name="info" size={16} color={colors.brandBlue} />
+          <Text style={[styles.bannerText, { color: colors.brandBlue }]}>{notice}</Text>
+        </View>
+      ) : null}
+
+      {serverOffline ? (
+        <View style={[styles.banner, styles.bannerWarning]}>
+          <Feather name="wifi-off" size={16} color={colors.warning} />
+          <Text style={[styles.bannerText, { color: colors.textInk }]}>Can't reach the Mediate server.</Text>
+          {onRetryServer ? (
+            <TouchableOpacity onPress={onRetryServer} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.bannerAction}>Retry</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+
       <TextField
-        label="REGISTRATION CODE"
+        label="Registration code"
         value={regCode}
         onChangeText={(t: string) => setRegCode(t.toUpperCase().replace(/\s/g, ""))}
-        placeholder="e.g. MED01"
         autoCapitalize="characters"
         autoCorrect={false}
+        autoComplete="off"
         maxLength={20}
         returnKeyType="next"
         blurOnSubmit={false}
         onSubmitEditing={() => mobileRef.current?.focus()}
         error={regCodeError}
+        accessibilityLabel="Registration code"
+        placeholder="REG CODE"
         leadingIcon={<Feather name="hash" size={19} color={colors.textFaint} />}
       />
 
-      {/* Registered Mobile Number */}
       <TextField
         ref={mobileRef}
-        label="REGISTERED MOBILE NUMBER"
+        label="Registered mobile number"
         value={mobile}
         onChangeText={setMobile}
-        placeholder="10-digit mobile number"
         isMobile
         returnKeyType="done"
         onSubmitEditing={onSubmit}
         error={mobileError}
+        accessibilityLabel="Registered mobile number"
+        placeholder="MOBILE NO"
         leadingIcon={<Feather name="smartphone" size={19} color={colors.textFaint} />}
       />
 
       <Text style={styles.helpText}>Don't know your code? Ask your manager or admin.</Text>
 
-      {/* Inline Error Message */}
       {errorMessage ? (
-        <View style={styles.errorBanner}>
+        <View style={[styles.banner, styles.bannerError]}>
           <Feather name="alert-circle" size={16} color={colors.danger} />
-          <Text style={styles.errorBannerText}>{errorMessage}</Text>
+          <Text style={[styles.bannerText, { color: colors.danger }]}>{errorMessage}</Text>
         </View>
       ) : null}
 
-      {/* Sign in Button */}
-      <PrimaryButton
-        title="Sign in"
-        onPress={onSubmit}
-        isLoading={isLoading}
-        variant="navy"
-        style={styles.signInButton}
-      />
+      <PrimaryButton title="Sign in" onPress={onSubmit} isLoading={isLoading} variant="navy" />
 
-      {/* First Time Only Divider */}
-      <View style={styles.dividerRow}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>first time only</Text>
-        <View style={styles.dividerLine} />
-      </View>
-
-      <Text style={styles.firstTimeNote}>
-        After your first sign in you will create a 4-digit MPIN for{"\n"}faster, secure access.
-      </Text>
+      {onUseMpin ? (
+        <PrimaryButton title="Unlock with MPIN" onPress={onUseMpin} variant="outline" style={styles.secondaryButton} />
+      ) : (
+        <View style={styles.mpinNote}>
+          <Feather name="lock" size={14} color={colors.textMuted} />
+          <Text style={styles.mpinNoteText}>
+            After your first sign-in you'll create a 4-digit MPIN for quick, secure access.
+          </Text>
+        </View>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  sheetContainer: {
+  sheet: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    marginTop: -32,
-    paddingTop: 28,
-    paddingHorizontal: 24,
-    paddingBottom: 16,
+    borderRadius: radii.sheet,
+    marginTop: -44,
+    marginHorizontal: 16,
+    paddingTop: 24,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+    shadowColor: colors.navy,
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 6,
   },
-  sheetTitle: {
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginBottom: 20,
+  },
+  headerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.bluePastel,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
+  },
+  headerText: { flex: 1 },
+  title: {
     ...typography.title,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "800",
     color: colors.textInk,
-    marginBottom: 20,
+  },
+  subtitle: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
+  },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: radii.md,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 16,
+  },
+  bannerInfo: { backgroundColor: colors.bluePastel },
+  bannerWarning: { backgroundColor: colors.warningPastel },
+  bannerError: { backgroundColor: colors.dangerPastel, marginTop: 4 },
+  bannerText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    marginLeft: 10,
+  },
+  bannerAction: {
+    color: colors.brandBlue,
+    fontSize: 13,
+    fontWeight: "700",
+    marginLeft: 12,
   },
   helpText: {
     ...typography.caption,
     color: colors.textMuted,
     fontSize: 12,
-    textAlign: "right",
-    marginBottom: 20,
     marginTop: -4,
+    marginBottom: 20,
   },
-  errorBanner: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    backgroundColor: colors.dangerPastel,
-    borderRadius: radii.md,
-    padding: 12,
-    marginTop: 4,
-    marginBottom: 12,
+  secondaryButton: {
+    marginTop: 12,
   },
-  errorBannerText: {
-    color: colors.danger,
-    fontSize: 13,
-    lineHeight: 19,
-    marginLeft: 10,
-    flex: 1,
-  },
-  signInButton: {
-    marginTop: 4,
-  },
-  dividerRow: {
+  mpinNote: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 24,
-    marginBottom: 12,
+    justifyContent: "center",
+    marginTop: 20,
+    paddingHorizontal: 8,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.border,
-  },
-  dividerText: {
-    ...typography.caption,
-    color: colors.textFaint,
-    marginHorizontal: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  firstTimeNote: {
+  mpinNoteText: {
     ...typography.caption,
     color: colors.textMuted,
-    textAlign: "center",
     lineHeight: 18,
+    marginLeft: 8,
+    flexShrink: 1,
   },
 });

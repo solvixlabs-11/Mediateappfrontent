@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -10,7 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { useLogin } from "../hooks/useLogin";
 import { useToastStore } from "../../../shared/components/Toast";
 import { colors } from "../../../theme";
-import { API_BASE_URL, apiClient } from "../../../api/client";
+import { apiClient } from "../../../api/client";
 import { LoginHeroBanner } from "../components/LoginHeroBanner";
 import { LoginForm } from "../components/LoginForm";
 import { LoginFooter } from "../components/LoginFooter";
@@ -21,148 +22,142 @@ import { secureStorage } from "../../../shared/services/secureStore";
 import { useAuthStore } from "../store";
 import { INDIAN_MOBILE_REGEX } from "../../../shared/utils/validation";
 
-// Same shape the backend accepts: MED + number (MED01, med1, MED-001 are all fine).
+// Same shape the backend accepts: MED + number (MED12, med12, MED-012 are all fine).
 const REG_CODE_REGEX = /^MED-?\d+$/i;
 
-type AuthScreenMode = "login" | "mpin_unlock" | "create_mpin" | "first_sync";
-
-/** The single sign-in screen for Admin, Manager and MR (Registration Code + mobile number). */
+/**
+ * Sign-in for Admin, Manager and MR. Which screen shows is decided by the auth store (see AuthPhase):
+ * login -> create MPIN -> first sync -> app, and on later starts: MPIN unlock -> app.
+ */
 export const LoginScreen: React.FC = () => {
-  const [mode, setMode] = useState<AuthScreenMode>("login");
+  const phase = useAuthStore((s) => s.phase);
+  const hasMpinSession = useAuthStore((s) => s.hasMpinSession);
+  const notice = useAuthStore((s) => s.notice);
+  const setPhase = useAuthStore((s) => s.setPhase);
+  const clearNotice = useAuthStore((s) => s.clearNotice);
+
   const [regCode, setRegCode] = useState("");
   const [mobile, setMobile] = useState("");
   const [regCodeError, setRegCodeError] = useState<string | null>(null);
   const [mobileError, setMobileError] = useState<string | null>(null);
-
   const [isServerOnline, setIsServerOnline] = useState<boolean | null>(null);
 
   const { login, clearError, isLoading, errorMessage } = useLogin();
   const showToast = useToastStore((s: { showToast: any }) => s.showToast);
 
-  // Check if an MPIN exists alongside an active stored session
-  useEffect(() => {
-    const checkMpinSession = async () => {
-      const [storedPin, accessToken, refreshToken] = await Promise.all([
-        secureStorage.getMpin(),
-        secureStorage.getAccessToken(),
-        secureStorage.getRefreshToken(),
-      ]);
-      if (storedPin && storedPin.length === 4 && (accessToken || refreshToken)) {
-        setMode("mpin_unlock");
-      }
-    };
-    void checkMpinSession();
-  }, []);
+  // Probe the backend so the login page can say when the server cannot be reached.
+  const probeServer = async (announce: boolean) => {
+    try {
+      await apiClient.get("/api/v1/health");
+      setIsServerOnline(true);
+      if (announce) showToast("Connected to the Mediate server.", "success");
+    } catch {
+      setIsServerOnline(false);
+      if (announce) showToast("Can't reach the Mediate server. Check your internet connection.", "error");
+    }
+  };
 
-  // Probe the backend once so the hero banner can show online/offline
   useEffect(() => {
-    let isMounted = true;
-    apiClient
-      .get("/api/v1/health")
-      .then(() => isMounted && setIsServerOnline(true))
-      .catch(() => isMounted && setIsServerOnline(false));
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    if (phase === "login") void probeServer(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   const handleFormLogin = async () => {
     const code = regCode.trim();
     let codeErr: string | null = null;
     let mobileErr: string | null = null;
     if (!code) codeErr = "Enter your registration code";
-    else if (!REG_CODE_REGEX.test(code)) codeErr = "Code looks like MED01";
+    else if (!REG_CODE_REGEX.test(code)) codeErr = "Enter a valid registration code (MED followed by numbers)";
     if (!mobile) mobileErr = "Enter your registered mobile number";
     else if (!INDIAN_MOBILE_REGEX.test(mobile)) mobileErr = "Enter a valid 10-digit mobile number";
     setRegCodeError(codeErr);
     setMobileError(mobileErr);
     if (codeErr || mobileErr) return;
 
-    const success = await login({ reg_code: code, mobile });
-
-    if (success) {
-      // First sign-in on this phone creates the MPIN; later ones go straight to sync
-      const storedPin = await secureStorage.getMpin();
-      setMode(storedPin ? "first_sync" : "create_mpin");
+    clearNotice();
+    // Signing in needs the server. Check first, so a stored session is never ended for a sign-in that cannot work.
+    try {
+      await apiClient.get("/api/v1/health");
+      setIsServerOnline(true);
+    } catch {
+      setIsServerOnline(false);
+      showToast("Can't reach the Mediate server. Check your internet connection and try again.", "error");
+      return;
     }
+    // One active session per account: end the session still stored on this phone first, otherwise the server
+    // refuses the new sign-in as "already active on another device".
+    if (hasMpinSession || (await secureStorage.getRefreshToken())) {
+      await useAuthStore.getState().logout("switch_account");
+    }
+    // On success the store moves on to MPIN creation (new MPIN) or first sync (this account's MPIN is kept).
+    await login({ reg_code: code, mobile });
   };
 
-  const toLogin = () => {
+  const backToMpin = () => {
     clearError();
-    setMode("login");
+    setPhase("mpin_unlock");
   };
 
   const handleMpinCreated = async (pin: string) => {
-    await secureStorage.setMpin(pin);
-    showToast("MPIN created successfully! Setting up workspace...", "success");
-    setMode("first_sync");
+    const { user, lockedProfile } = useAuthStore.getState();
+    await secureStorage.setMpin(pin, user?.id ?? lockedProfile?.id);
+    if (user) {
+      // Fresh code sign-in: download the workspace, then enter.
+      showToast("MPIN created. Setting up your workspace...", "success");
+      setPhase("first_sync");
+      return;
+    }
+    // A stored session that had no MPIN yet: confirm it with the server now.
+    const result = await useAuthStore.getState().initializeAuth();
+    if (result === "authenticated") {
+      showToast("MPIN created.", "success");
+    } else if (result === "unreachable") {
+      showToast("MPIN created. Can't reach the server right now: unlock with your MPIN when you are online.", "warning");
+      useAuthStore.setState({ hasMpinSession: true });
+      setPhase("mpin_unlock");
+    }
+    // signed_out: the store already shows the login page with the reason.
   };
 
   const handleMpinUnlockComplete = async (enteredPin: string): Promise<boolean> => {
     const storedPin = await secureStorage.getMpin();
     if (!storedPin || enteredPin !== storedPin) {
-      showToast("Incorrect MPIN. Please try again or sign in with your code.", "error");
+      showToast("Incorrect MPIN. Please try again.", "error");
       return false;
     }
 
-    const [accessToken, refreshToken] = await Promise.all([
-      secureStorage.getAccessToken(),
-      secureStorage.getRefreshToken(),
-    ]);
-
-    if (!accessToken && !refreshToken) {
-      await secureStorage.clearMpin();
-      showToast("Session expired or account signed out. Please sign in with your registration code and mobile.", "warning");
-      setMode("login");
+    const result = await useAuthStore.getState().initializeAuth();
+    if (result === "authenticated") return true;
+    if (result === "unreachable") {
+      // No answer from the server: the session and MPIN are kept, the user just tries again when online.
+      showToast("Can't reach the server. Check your internet connection and try again. You are still signed in.", "warning");
       return false;
     }
-
-    await useAuthStore.getState().initializeAuth();
-    if (useAuthStore.getState().isAuthenticated) {
-      showToast("MPIN verified successfully!", "success");
-      return true;
-    }
-
-    // The server ended this session (logout elsewhere, admin revoke, deactivation)
-    await secureStorage.clearMpin();
+    // signed_out: the server ended this session (logout elsewhere, admin revoke, deactivation). The store has
+    // switched to the login page with an explanation; this account's MPIN is kept for after it signs in again.
     showToast("Your session has ended. Please sign in again.", "error");
-    toLogin();
     return false;
   };
 
-  const handleFirstSyncComplete = () => {
-    // Sync complete, AppTabs are displayed automatically via isAuthenticated store
-    showToast("Workspace ready!", "success");
-  };
+  if (phase === "booting") {
+    return (
+      <View style={[styles.container, styles.center]}>
+        <StatusBar style="light" />
+        <ActivityIndicator color={colors.textLight} />
+      </View>
+    );
+  }
 
-  const checkServerHealth = async () => {
-    try {
-      await apiClient.get("/api/v1/health");
-      setIsServerOnline(true);
-      showToast("Server is connected and operational", "success");
-    } catch {
-      try {
-        await apiClient.get("/health");
-        setIsServerOnline(true);
-        showToast("Server is connected and operational", "success");
-      } catch (err: any) {
-        const errDetail = err?.message || err?.code || "Unreachable";
-        setIsServerOnline(false);
-        showToast(`Cannot reach ${API_BASE_URL} (${errDetail})`, "error");
-      }
-    }
-  };
-
-  // Render MPIN Unlock Screen (Screenshot 3)
-  if (mode === "mpin_unlock") {
+  if (phase === "mpin_unlock") {
     return (
       <MpinUnlockScreen
         onComplete={handleMpinUnlockComplete}
-        onUsePassword={toLogin}
+        onUsePassword={() => setPhase("login")}
         onForgot={async () => {
+          // The MPIN is the only way into the stored session: forgetting it means signing in again with the code.
           await secureStorage.clearMpin();
-          showToast("Sign in with your registration code and mobile to set a new MPIN.", "info");
-          setMode("login");
+          await useAuthStore.getState().logout("forgot_mpin");
+          showToast("Sign in with your registration code and mobile number, then create a new MPIN.", "info");
         }}
         // Biometric unlock is not implemented, so the fingerprint key stays hidden.
         isBiometricAvailable={false}
@@ -170,29 +165,40 @@ export const LoginScreen: React.FC = () => {
     );
   }
 
-  if (mode === "create_mpin") {
-    return <CreateMpinScreen onBack={toLogin} onMpinCreated={handleMpinCreated} />;
+  if (phase === "create_mpin") {
+    return (
+      <CreateMpinScreen
+        onBack={() => {
+          // Leaving MPIN setup signs out, so the session is never left on the phone without an MPIN.
+          void useAuthStore.getState().logout("mpin_setup_cancelled");
+        }}
+        onMpinCreated={handleMpinCreated}
+      />
+    );
   }
 
-  if (mode === "first_sync") {
-    return <FirstSyncScreen onComplete={handleFirstSyncComplete} />;
+  if (phase === "first_sync") {
+    return (
+      <FirstSyncScreen
+        onComplete={() => {
+          useAuthStore.getState().enterApp();
+          showToast("Workspace ready!", "success");
+        }}
+      />
+    );
   }
 
-  // Render Sign In Screen: Registration Code + registered mobile (Screenshot 1)
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.keyboardView}
-      >
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.keyboardView}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          <LoginHeroBanner isServerOnline={isServerOnline} onCheckServer={checkServerHealth} />
+          <LoginHeroBanner />
 
           <LoginForm
             regCode={regCode}
@@ -209,6 +215,10 @@ export const LoginScreen: React.FC = () => {
             mobileError={mobileError}
             isLoading={isLoading}
             errorMessage={errorMessage}
+            notice={notice}
+            serverOffline={isServerOnline === false}
+            onRetryServer={() => void probeServer(true)}
+            onUseMpin={hasMpinSession ? backToMpin : undefined}
             onSubmit={handleFormLogin}
           />
 
@@ -222,7 +232,11 @@ export const LoginScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.background,
+  },
+  center: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   keyboardView: {
     flex: 1,
