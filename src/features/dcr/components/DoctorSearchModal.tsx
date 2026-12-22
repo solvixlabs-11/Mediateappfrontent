@@ -44,6 +44,13 @@ export function DoctorSearchModal({
 
           <FlatList
             data={doctors}
+            ListEmptyComponent={
+              <Text style={styles.emptyText}>
+                {searchQuery.trim()
+                  ? `No doctor matches "${searchQuery.trim()}".`
+                  : "No doctors are assigned to you yet. Ask your manager or admin, or add one with + New Doctor."}
+              </Text>
+            }
             keyExtractor={(item) => item.id.toString()}
             style={{ maxHeight: 360 }}
             renderItem={({ item }) => (
@@ -126,6 +133,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#EEF2FF",
     alignItems: "center",
     justifyContent: "center",
+  },
+  emptyText: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: "#64748B",
+    textAlign: "center",
+    paddingVertical: 24,
+    paddingHorizontal: 12,
   },
   itemName: {
     fontSize: 13,

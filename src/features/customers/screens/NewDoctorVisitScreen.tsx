@@ -274,6 +274,7 @@ export function NewDoctorVisitScreen() {
       });
 
       let photoSaved: boolean | null = null;
+      let visitConfirmed = false;
       // 2. Log Initial DCR Visit
       try {
         const visit = await dcrApi.submitDcr({
@@ -295,6 +296,7 @@ export function NewDoctorVisitScreen() {
             follow_up_required: false,
           },
         });
+        visitConfirmed = true;
         if (photo) {
           photoSaved = await uploadVisitPhotoWithRetry(visit.id, {
             uri: photo.uri,
@@ -312,7 +314,7 @@ export function NewDoctorVisitScreen() {
 
       AppAlert.alert(
         "New Doctor Enrolled 🎉",
-        `${formatDoctorName(newDoc.full_name)} (${speciality ? speciality + " - " : ""}${areaText}) has been successfully created and initial visit recorded.${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
+        `${formatDoctorName(newDoc.full_name)} (${speciality ? speciality + " - " : ""}${areaText}) has been successfully created${visitConfirmed ? " and initial visit recorded." : ". The first visit could not be confirmed (connection problem) - check Visit History and record it again if it is missing."}${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {

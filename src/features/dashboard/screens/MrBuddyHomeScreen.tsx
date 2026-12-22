@@ -108,11 +108,11 @@ export function MrBuddyHomeScreen() {
     try {
       const todayStr = getTodayDateIST();
       const [visits, kpis] = await Promise.all([
-        dcrApi.listVisits({ dcr_date: todayStr }).catch(() => []),
+        dcrApi.listVisits({ dcr_date: todayStr }).catch(() => null),
         dashboardApi.getMrDashboard().catch(() => null),
       ]);
-      const done = visits ? visits.length : 0;
-      setCallsDone(done);
+      // Offline: keep the last count shown instead of dropping to 0.
+      if (visits) setCallsDone(visits.length);
       if (kpis) {
         setMrKpis(kpis);
         setCallsTarget(kpis.visits_target ?? 0);

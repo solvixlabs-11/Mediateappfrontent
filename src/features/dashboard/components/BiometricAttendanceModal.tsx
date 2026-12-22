@@ -48,7 +48,8 @@ export function BiometricAttendanceModal({
   // Live calculation states
   const [currentTimeFormatted, setCurrentTimeFormatted] = useState<string>("");
   const [workingTimeFormatted, setWorkingTimeFormatted] = useState<string>("00 : 00");
-  const [visitsDoneCount, setVisitsDoneCount] = useState<number>(0);
+  // null = could not be loaded (e.g. offline): then no count is shown rather than a wrong 0
+  const [visitsDoneCount, setVisitsDoneCount] = useState<number | null>(null);
   const [lastPunchInDisplay, setLastPunchInDisplay] = useState<string | null>(null);
 
   const formatDateTime = (date: Date) => {
@@ -112,7 +113,7 @@ export function BiometricAttendanceModal({
         const visits = await dcrApi.listVisits({ dcr_date: todayStr });
         setVisitsDoneCount(visits ? visits.length : 0);
       } catch {
-        setVisitsDoneCount(0);
+        setVisitsDoneCount(null);
       }
     } catch {
       setAttendance(null);
@@ -226,7 +227,7 @@ export function BiometricAttendanceModal({
               </View>
 
               <Text style={styles.summaryText}>
-                Total working time: {workingTimeFormatted} ({visitsDoneCount} visit{visitsDoneCount === 1 ? "" : "s"} completed).
+                Total working time: {workingTimeFormatted}{visitsDoneCount !== null ? ` (${visitsDoneCount} visit${visitsDoneCount === 1 ? "" : "s"} completed)` : ""}.
               </Text>
 
               <PrimaryButton
@@ -250,9 +251,11 @@ export function BiometricAttendanceModal({
                 <Text style={styles.punchSummaryLine}>
                   Your today working time is <Text style={styles.punchSummaryBold}>{workingTimeFormatted}</Text>
                 </Text>
-                <Text style={styles.punchSummaryLine}>
-                  You have done <Text style={styles.punchSummaryBold}>{visitsDoneCount}</Text> visit{visitsDoneCount === 1 ? "" : "s"} today
-                </Text>
+                {visitsDoneCount !== null && (
+                  <Text style={styles.punchSummaryLine}>
+                    You have done <Text style={styles.punchSummaryBold}>{visitsDoneCount}</Text> visit{visitsDoneCount === 1 ? "" : "s"} today
+                  </Text>
+                )}
                 {lastPunchInDisplay && (
                   <Text style={styles.lastPunchText}>
                     Punched in at: {lastPunchInDisplay}

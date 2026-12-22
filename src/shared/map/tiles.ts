@@ -20,6 +20,13 @@ export const MAP_TILE_ATTRIBUTION = env(process.env.EXPO_PUBLIC_MAP_TILE_ATTRIBU
 export const SATELLITE_TILE_URL = env(process.env.EXPO_PUBLIC_MAP_SATELLITE_URL);
 export const SATELLITE_TILE_ATTRIBUTION = env(process.env.EXPO_PUBLIC_MAP_SATELLITE_ATTRIBUTION) ?? "";
 
+/**
+ * Headers for tiles loaded by a native <Image>. OpenStreetMap answers the default Android "okhttp" agent
+ * with an "Access blocked" picture, so native requests must name the app (same agent as the Nominatim lookups).
+ * WebView maps send the browser agent and do not need this.
+ */
+export const MAP_TILE_HEADERS: Record<string, string> = { "User-Agent": "MediateHealthcare-MR-App/1.0" };
+
 /** Fill a {z}/{x}/{y} template. */
 export function tileUrl(template: string, z: number, x: number, y: number): string {
   return template.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y));

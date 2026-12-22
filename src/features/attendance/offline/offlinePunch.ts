@@ -14,6 +14,7 @@ import type { components } from "../../../api/schema";
 import { localKv } from "../../../shared/services/localKv";
 import { outboxService, type OutboxItem } from "../../../shared/services/outbox";
 import { getDeviceClock, type DeviceClock } from "../../../shared/security/deviceSecurity";
+import { useAuthStore } from "../../auth/store";
 
 type AttendanceDto = components["schemas"]["AttendanceResponse"];
 
@@ -37,11 +38,29 @@ interface QueuedPayload {
   at: string; // ISO time the punch was made (phone clock, shown while waiting)
   wallMs: number;
   clock: DeviceClock | null;
+  /** User who made the punch. Absent on punches saved by older app versions (treated as the current user's). */
+  ownerId?: number;
 }
 
 interface RememberedDay {
   day: string;
   record: AttendanceDto | null;
+  ownerId?: number;
+}
+
+/**
+ * The signed-in user (or the one whose MPIN screen is showing). Saved punches and the remembered day belong to
+ * the user who made them: after a logout and another user's sign-in on the same phone, they must never be sent
+ * or shown under the new user's account.
+ */
+function currentUserId(): number | undefined {
+  const s = useAuthStore.getState();
+  return s.user?.id ?? s.lockedProfile?.id ?? undefined;
+}
+
+/** Legacy entries without an owner count as the current user's (the behaviour before owners were recorded). */
+function ownedByCurrentUser(ownerId: number | undefined): boolean {
+  return ownerId === undefined || ownerId === currentUserId();
 }
 
 export function isPendingSync(record: LocalAttendance | null | undefined): boolean {
@@ -81,7 +100,7 @@ export async function rememberToday(record: AttendanceDto | null | undefined): P
   try {
     const day = record?.date ?? localDay();
     if (day !== localDay()) return; // only today's record is useful offline
-    await localKv.set(TODAY_KEY, { day, record: record ?? null } satisfies RememberedDay);
+    await localKv.set(TODAY_KEY, { day, record: record ?? null, ownerId: currentUserId() } satisfies RememberedDay);
   } catch {
     // best effort
   }
@@ -96,6 +115,7 @@ export async function queuePunch(kind: PunchKind, request: object): Promise<void
     at: now.toISOString(),
     wallMs: now.getTime(),
     clock: await getDeviceClock(),
+    ownerId: currentUserId(),
   };
   await outboxService.add({
     client_uuid: newUuid(),
@@ -106,9 +126,14 @@ export async function queuePunch(kind: PunchKind, request: object): Promise<void
   });
 }
 
+/** The current user's waiting punches. Another user's stay saved, untouched, until that user signs in again. */
 async function pendingPunches(): Promise<OutboxItem[]> {
   const items = await outboxService.getPending();
-  return items.filter((i) => i.action_type === "ATTENDANCE_IN" || i.action_type === "ATTENDANCE_OUT");
+  return items.filter(
+    (i) =>
+      (i.action_type === "ATTENDANCE_IN" || i.action_type === "ATTENDANCE_OUT") &&
+      ownedByCurrentUser(parse(i)?.ownerId)
+  );
 }
 
 export async function hasPendingPunches(): Promise<boolean> {
@@ -192,7 +217,8 @@ export function flushPunches(): Promise<void> {
 export async function localToday(): Promise<LocalAttendance | null | undefined> {
   const today = localDay();
   const remembered = await localKv.get<RememberedDay>(TODAY_KEY);
-  let record: LocalAttendance | null | undefined = remembered?.day === today ? remembered.record : undefined;
+  let record: LocalAttendance | null | undefined =
+    remembered?.day === today && ownedByCurrentUser(remembered.ownerId) ? remembered.record : undefined;
   for (const item of await pendingPunches()) {
     const p = parse(item);
     if (!p || p.day !== today) continue;

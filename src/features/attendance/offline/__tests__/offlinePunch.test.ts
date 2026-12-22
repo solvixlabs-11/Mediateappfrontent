@@ -38,6 +38,10 @@ jest.mock("../../../../shared/services/localKv", () => ({
 }));
 jest.mock("../../../../shared/security/deviceSecurity", () => ({ getDeviceClock: jest.fn(async () => clock) }));
 jest.mock("../../../../api/client", () => ({ apiClient: { post: jest.fn() } }));
+let mockSignedInUserId: number | undefined = 7;
+jest.mock("../../../auth/store", () => ({
+  useAuthStore: { getState: () => ({ user: mockSignedInUserId ? { id: mockSignedInUserId } : null, lockedProfile: null }) },
+}));
 
 import { apiClient } from "../../../../api/client";
 import {
@@ -61,7 +65,33 @@ describe("offline punches", () => {
     store.items = [];
     store.kv = {};
     clock = { elapsedMs: 1_000, bootCount: 7 };
+    mockSignedInUserId = 7;
     post.mockReset();
+  });
+
+  it("never sends or shows another user's saved punch; sends it once its owner signs in again", async () => {
+    await queuePunch("ATTENDANCE_IN", GPS); // made by user 7, offline
+    await rememberToday(null);
+    mockSignedInUserId = 8; // user 7 logged out, user 8 signed in on the same phone
+    post.mockResolvedValue({ data: { date: localDay(), check_in_time: "x" } });
+    expect(await hasPendingPunches()).toBe(false);
+    expect(await localToday()).toBeUndefined(); // user 7's punch and day are not shown to user 8
+    await flushPunches();
+    expect(post).not.toHaveBeenCalled();
+    expect(store.items[0].status).toBe("PENDING"); // kept for its owner
+    mockSignedInUserId = 7;
+    await flushPunches();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(store.items[0].status).toBe("APPLIED");
+  });
+
+  it("treats punches saved by older app versions (no owner) as the current user's", async () => {
+    store.items.push({
+      id: 1, client_uuid: "legacy", action_type: "ATTENDANCE_IN", endpoint: "/api/v1/attendance/check-in", method: "POST",
+      payload: JSON.stringify({ request: GPS, day: localDay(), at: new Date().toISOString(), wallMs: Date.now(), clock: null }),
+      created_at: "", status: "PENDING", attempts: 0, last_error: null,
+    });
+    expect(await hasPendingPunches()).toBe(true);
   });
 
   it("recognises network failures but not server answers", () => {

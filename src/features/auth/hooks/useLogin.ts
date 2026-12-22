@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useToastStore } from "../../../shared/components/Toast";
-import { buildLoginDeviceInfo } from "../../../shared/security/deviceSecurity";
+import { buildLoginDeviceInfo, DeviceIdUnavailableError } from "../../../shared/security/deviceSecurity";
 import { authApi, LoginRequest, TokenResponse } from "../api/authApi";
 import { Role, useAuthStore } from "../store";
 
@@ -29,7 +29,11 @@ export const useLogin = () => {
     setErrorMessage(null);
     try {
       // Registers this phone with the server (single active device, block list, session binding)
-      const device = await buildLoginDeviceInfo().catch(() => undefined);
+      // An unreadable stored device ID stops sign-in (see DeviceIdUnavailableError); other failures still sign in.
+      const device = await buildLoginDeviceInfo().catch((e: unknown) => {
+        if (e instanceof DeviceIdUnavailableError) throw e;
+        return undefined;
+      });
       const data = await request(device);
       await setAuth(
         {

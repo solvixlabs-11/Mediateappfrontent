@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { colors, radii, spacing } from "../../../shared/theme/tokens";
 import { buildMapPreview, buildStampLines, type StampInput } from "../utils/evidence";
+import { MAP_TILE_HEADERS } from "../../../shared/map/tiles";
 
 const MAP_W = 104;
 const MAP_H = 78;
@@ -26,7 +27,7 @@ export function LocationStampedPhoto({ photoUri, stamp }: Props) {
           {map ? (
             <>
               {map.tiles.map((t) => (
-                <Image key={`${t.left}:${t.top}`} source={{ uri: t.url }} style={{ position: "absolute", left: t.left, top: t.top, width: 256, height: 256 }} />
+                <Image key={`${t.left}:${t.top}`} source={{ uri: t.url, headers: MAP_TILE_HEADERS }} style={{ position: "absolute", left: t.left, top: t.top, width: 256, height: 256 }} />
               ))}
               <View style={[styles.marker, { left: map.marker.left - 9, top: map.marker.top - 18 }]}>
                 <Feather name="map-pin" size={18} color={colors.accentRed} />
