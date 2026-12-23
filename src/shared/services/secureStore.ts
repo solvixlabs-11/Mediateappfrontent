@@ -5,6 +5,11 @@ const REFRESH_TOKEN_KEY = "mediate_refresh_token";
 const MPIN_KEY = "mediate_user_mpin";
 /** User id of the account that created the MPIN: another account signing in on this phone must not inherit it. */
 const MPIN_OWNER_KEY = "mediate_user_mpin_owner";
+/**
+ * User id of the account that chose "Skip" on MPIN setup. That account is not asked to create an MPIN again on this
+ * phone and opens without one; another account signing in still gets the MPIN screen. Cleared when an MPIN is set.
+ */
+const MPIN_SKIPPED_KEY = "mediate_mpin_skipped_owner";
 /** Display name and role for the MPIN screen ("Welcome back, Ravi"). Not a secret, kept with the session. */
 const PROFILE_KEY = "mediate_session_profile";
 
@@ -28,6 +33,8 @@ export interface StoredSession {
   refreshToken: string | null;
   mpin: string | null;
   mpinOwnerId: number | null;
+  /** Account that skipped MPIN setup on this phone (see MPIN_SKIPPED_KEY). */
+  mpinSkippedOwnerId: number | null;
   profile: SessionProfile | null;
 }
 
@@ -43,6 +50,10 @@ async function readStrict(key: string): Promise<string | null> {
       throw new SecureStorageReadError(key, err);
     }
   }
+}
+
+function parseUserId(raw: string | null): number | null {
+  return raw != null && /^\d+$/.test(raw) ? Number(raw) : null;
 }
 
 function parseProfile(raw: string | null): SessionProfile | null {
@@ -92,16 +103,23 @@ export const secureStorage = {
    */
   async readSession(): Promise<StoredSession> {
     const readGeneration = generation;
-    const [accessToken, refreshToken, mpin, owner, profile] = await Promise.all([
+    const [accessToken, refreshToken, mpin, owner, skipped, profile] = await Promise.all([
       readStrict(ACCESS_TOKEN_KEY),
       readStrict(REFRESH_TOKEN_KEY),
       readStrict(MPIN_KEY),
       readStrict(MPIN_OWNER_KEY),
+      readStrict(MPIN_SKIPPED_KEY),
       readStrict(PROFILE_KEY),
     ]);
     rememberAccess(accessToken, readGeneration);
-    const ownerId = owner != null && /^\d+$/.test(owner) ? Number(owner) : null;
-    return { accessToken, refreshToken, mpin, mpinOwnerId: ownerId, profile: parseProfile(profile) };
+    return {
+      accessToken,
+      refreshToken,
+      mpin,
+      mpinOwnerId: parseUserId(owner),
+      mpinSkippedOwnerId: parseUserId(skipped),
+      profile: parseProfile(profile),
+    };
   },
 
   /** Strict read of the refresh token (throws SecureStorageReadError on a keystore failure). */
@@ -154,6 +172,16 @@ export const secureStorage = {
   async setMpin(mpin: string, ownerId?: number): Promise<void> {
     await SecureStore.setItemAsync(MPIN_KEY, mpin);
     if (ownerId != null) await SecureStore.setItemAsync(MPIN_OWNER_KEY, String(ownerId));
+    await deleteQuietly(MPIN_SKIPPED_KEY); // an MPIN now protects this phone
+  },
+
+  /** Remembers that this account skipped MPIN setup (it will not be asked again on this phone). */
+  async setMpinSkipped(ownerId: number): Promise<void> {
+    await SecureStore.setItemAsync(MPIN_SKIPPED_KEY, String(ownerId));
+  },
+
+  async clearMpinSkipped(): Promise<void> {
+    await deleteQuietly(MPIN_SKIPPED_KEY);
   },
 
   async clearMpin(): Promise<void> {

@@ -18,6 +18,7 @@ import { LoginFooter } from "../components/LoginFooter";
 import { CreateMpinScreen } from "./CreateMpinScreen";
 import { MpinUnlockScreen } from "./MpinUnlockScreen";
 import { FirstSyncScreen } from "./FirstSyncScreen";
+import { ResumeSessionScreen } from "./ResumeSessionScreen";
 import { secureStorage } from "../../../shared/services/secureStore";
 import { useAuthStore } from "../store";
 import { INDIAN_MOBILE_REGEX } from "../../../shared/utils/validation";
@@ -27,7 +28,8 @@ const REG_CODE_REGEX = /^MED-?\d+$/i;
 
 /**
  * Sign-in for Admin, Manager and MR. Which screen shows is decided by the auth store (see AuthPhase):
- * login -> create MPIN -> first sync -> app, and on later starts: MPIN unlock -> app.
+ * login -> create (or skip) MPIN -> first sync -> app, and on later starts: MPIN unlock -> app
+ * (or, for an account that skipped the MPIN: session check -> app).
  */
 export const LoginScreen: React.FC = () => {
   const phase = useAuthStore((s) => s.phase);
@@ -119,6 +121,19 @@ export const LoginScreen: React.FC = () => {
     // signed_out: the store already shows the login page with the reason.
   };
 
+  // "Skip": MPIN setup is not compulsory. This account is not asked again on this phone (it can be set later).
+  const handleMpinSkipped = async () => {
+    const { user, lockedProfile } = useAuthStore.getState();
+    const ownerId = user?.id ?? lockedProfile?.id;
+    if (ownerId != null) await secureStorage.setMpinSkipped(ownerId).catch(() => undefined);
+    if (user) {
+      setPhase("first_sync");
+      return;
+    }
+    // A stored session that had no MPIN yet: open it after checking with the server.
+    setPhase("resume");
+  };
+
   const handleMpinUnlockComplete = async (enteredPin: string): Promise<boolean> => {
     const storedPin = await secureStorage.getMpin();
     if (!storedPin || enteredPin !== storedPin) {
@@ -173,8 +188,13 @@ export const LoginScreen: React.FC = () => {
           void useAuthStore.getState().logout("mpin_setup_cancelled");
         }}
         onMpinCreated={handleMpinCreated}
+        onSkip={() => void handleMpinSkipped()}
       />
     );
+  }
+
+  if (phase === "resume") {
+    return <ResumeSessionScreen onSignInAgain={() => setPhase("login")} />;
   }
 
   if (phase === "first_sync") {

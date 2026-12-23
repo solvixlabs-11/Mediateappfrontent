@@ -10,11 +10,14 @@ import { Keypad } from "../../../shared/components/Keypad";
 export interface CreateMpinScreenProps {
   onBack?: () => void;
   onMpinCreated?: (pin: string) => void;
+  /** Shown as "Skip" in the header: MPIN setup is optional. */
+  onSkip?: () => void;
 }
 
 export const CreateMpinScreen: React.FC<CreateMpinScreenProps> = ({
   onBack,
   onMpinCreated,
+  onSkip,
 }) => {
   const [step, setStep] = useState<1 | 2>(1);
   const [firstPin, setFirstPin] = useState("");
@@ -96,7 +99,20 @@ export const CreateMpinScreen: React.FC<CreateMpinScreenProps> = ({
           <Feather name="chevron-left" size={24} color={colors.textInk} />
         </TouchableOpacity>
 
-        <Text style={styles.stepText}>Step {step} of 2</Text>
+        {onSkip ? (
+          <TouchableOpacity
+            onPress={onSkip}
+            style={styles.skipButton}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Skip MPIN setup"
+          >
+            <Text style={styles.skipText}>Skip</Text>
+          </TouchableOpacity>
+        ) : (
+          <Text style={styles.stepText}>Step {step} of 2</Text>
+        )}
       </View>
 
       <View style={styles.content}>
@@ -104,6 +120,8 @@ export const CreateMpinScreen: React.FC<CreateMpinScreenProps> = ({
         <View style={styles.lockTile}>
           <Feather name="lock" size={24} color={colors.navy} />
         </View>
+
+        {onSkip ? <Text style={styles.stepLabel}>Step {step} of 2</Text> : null}
 
         {/* Title */}
         <Text style={styles.title}>
@@ -113,7 +131,9 @@ export const CreateMpinScreen: React.FC<CreateMpinScreenProps> = ({
         {/* Helper Line */}
         <Text style={styles.helperText}>
           {step === 1
-            ? "Choose 4 digits you will remember. Use it to open the app quickly next time."
+            ? onSkip
+              ? "Choose 4 digits you will remember to lock the app. Not now? Tap Skip."
+              : "Choose 4 digits you will remember. Use it to open the app quickly next time."
             : "Re-enter the 4-digit MPIN you just chose to confirm."}
         </Text>
 
@@ -168,6 +188,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     color: colors.brandBlue,
+  },
+  skipButton: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.full,
+    backgroundColor: colors.inputBackground,
+  },
+  skipText: {
+    ...typography.bodyMedium,
+    color: colors.brandBlue,
+    fontWeight: "700",
+  },
+  stepLabel: {
+    ...typography.label,
+    color: colors.brandBlue,
+    marginBottom: spacing.xs,
   },
   content: {
     alignItems: "flex-start",

@@ -31,6 +31,7 @@ const K = {
   mpin: "mediate_user_mpin",
   owner: "mediate_user_mpin_owner",
   profile: "mediate_session_profile",
+  skipped: "mediate_mpin_skipped_owner",
 };
 
 const MR10: AuthUser = { id: 377, email: "mr10@example.test", fullName: "Test MR 10", role: "MR", permissions: [] };
@@ -160,6 +161,61 @@ describe("after a code sign-in", () => {
   it("enterApp without a server-confirmed user does nothing", () => {
     state().enterApp();
     expect(state().isAuthenticated).toBe(false);
+  });
+});
+
+describe("skipping MPIN setup", () => {
+  it("session whose account skipped the MPIN: opens via a session check, MPIN creation is not shown again", async () => {
+    storeSession();
+    mockKeystore[K.skipped] = "377";
+    await state().bootstrap();
+    expect(state().phase).toBe("resume");
+    expect(state().isAuthenticated).toBe(false); // entered only after the server confirms the session
+  });
+
+  it("a skip recorded by another account does not apply: MPIN creation", async () => {
+    storeSession();
+    mockKeystore[K.skipped] = "1";
+    await state().bootstrap();
+    expect(state().phase).toBe("create_mpin");
+  });
+
+  it("an MPIN always wins over an old skip: MPIN screen", async () => {
+    storeSession();
+    mockKeystore[K.mpin] = "1234";
+    mockKeystore[K.owner] = "377";
+    mockKeystore[K.skipped] = "377";
+    await state().bootstrap();
+    expect(state().phase).toBe("mpin_unlock");
+  });
+
+  it("same account signs in again after skipping: not asked again, straight to first sync", async () => {
+    mockKeystore[K.skipped] = "377";
+    await state().setAuth(MR10, "a", "r");
+    expect(state().phase).toBe("first_sync");
+    expect(mockKeystore[K.skipped]).toBe("377");
+  });
+
+  it("a different account signs in: the old skip is cleared and MPIN creation is offered", async () => {
+    mockKeystore[K.skipped] = "1";
+    await state().setAuth(MR10, "a", "r");
+    expect(state().phase).toBe("create_mpin");
+    expect(mockKeystore[K.skipped]).toBeUndefined();
+  });
+
+  it("setting an MPIN later clears the skip", async () => {
+    const { secureStorage } = await import("../../../shared/services/secureStore");
+    mockKeystore[K.skipped] = "377";
+    await secureStorage.setMpin("4321", 377);
+    expect(mockKeystore[K.skipped]).toBeUndefined();
+    expect(mockKeystore[K.mpin]).toBe("4321");
+  });
+
+  it("logout keeps the skip, like it keeps the MPIN", async () => {
+    storeSession();
+    mockKeystore[K.skipped] = "377";
+    await state().logout();
+    expect(mockKeystore[K.skipped]).toBe("377");
   });
 });
 

@@ -16,11 +16,12 @@ export type AuthInitResult = "authenticated" | "signed_out" | "unreachable";
  * anything is drawn, so the app never flashes the wrong screen:
  *   booting      reading storage (splash/loader)
  *   login        no session on this phone: registration code + mobile
- *   create_mpin  signed in but no MPIN for this account yet: must create one before entering
+ *   create_mpin  signed in but no MPIN for this account yet: create one, or skip it
  *   mpin_unlock  a session and its MPIN exist: the MPIN is ALWAYS asked before entering the app
+ *   resume       a session exists and its account skipped MPIN setup: check the session with the server, then enter
  *   first_sync   just signed in with the code: download the workspace, then enter
  */
-export type AuthPhase = "booting" | "login" | "create_mpin" | "mpin_unlock" | "first_sync";
+export type AuthPhase = "booting" | "login" | "create_mpin" | "mpin_unlock" | "resume" | "first_sync";
 
 /** Why a session ended locally. Logged (no secrets) so an unexpected sign-out can be traced. */
 export type LogoutReason =
@@ -97,10 +98,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const hasSession = Boolean(s.accessToken || s.refreshToken);
       const hasMpin = typeof s.mpin === "string" && s.mpin.length === 4;
       console.info(`[auth] startup: session=${hasSession ? "yes" : "no"} mpin=${hasMpin ? "yes" : "no"}`);
+      const skippedMpin = s.mpinSkippedOwnerId != null && s.mpinSkippedOwnerId === s.profile?.id;
       let phase: AuthPhase;
       if (!hasSession) phase = "login";
-      else if (!hasMpin) phase = "create_mpin";
-      else phase = "mpin_unlock";
+      else if (hasMpin) phase = "mpin_unlock";
+      else if (skippedMpin) phase = "resume";
+      else phase = "create_mpin";
       set({
         phase,
         hasMpinSession: hasSession && hasMpin,
@@ -125,21 +128,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await secureStorage.setRefreshToken(refreshToken);
     await secureStorage.setProfile(toProfile(user)).catch(() => undefined);
     let keepMpin = false;
+    let skippedMpin = false;
     try {
       const s = await secureStorage.readSession();
       // Reuse the MPIN only if THIS account created it; anyone else must create their own.
       keepMpin = s.mpin?.length === 4 && s.mpinOwnerId === user.id;
+      // MPIN setup is offered once per account on this phone: an account that skipped it is not asked again.
+      skippedMpin = !keepMpin && s.mpinSkippedOwnerId === user.id;
     } catch {
       keepMpin = false;
+      skippedMpin = false;
     }
     if (!keepMpin) await secureStorage.clearMpin();
+    if (!keepMpin && !skippedMpin) await secureStorage.clearMpinSkipped();
     set({
       user,
       lockedProfile: toProfile(user),
       isAuthenticated: false, // the MPIN step / first sync come first
       isLoading: false,
       notice: null,
-      phase: keepMpin ? "first_sync" : "create_mpin",
+      phase: keepMpin || skippedMpin ? "first_sync" : "create_mpin",
     });
   },
 

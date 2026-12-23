@@ -56,6 +56,8 @@ export function ProfileScreen() {
   const [mpinError, setMpinError] = useState("");
   const [hasMpinShake, setHasMpinShake] = useState(false);
   const [isSavingMpin, setIsSavingMpin] = useState(false);
+  // Whether this phone has an MPIN: "Set MPIN" when the account skipped it at sign-in, "Change MPIN" otherwise.
+  const [hasMpin, setHasMpin] = useState<boolean | null>(null);
 
   // Enterprise Feature Modals State
   const [isNotifsVisible, setIsNotifsVisible] = useState(false);
@@ -78,6 +80,21 @@ export function ProfileScreen() {
 
   useEffect(() => {
     fetchProfile();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    secureStorage
+      .getMpin()
+      .then((pin) => {
+        if (!cancelled) setHasMpin(typeof pin === "string" && pin.length === 4);
+      })
+      .catch(() => {
+        if (!cancelled) setHasMpin(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handlePickImage = async () => {
@@ -194,8 +211,16 @@ export function ProfileScreen() {
         if (newPin === firstMpin) {
           try {
             setIsSavingMpin(true);
-            await secureStorage.setMpin(newPin);
-            AppAlert.alert("Success", "Your 4-digit MPIN has been updated successfully!");
+            // Tied to this account, so its next code sign-in on this phone keeps the MPIN (and any "skipped" mark is cleared).
+            await secureStorage.setMpin(newPin, user?.id);
+            const wasSet = hasMpin === true;
+            setHasMpin(true);
+            AppAlert.alert(
+              wasSet ? "MPIN changed" : "MPIN set",
+              wasSet
+                ? "Your 4-digit MPIN has been updated."
+                : "The app will now ask for this 4-digit MPIN each time it opens."
+            );
             setIsMpinModalVisible(false);
             setFirstMpin("");
             setConfirmMpin("");
@@ -492,12 +517,22 @@ export function ProfileScreen() {
                 setIsMpinModalVisible(true);
               }}
               activeOpacity={0.7}
-              accessibilityLabel="Change MPIN"
+              accessibilityLabel={hasMpin === false ? "Set MPIN" : "Change MPIN"}
             >
               <View style={[styles.menuIconBox, { backgroundColor: colors.bluePastel }]}>
-                <Feather name="grid" size={17} color={colors.brandBlue} />
+                <Feather name={hasMpin === false ? "lock" : "grid"} size={17} color={colors.brandBlue} />
               </View>
-              <Text style={styles.menuLabel}>Change MPIN</Text>
+              <View style={styles.menuTextCol}>
+                <Text style={styles.menuLabelText}>{hasMpin === false ? "Set MPIN" : "Change MPIN"}</Text>
+                {hasMpin === false ? (
+                  <Text style={styles.menuSubLabel}>Not set · lock the app with a 4-digit PIN</Text>
+                ) : null}
+              </View>
+              {hasMpin === false ? (
+                <View style={styles.menuBadge}>
+                  <Text style={styles.menuBadgeText}>Off</Text>
+                </View>
+              ) : null}
               <Feather name="chevron-right" size={18} color={colors.textFaint} />
             </TouchableOpacity>
 
@@ -603,7 +638,13 @@ export function ProfileScreen() {
           <View style={[styles.modalSheetContent, styles.mpinModalContent]}>
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>
-                {mpinStep === 1 ? "Create New MPIN" : "Confirm New MPIN"}
+                {mpinStep === 1
+                  ? hasMpin === false
+                    ? "Set your MPIN"
+                    : "Create New MPIN"
+                  : hasMpin === false
+                    ? "Confirm your MPIN"
+                    : "Confirm New MPIN"}
               </Text>
               <TouchableOpacity
                 onPress={() => setIsMpinModalVisible(false)}
@@ -1007,6 +1048,33 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: colors.textInk,
+  },
+  menuTextCol: {
+    flex: 1,
+  },
+  menuLabelText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.textInk,
+  },
+  menuSubLabel: {
+    ...typography.caption,
+    fontSize: 11.5,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  menuBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radii.full,
+    backgroundColor: colors.warningPastel,
+    marginRight: spacing.sm,
+  },
+  menuBadgeText: {
+    ...typography.caption,
+    fontSize: 11,
+    fontWeight: "700",
+    color: colors.warning,
   },
   // SIGN OUT CARD
   signOutCard: {

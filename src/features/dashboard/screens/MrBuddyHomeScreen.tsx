@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
   PanResponder,
   RefreshControl,
   ScrollView,
@@ -24,7 +23,8 @@ import { formatTimeIST } from "../../../shared/utils/date";
 import { dashboardApi } from "../api/dashboardApi";
 import { ROUTES } from "../../../navigation/routes";
 import { RootStackParamList } from "../../../navigation/types";
-import { MrBuddyCardType } from "../components/MrBuddyCardIcon";
+import { HomeSectionHeader, HubGrid, SpotlightCard, ToolsGrid, VisitLauncher } from "../components/HomeCards";
+import { buildHomeLayout, homeTileTarget, toHomeRole, type HomeTileKey } from "../utils/homeLayout";
 import { MrBuddyDrawer } from "../components/MrBuddyDrawer";
 import { BiometricAttendanceModal } from "../components/BiometricAttendanceModal";
 import { territoriesApi } from "../../territories/api/territoriesApi";
@@ -46,6 +46,8 @@ const HOME_FOCUS_KEYS = [todayAttendanceQuery.queryKey, HOME_KPIS_KEY] as const;
 export function MrBuddyHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const user = useAuthStore((s) => s.user);
+  const homeRole = toHomeRole(user?.role);
+  const homeSections = useMemo(() => buildHomeLayout(homeRole), [homeRole]);
 
   // States
   const [activeTerritory, setActiveTerritory] = useState("");
@@ -136,91 +138,29 @@ export function MrBuddyHomeScreen() {
     loadAttendanceAndStats().finally(() => setIsRefreshing(false));
   }, [loadAttendanceAndStats]);
 
-  const handleCardPress = (type: MrBuddyCardType) => {
+  // Every Home tile goes through here: the destination comes from the role layout (utils/homeLayout),
+  // and visits, deviation, meeting and induction still need an open shift, as before.
+  const handleTilePress = (key: HomeTileKey) => {
+    const target = homeTileTarget(key, homeRole);
     const isCheckedIn = !!attendance?.check_in_time && !attendance?.check_out_time;
     const isCheckedOut = !!attendance?.check_out_time;
 
-    const punchRequiredCards: MrBuddyCardType[] = [
-      "deviation",
-      "doctor_visit",
-      "new_doctor_visit",
-      "chemist_visit",
-      "new_chemist_visit",
-      "stockist_visit",
-      "new_stockist_visit",
-      "meeting",
-      "induction",
-    ];
-
-    if (isCheckedOut && punchRequiredCards.includes(type)) {
+    if (target.requiresShift && isCheckedOut) {
       AppAlert.alert("Shift Completed", "You have already punched out for today.");
       return;
     }
-
-    if (!isCheckedIn && punchRequiredCards.includes(type)) {
+    if (target.requiresShift && !isCheckedIn) {
       triggerPunchInRequiredToast();
       return;
     }
 
-    switch (type) {
-      case "deviation":
-        navigation.navigate(ROUTES.Deviation as any);
-        break;
-      case "doctor_visit":
-        navigation.navigate(ROUTES.DoctorVisit as any);
-        break;
-      case "new_doctor_visit":
-        navigation.navigate(ROUTES.NewDoctorVisit as any);
-        break;
-      case "chemist_visit":
-        navigation.navigate(ROUTES.ChemistVisit as any);
-        break;
-      case "new_chemist_visit":
-        navigation.navigate(ROUTES.NewChemistVisit as any);
-        break;
-      case "stockist_visit":
-        navigation.navigate(ROUTES.StockistVisit as any);
-        break;
-      case "new_stockist_visit":
-        navigation.navigate(ROUTES.NewStockistVisit as any);
-        break;
-      case "manage_leave":
-        navigation.navigate(ROUTES.LeaveList as any);
-        break;
-      case "employee_live_tracker":
-        navigation.navigate(ROUTES.LiveTracking as any);
-        break;
-      case "route_map":
-        navigation.navigate(ROUTES.RouteMap as any);
-        break;
-      case "tour_plan": {
-        // The old Tour Planner is retired: Admin reviews Monthly Tour Plans, everyone else plans their own month.
-        const role = (user?.role || "MR").toUpperCase();
-        const admin = role === "ADMIN" || role === "ERP ADMIN";
-        navigation.navigate((admin ? ROUTES.TeamTourPlans : ROUTES.MonthlyTourPlan) as any);
-        break;
-      }
-      case "meeting":
-        navigation.navigate(ROUTES.Meetings as any);
-        break;
-      case "standard_route_chart":
-        navigation.navigate(ROUTES.ReportFilters as any, {
-          reportKey: "route_master",
-          reportTitle: "Route Master",
-        });
-        break;
-      case "sms":
-        setIsSMSOpen(true);
-        break;
-      case "dashboard":
-        navigation.navigate(ROUTES.ReportsCatalog as any);
-        break;
-      case "induction":
-        setIsInductionOpen(true);
-        break;
-      default:
-        break;
+    if (target.kind === "modal") {
+      if (target.modal === "sms") setIsSMSOpen(true);
+      else setIsInductionOpen(true);
+      return;
     }
+    if (target.params) navigation.navigate(target.route as any, target.params as any);
+    else navigation.navigate(target.route as any);
   };
 
   const handleDrawerAction = (action: string) => {
@@ -276,9 +216,7 @@ export function MrBuddyHomeScreen() {
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const formattedTodayHeader = `${dayNames[todayDate.getDay()]}, ${todayDate.getDate()} ${monthNames[todayDate.getMonth()]}`;
 
-  const userRole = (user?.role || "MR").toUpperCase();
-  const isAdmin = userRole === "ADMIN" || userRole === "ERP ADMIN";
-  const isManagerOrAdmin = isAdmin || userRole === "MANAGER";
+  const isManagerOrAdmin = homeRole !== "MR";
 
   const userName = user?.fullName || "Representative";
   const firstName = userName.split(" ")[0];
@@ -374,7 +312,14 @@ export function MrBuddyHomeScreen() {
           </TouchableOpacity>
 
           <View style={styles.userCol}>
-            <Text style={styles.greetingDate}>{formattedTodayHeader}</Text>
+            <View style={styles.dateRow}>
+              <Text style={styles.greetingDate}>{formattedTodayHeader}</Text>
+              {homeRole !== "MR" && (
+                <View style={styles.roleChip}>
+                  <Text style={styles.roleChipText}>{homeRole === "ADMIN" ? "Admin" : "Manager"}</Text>
+                </View>
+              )}
+            </View>
             <Text style={styles.userNameText} numberOfLines={1}>
               Hi, {firstName}
             </Text>
@@ -497,464 +442,91 @@ export function MrBuddyHomeScreen() {
           )}
         </View>
 
-        {/* Call Averages Row (Doctor, Chemist, Stockist · Target 8) */}
-        <View style={styles.callAvgSection}>
-          <View style={styles.callAvgHeaderRow}>
-            <Text style={styles.callAvgHeaderTitle}>Call Averages (Target: 8)</Text>
+        {/* Today's call averages: one compact card, each stat opens its activity detail */}
+        <View style={styles.statsCard}>
+          <View style={styles.statsHeaderRow}>
+            <Text style={styles.statsTitle}>
+              Call averages <Text style={styles.statsTitleMuted}>· target {mrKpis?.call_average_target ?? 8}</Text>
+            </Text>
             <TouchableOpacity
-              onPress={() =>
-                navigation.navigate(ROUTES.MrActivityDetail as any, {
-                  initialSection: "daily",
-                })
-              }
+              onPress={() => navigation.navigate(ROUTES.MrActivityDetail as any, { initialSection: "daily" })}
               activeOpacity={0.75}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Open full activity"
             >
-              <Text style={styles.callAvgViewAll}>Full Activity &gt;</Text>
+              <Text style={styles.statsViewAll}>Full activity</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.callAvgRow}>
+          <View style={styles.statsRow}>
             {(
               [
-                {
-                  key: "doctor" as const,
-                  label: "Doctor Avg",
-                  val: mrKpis?.doctor_call_average ?? 0,
-                  target: mrKpis?.call_average_target ?? 8,
-                },
-                {
-                  key: "chemist" as const,
-                  label: "Chemist Avg",
-                  val: mrKpis?.chemist_call_average ?? 0,
-                  target: mrKpis?.call_average_target ?? 8,
-                },
-                {
-                  key: "stockist" as const,
-                  label: "Stockist Avg",
-                  val: mrKpis?.stockist_call_average ?? 0,
-                  target: mrKpis?.call_average_target ?? 8,
-                },
+                { key: "doctor" as const, label: "Doctor", val: mrKpis?.doctor_call_average ?? 0, color: colors.navy },
+                { key: "chemist" as const, label: "Chemist", val: mrKpis?.chemist_call_average ?? 0, color: colors.teal },
+                { key: "stockist" as const, label: "Stockist", val: mrKpis?.stockist_call_average ?? 0, color: colors.orange },
               ]
-            ).map((card) => (
-              <TouchableOpacity
-                key={card.key}
-                style={styles.callAvgCard}
-                onPress={() =>
-                  navigation.navigate(ROUTES.MrActivityDetail as any, {
-                    initialSection: card.key,
-                  })
-                }
-                activeOpacity={0.8}
-              >
-                <Text style={styles.callAvgCardLabel} numberOfLines={2}>
-                  {card.label}
-                </Text>
-                <Text style={styles.callAvgCardVal}>
-                  {Number(card.val).toFixed(1)}
-                  <Text style={styles.callAvgCardTarget}> / {card.target}</Text>
-                </Text>
-                <Text style={styles.callAvgCardHint}>Tap for details</Text>
-              </TouchableOpacity>
+            ).map((stat, i) => (
+              <React.Fragment key={stat.key}>
+                {i > 0 && <View style={styles.statsDivider} />}
+                <TouchableOpacity
+                  style={styles.statItem}
+                  onPress={() => navigation.navigate(ROUTES.MrActivityDetail as any, { initialSection: stat.key })}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${stat.label} call average details`}
+                >
+                  <Text style={[styles.statValue, { color: stat.color }]}>{Number(stat.val).toFixed(1)}</Text>
+                  <Text style={styles.statLabel}>{stat.label}</Text>
+                </TouchableOpacity>
+              </React.Fragment>
             ))}
           </View>
         </View>
 
-        {/* Quick Add Chips (Horizontal Scroll) */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
-        >
-          <TouchableOpacity
-            style={styles.chipPill}
-            onPress={() => handleCardPress("new_doctor_visit")}
-            activeOpacity={0.7}
-          >
-            <Feather name="plus" size={15} color={colors.accentRed} />
-            <Text style={styles.chipText}>New Doctor</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.chipPill}
-            onPress={() => handleCardPress("new_chemist_visit")}
-            activeOpacity={0.7}
-          >
-            <Feather name="plus" size={15} color={colors.accentRed} />
-            <Text style={styles.chipText}>New Chemist</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.chipPill}
-            onPress={() => handleCardPress("new_stockist_visit")}
-            activeOpacity={0.7}
-          >
-            <Feather name="plus" size={15} color={colors.accentRed} />
-            <Text style={styles.chipText}>New Stockist</Text>
-          </TouchableOpacity>
-        </ScrollView>
-
-        {/* Section: Start a visit (Bento Style) */}
-        <Text style={styles.bentoSectionTitle}>Start a visit</Text>
-        <View style={styles.bentoRow}>
-          {/* Large Tall Pale Blue Card: Doctor Visit */}
-          <TouchableOpacity
-            style={styles.tallDoctorCard}
-            onPress={() => handleCardPress("doctor_visit")}
-            activeOpacity={0.8}
-          >
-            <View style={styles.doctorIconBox}>
-              <Feather name="user" size={24} color={colors.surface} />
-            </View>
-            <Text style={styles.tallCardTitle}>Doctor{"\n"}Visit</Text>
-          </TouchableOpacity>
-
-          {/* Right Stacked Column: Chemist & Stockist */}
-          <View style={styles.stackedColumn}>
-            {/* Chemist Visit Tile */}
-            <TouchableOpacity
-              style={styles.chemistCard}
-              onPress={() => handleCardPress("chemist_visit")}
-              activeOpacity={0.8}
-            >
-              <View style={styles.chemistIconBox}>
-                <Feather name="shopping-bag" size={18} color={colors.surface} />
+        {/* Role sections (utils/homeLayout): MR, Manager and Admin share these building blocks */}
+        {homeSections.map((section) => {
+          if (section.kind === "visits") {
+            return (
+              <View key={section.id}>
+                <HomeSectionHeader title={section.title} />
+                <VisitLauncher role={homeRole} onPress={handleTilePress} />
               </View>
-              <Text style={styles.stackedCardTitle} numberOfLines={2}>
-                Chemist Visit
-              </Text>
-            </TouchableOpacity>
-
-            {/* Stockist Visit Tile */}
-            <TouchableOpacity
-              style={styles.stockistCard}
-              onPress={() => handleCardPress("stockist_visit")}
-              activeOpacity={0.8}
-            >
-              <View style={styles.stockistIconBox}>
-                <Feather name="box" size={18} color={colors.surface} />
+            );
+          }
+          if (section.kind === "spotlight") {
+            return (
+              <View key={section.id}>
+                <HomeSectionHeader title={section.title} />
+                <SpotlightCard tile={section.tile} onPress={handleTilePress} />
+                <View style={styles.spotlightGrid}>
+                  <HubGrid tiles={section.tiles} rows={section.rows} onPress={handleTilePress} />
+                </View>
               </View>
-              <Text style={styles.stackedCardTitle} numberOfLines={2}>
-                Stockist Visit
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Section: Workspace Hub (Role-Aware) */}
-        <Text style={styles.sectionHeaderTitle}>Workspace Hub</Text>
-        {isAdmin && (
-          <View style={styles.workspaceRow}>
-            <TouchableOpacity
-              style={styles.workspaceCard}
-              onPress={() => navigation.navigate(ROUTES.AdminHome as any)}
-              activeOpacity={0.8}
-              accessibilityLabel="Open Admin Live Overview"
-            >
-              <View style={[styles.workspaceIconBox, { backgroundColor: colors.bluePastel }]}>
-                <Feather name="activity" size={22} color={colors.brandBlue} />
+            );
+          }
+          if (section.kind === "hub") {
+            return (
+              <View key={section.id}>
+                <HomeSectionHeader title={section.title} />
+                <HubGrid tiles={section.tiles} rows={section.rows} onPress={handleTilePress} />
               </View>
-              <Text style={styles.workspaceCardTitle}>Live Overview</Text>
-              <Text style={styles.workspaceCardSubtitle}>Field KPIs & MRs</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.workspaceCard}
-              onPress={() => navigation.navigate("Users" as any)}
-              activeOpacity={0.8}
-              accessibilityLabel="Open Users Management"
-            >
-              <View style={[styles.workspaceIconBox, { backgroundColor: colors.purplePastel }]}>
-                <Feather name="users" size={22} color={colors.purple} />
-              </View>
-              <Text style={styles.workspaceCardTitle}>Users</Text>
-              <Text style={styles.workspaceCardSubtitle}>Manage staff & roles</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {isAdmin && (
-          <View style={styles.workspaceRow}>
-            <TouchableOpacity
-              style={styles.workspaceCard}
-              onPress={() => navigation.navigate("Masters" as any)}
-              activeOpacity={0.8}
-              accessibilityLabel="Open Admin Masters"
-            >
-              <View style={[styles.workspaceIconBox, { backgroundColor: colors.orangePastel }]}>
-                <Feather name="layers" size={22} color={colors.orange} />
-              </View>
-              <Text style={styles.workspaceCardTitle}>Masters</Text>
-              <Text style={styles.workspaceCardSubtitle}>Doctors, customers & HQ</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.workspaceCard}
-              onPress={() => navigation.navigate(ROUTES.LiveTracking as any)}
-              activeOpacity={0.8}
-              accessibilityLabel="Open Live Field Tracking"
-            >
-              <View style={[styles.workspaceIconBox, { backgroundColor: colors.tealPastel }]}>
-                <Feather name="navigation" size={22} color={colors.teal} />
-              </View>
-              <Text style={styles.workspaceCardTitle}>Live Tracker</Text>
-              <Text style={styles.workspaceCardSubtitle}>All MR locations</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <View style={styles.workspaceRow}>
-          <TouchableOpacity
-            style={styles.workspaceCard}
-            onPress={() => navigation.navigate("Approvals" as any)}
-            activeOpacity={0.8}
-            accessibilityLabel={isManagerOrAdmin ? "Open Approvals" : "Open My Requests"}
-          >
-            <View style={[styles.workspaceIconBox, { backgroundColor: colors.bluePastel }]}>
-              <Feather name="check-circle" size={22} color={colors.brandBlue} />
-            </View>
-            <Text style={styles.workspaceCardTitle}>
-              {isManagerOrAdmin ? "Approvals" : "My Requests"}
-            </Text>
-            <Text style={styles.workspaceCardSubtitle}>
-              {isManagerOrAdmin ? "Approve & reject" : "Leave & tour status"}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.workspaceCard}
-            onPress={() =>
-              navigation.navigate(!isManagerOrAdmin ? ("Customers" as any) : ("Team" as any))
-            }
-            activeOpacity={0.8}
-            accessibilityLabel={!isManagerOrAdmin ? "Open Customers Directory" : "Open My Team"}
-          >
-            <View style={[styles.workspaceIconBox, { backgroundColor: colors.tealPastel }]}>
-              <Feather
-                name={!isManagerOrAdmin ? "users" : "user-check"}
-                size={22}
-                color={colors.teal}
+            );
+          }
+          const hasExtras = section.extraTiles.length > 0;
+          return (
+            <View key={section.id}>
+              <HomeSectionHeader
+                title={section.title}
+                actionLabel={hasExtras ? (showAllModules ? "Show less" : "See all") : undefined}
+                onAction={hasExtras ? () => setShowAllModules((prev) => !prev) : undefined}
+              />
+              <ToolsGrid
+                tiles={showAllModules ? [...section.tiles, ...section.extraTiles] : section.tiles}
+                onPress={handleTilePress}
               />
             </View>
-            <Text style={styles.workspaceCardTitle}>
-              {!isManagerOrAdmin ? "Customers" : "My Team"}
-            </Text>
-            <Text style={styles.workspaceCardSubtitle}>
-              {!isManagerOrAdmin ? "Doctors & chemists" : "Roster & staff"}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Tasks (assignments + follow-ups); a Manager also gets their own Customers tile in this row */}
-        <View style={styles.workspaceRow}>
-          {userRole === "MANAGER" && (
-            <TouchableOpacity
-              style={styles.workspaceCard}
-              onPress={() => navigation.navigate("Customers" as any)}
-              activeOpacity={0.8}
-              accessibilityLabel="Open Customers Directory"
-            >
-              <View style={[styles.workspaceIconBox, { backgroundColor: colors.tealPastel }]}>
-                <Feather name="users" size={22} color={colors.teal} />
-              </View>
-              <Text style={styles.workspaceCardTitle}>Customers</Text>
-              <Text style={styles.workspaceCardSubtitle}>Doctors, chemists & stockists</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            style={styles.workspaceCard}
-            onPress={() => navigation.navigate("Tasks" as any)}
-            activeOpacity={0.8}
-            accessibilityLabel="Open Tasks and Follow-ups"
-          >
-            <View style={[styles.workspaceIconBox, { backgroundColor: colors.orangePastel }]}>
-              <Feather name="check-square" size={22} color={colors.orange} />
-            </View>
-            <Text style={styles.workspaceCardTitle}>Tasks</Text>
-            <Text style={styles.workspaceCardSubtitle}>Assignments & follow-ups</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.workspaceRow}>
-          <TouchableOpacity
-            style={styles.workspaceCard}
-            onPress={() => navigation.navigate(ROUTES.ReportsCatalog as any)}
-            activeOpacity={0.8}
-            accessibilityLabel="Open Reports"
-          >
-            <View style={[styles.workspaceIconBox, { backgroundColor: colors.tealPastel }]}>
-              <Feather name="bar-chart-2" size={22} color={colors.teal} />
-            </View>
-            <Text style={styles.workspaceCardTitle}>Reports</Text>
-            <Text style={styles.workspaceCardSubtitle}>Analytics & stats</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.workspaceCard}
-            onPress={() => navigation.navigate("More" as any)}
-            activeOpacity={0.8}
-            accessibilityLabel="Open Profile and Settings"
-          >
-            <View style={[styles.workspaceIconBox, { backgroundColor: colors.bluePastel }]}>
-              <Feather name="user" size={22} color={colors.brandBlue} />
-            </View>
-            <Text style={styles.workspaceCardTitle}>Profile</Text>
-            <Text style={styles.workspaceCardSubtitle}>Account & settings</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Section: More */}
-        <View style={styles.moreHeaderRow}>
-          <Text style={styles.moreSectionTitle}>More</Text>
-          {isAdmin && (
-            <TouchableOpacity
-              onPress={() => setShowAllModules((prev) => !prev)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.seeAllText}>
-                {showAllModules ? "Show less" : "See all"}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* 4-Column Grid with Circular/Rounded Line Icon Tiles */}
-        <View style={styles.moreGrid}>
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => handleCardPress("deviation")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="alert-triangle" size={22} color={colors.accentRed} />
-            </View>
-            <Text style={styles.iconTileLabel}>Deviation</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => handleCardPress("meeting")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="users" size={22} color={colors.purple} />
-            </View>
-            <Text style={styles.iconTileLabel}>Meeting</Text>
-          </TouchableOpacity>
-
-          {isAdmin ? (
-            <TouchableOpacity
-              style={styles.iconTileItem}
-              onPress={() => handleCardPress("tour_plan")}
-              activeOpacity={0.75}
-              accessibilityLabel="Review Monthly Tour Plans"
-            >
-              <View style={styles.roundIconPlate}>
-                <Feather name="calendar" size={22} color={colors.brandBlue} />
-              </View>
-              <Text style={styles.iconTileLabel}>Tour Plans</Text>
-            </TouchableOpacity>
-          ) : null}
-
-          {!isAdmin ? (
-            <TouchableOpacity
-              style={styles.iconTileItem}
-              onPress={() => navigation.navigate("MonthlyTourPlan" as any)}
-              activeOpacity={0.75}
-              accessibilityLabel="Open Monthly Tour Plan"
-            >
-              <View style={styles.roundIconPlate}>
-                <Feather name="calendar" size={22} color={colors.successGreen} />
-              </View>
-              <Text style={styles.iconTileLabel}>Monthly Plan</Text>
-            </TouchableOpacity>
-          ) : null}
-
-          {userRole === "MANAGER" ? (
-            <TouchableOpacity
-              style={styles.iconTileItem}
-              onPress={() => navigation.navigate("TeamTourPlans" as any)}
-              activeOpacity={0.75}
-              accessibilityLabel="Open Team Tour Plans"
-            >
-              <View style={styles.roundIconPlate}>
-                <Feather name="check-square" size={22} color={colors.orange} />
-              </View>
-              <Text style={styles.iconTileLabel}>Team Plans</Text>
-            </TouchableOpacity>
-          ) : null}
-
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => handleCardPress("manage_leave")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="calendar" size={22} color={colors.accentRed} />
-            </View>
-            <Text style={styles.iconTileLabel}>Leave</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => handleCardPress("route_map")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="map" size={22} color={colors.teal} />
-            </View>
-            <Text style={styles.iconTileLabel}>Route Map</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.iconTileItem}
-            onPress={() => handleCardPress("standard_route_chart")}
-            activeOpacity={0.75}
-          >
-            <View style={styles.roundIconPlate}>
-              <Feather name="share-2" size={22} color={colors.purple} />
-            </View>
-            <Text style={styles.iconTileLabel}>Std Route</Text>
-          </TouchableOpacity>
-
-          {isManagerOrAdmin && (
-            <TouchableOpacity
-              style={styles.iconTileItem}
-              onPress={() => handleCardPress("employee_live_tracker")}
-              activeOpacity={0.75}
-            >
-              <View style={styles.roundIconPlate}>
-                <Feather name="navigation" size={22} color={colors.teal} />
-              </View>
-              <Text style={styles.iconTileLabel}>Tracker</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Collapsible Additional Modules (Admin-only extras) */}
-        {showAllModules && isAdmin && (
-          <View style={styles.moreGrid}>
-            <TouchableOpacity
-              style={styles.iconTileItem}
-              onPress={() => handleCardPress("sms")}
-              activeOpacity={0.75}
-            >
-              <View style={styles.roundIconPlate}>
-                <Feather name="message-square" size={22} color={colors.navy} />
-              </View>
-              <Text style={styles.iconTileLabel}>SMS</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.iconTileItem}
-              onPress={() => handleCardPress("induction")}
-              activeOpacity={0.75}
-            >
-              <View style={styles.roundIconPlate}>
-                <Feather name="award" size={22} color={colors.orange} />
-              </View>
-              <Text style={styles.iconTileLabel}>Induction</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          );
+        })}
       </ScrollView>
 
       {/* Slide-Out Drawer Menu */}
@@ -1085,22 +657,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm,
-    paddingBottom: 40,
+    paddingTop: spacing.xs,
+    paddingBottom: 48,
   },
   heroCard: {
     backgroundColor: colors.navy,
-    borderRadius: 28,
-    padding: spacing.xl,
-    marginBottom: spacing.lg,
+    borderRadius: radii.card,
+    padding: spacing.lg + 2,
+    marginBottom: spacing.md,
     ...shadows.card,
   },
   heroTopRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   heroLeftCol: {
     flex: 1,
@@ -1119,8 +694,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   callsBigNumber: {
-    fontSize: 32,
-    lineHeight: 38,
+    fontSize: 30,
+    lineHeight: 36,
     fontWeight: "800",
     color: colors.surface,
   },
@@ -1142,10 +717,10 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
   },
   progressRingOuter: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 6,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 5,
     borderColor: "rgba(255, 255, 255, 0.15)",
     borderTopColor: colors.surface,
     borderRightColor: colors.surface,
@@ -1254,206 +829,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.surface,
   },
-  chipsRow: {
-    paddingBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  chipPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    ...shadows.soft,
-  },
-  chipText: {
-    ...typography.caption,
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.textInk,
-    marginLeft: 6,
-  },
-  bentoSectionTitle: {
-    ...typography.heading,
-    fontSize: 18,
-    fontWeight: "800",
-    color: colors.textInk,
-    marginBottom: spacing.md,
-  },
-  bentoRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.xl,
-  },
-  tallDoctorCard: {
-    flex: 1,
-    backgroundColor: colors.bluePastel,
-    borderRadius: 24,
-    padding: spacing.lg,
-    minHeight: 180,
-    justifyContent: "space-between",
-  },
-  doctorIconBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: colors.navy,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tallCardTitle: {
-    ...typography.heading,
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: "800",
-    color: colors.textInk,
-  },
-  stackedColumn: {
-    flex: 1,
-    gap: spacing.md,
-  },
-  chemistCard: {
-    flex: 1,
-    backgroundColor: colors.tealPastel,
-    borderRadius: 22,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    flexDirection: "row",
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  chemistIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: colors.teal,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: spacing.sm + 2,
-    flexShrink: 0,
-  },
-  stockistCard: {
-    flex: 1,
-    backgroundColor: colors.orangePastel,
-    borderRadius: 22,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    flexDirection: "row",
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  stockistIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: colors.orange,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: spacing.sm + 2,
-    flexShrink: 0,
-  },
-  stackedCardTitle: {
-    flex: 1,
-    flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "700",
-    color: colors.textInk,
-  },
-  sectionHeaderTitle: {
-    ...typography.heading,
-    fontSize: 18,
-    fontWeight: "800",
-    color: colors.textInk,
-    marginTop: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  workspaceRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  workspaceCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    padding: spacing.md + 2,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    ...shadows.soft,
-  },
-  workspaceIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.sm,
-  },
-  workspaceCardTitle: {
-    ...typography.subheading,
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.textInk,
-  },
-  workspaceCardSubtitle: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  moreHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: spacing.md,
-  },
-  moreSectionTitle: {
-    ...typography.heading,
-    fontSize: 18,
-    fontWeight: "800",
-    color: colors.textInk,
-  },
-  seeAllText: {
-    ...typography.caption,
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.brandBlue,
-  },
-  moreGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "flex-start",
-    marginHorizontal: -6,
-  },
-  iconTileItem: {
-    width: "25%",
-    alignItems: "center",
-    paddingHorizontal: 4,
-    marginBottom: spacing.lg,
-  },
-  roundIconPlate: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 6,
-    ...shadows.soft,
-  },
-  iconTileLabel: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.textInk,
-    textAlign: "center",
-  },
   floatingToastOverlay: {
     position: "absolute",
     bottom: 24,
@@ -1475,57 +850,80 @@ const styles = StyleSheet.create({
     color: colors.surface,
     fontWeight: "700",
   },
-  callAvgSection: {
-    marginBottom: spacing.lg,
-  },
-  callAvgHeaderRow: {
+  dateRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: spacing.sm,
+    gap: 6,
   },
-  callAvgHeaderTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.textInk,
+  roleChip: {
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    borderRadius: radii.full,
+    backgroundColor: colors.bluePastel,
   },
-  callAvgViewAll: {
-    fontSize: 12,
+  roleChipText: {
+    ...typography.caption,
+    fontSize: 10,
+    lineHeight: 14,
     fontWeight: "700",
     color: colors.brandBlue,
   },
-  callAvgRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  callAvgCard: {
-    flex: 1,
+  statsCard: {
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: 12,
+    borderRadius: 20,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: "#BBF7D0",
+    borderColor: colors.borderLight,
     ...shadows.soft,
   },
-  callAvgCardLabel: {
-    fontSize: 11,
+  statsHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  statsTitle: {
+    ...typography.bodyMedium,
+    fontSize: 13,
     fontWeight: "700",
-    color: "#15803D",
-    marginBottom: 4,
   },
-  callAvgCardVal: {
+  statsTitleMuted: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  statsViewAll: {
+    ...typography.caption,
+    fontWeight: "700",
+    color: colors.brandBlue,
+  },
+  statsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: spacing.xs,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: spacing.sm,
+  },
+  statValue: {
+    ...typography.heading,
     fontSize: 20,
+    lineHeight: 26,
     fontWeight: "800",
-    color: colors.navy,
   },
-  callAvgCardTarget: {
-    fontSize: 12,
-    fontWeight: "600",
+  statLabel: {
+    ...typography.caption,
+    fontSize: 11,
     color: colors.textMuted,
   },
-  callAvgCardHint: {
-    fontSize: 10,
-    color: colors.textMuted,
-    marginTop: 2,
+  statsDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: colors.borderLight,
+  },
+  spotlightGrid: {
+    marginTop: spacing.md,
   },
 });

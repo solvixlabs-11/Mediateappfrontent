@@ -23,7 +23,9 @@ import {
 } from "../api/dashboardApi";
 import { RootStackParamList } from "../../../navigation/types";
 import { ROUTES } from "../../../navigation/routes";
-import { colors, radii, shadows, spacing } from "../../../theme";
+import { colors, radii, shadows, spacing, typography } from "../../../theme";
+import { HomeSectionHeader, ToolsGrid } from "../components/HomeCards";
+import { homeTile, homeTileTarget, toHomeRole, type HomeTileKey } from "../utils/homeLayout";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { formatTimeIST } from "../../../shared/utils/date";
 import { getApiErrorMessage } from "../../../shared/utils/apiError";
@@ -123,59 +125,24 @@ export function AdminHomeScreen() {
     }
   };
 
-  const shortcuts = [
-    { key: "map", label: "Live Map", icon: "navigation" as const, onPress: () => navigation.navigate(ROUTES.LiveTracking as any) },
-    { key: "reports", label: "Reports", icon: "bar-chart-2" as const, onPress: () => navigation.navigate(ROUTES.ReportsCatalog as any) },
-    { key: "approvals", label: "Approvals", icon: "check-circle" as const, onPress: openApprovals, badge: pendingTotal },
-    ...(isAdmin
-      ? [
-          { key: "users", label: "Users", icon: "users" as const, onPress: () => navigation.navigate("Users" as any) },
-          { key: "masters", label: "Masters", icon: "layers" as const, onPress: () => navigation.navigate("Masters" as any) },
-        ]
-      : []),
-  ];
+  // Quick links (same tiles and destinations as on Home). Approvals has its own card below.
+  const homeRole = toHomeRole(user?.role);
+  const quickLinks = (isAdmin
+    ? (["live_tracker", "reports", "users", "masters"] as HomeTileKey[])
+    : (["live_tracker", "reports"] as HomeTileKey[])
+  ).map((k) => homeTile(k, homeRole));
+  const openQuickLink = (key: HomeTileKey) => {
+    const target = homeTileTarget(key, homeRole);
+    if (target.kind === "navigate") navigation.navigate(target.route as any, target.params as any);
+  };
 
-  const kpis = [
-    {
-      label: "In the field",
-      value: summary ? `${summary.checked_in_count}/${summary.total_mrs}` : "—",
-      hint: summary ? `${Math.round(summary.attendance_pct)}% attendance` : "",
-      icon: "users" as const,
-      tint: colors.successGreen,
-      bg: colors.successGreenPastel,
-    },
-    {
-      label: "Calls today",
-      value: String(summary?.total_calls_today ?? 0),
-      hint: "Visits logged",
-      icon: "phone-call" as const,
-      tint: colors.brandBlue,
-      bg: colors.bluePastel,
-    },
-    {
-      label: "Doctors visited",
-      value: String(summary?.doctors_visited ?? 0),
-      hint: "Today",
-      icon: "user-plus" as const,
-      tint: colors.teal,
-      bg: colors.tealPastel,
-    },
-    {
-      label: "Chemists visited",
-      value: String(summary?.chemists_visited ?? 0),
-      hint: "Today",
-      icon: "shopping-bag" as const,
-      tint: colors.purple,
-      bg: colors.purplePastel,
-    },
-    {
-      label: "Not checked in",
-      value: String(summary?.not_checked_in_count ?? 0),
-      hint: "Yet to start",
-      icon: "alert-circle" as const,
-      tint: colors.accentRed,
-      bg: colors.accentRedPastel,
-    },
+  const checkedIn = summary?.checked_in_count ?? 0;
+  const totalMrs = summary?.total_mrs ?? 0;
+  const attendancePct = Math.round(summary?.attendance_pct ?? 0);
+  const stats = [
+    { label: "Calls today", value: summary?.total_calls_today ?? 0, color: colors.navy },
+    { label: "Doctors", value: summary?.doctors_visited ?? 0, color: colors.teal },
+    { label: "Chemists", value: summary?.chemists_visited ?? 0, color: colors.purple },
   ];
 
   const filterChips: { key: LiveFilter; label: string }[] = [
@@ -184,69 +151,43 @@ export function AdminHomeScreen() {
   ];
 
   const renderHeader = () => (
-    <View>
-      {/* Hero */}
-      <View style={styles.hero}>
-        <View style={styles.heroTop}>
-          <View style={styles.heroLeft}>
-            {navigation.canGoBack() && (
-              <TouchableOpacity
-                style={styles.heroIconBtn}
-                onPress={() => navigation.goBack()}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Feather name="arrow-left" size={18} color={colors.textLight} />
-              </TouchableOpacity>
-            )}
-            <View style={{ flexShrink: 1 }}>
-              <Text style={styles.heroTitle} numberOfLines={1}>
-                Live Overview
-              </Text>
-              <Text style={styles.heroSubtitle} numberOfLines={1}>
-                {updatedAt ? `Updated ${formatTimeIST(updatedAt)} · refreshes every minute` : "Loading field activity…"}
-              </Text>
+    <View style={styles.headerWrap}>
+      {/* In the field today */}
+      <View style={styles.heroCard}>
+        <View style={styles.heroWatermark} pointerEvents="none">
+          <Feather name="activity" size={140} color="rgba(255, 255, 255, 0.07)" />
+        </View>
+        <Text style={styles.heroLabel}>TODAY · FIELD FORCE</Text>
+        <View style={styles.heroRow}>
+          <View style={{ flex: 1 }}>
+            <View style={styles.heroCountRow}>
+              <Text style={styles.heroCount}>{summary ? checkedIn : "—"}</Text>
+              <Text style={styles.heroCountOf}>{summary ? ` / ${totalMrs} in the field` : " in the field"}</Text>
+            </View>
+            <View style={styles.heroTrack}>
+              <View style={[styles.heroFill, { width: `${Math.min(100, Math.max(4, attendancePct))}%` }]} />
             </View>
           </View>
-          <View style={styles.heroActions}>
-            <TouchableOpacity
-              style={styles.heroIconBtn}
-              onPress={onRefresh}
-              accessibilityRole="button"
-              accessibilityLabel="Refresh live overview"
-            >
-              <Feather name="refresh-cw" size={17} color={colors.textLight} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.heroIconBtn}
-              onPress={() => setIsNotifsOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Open notifications"
-            >
-              <Feather name="bell" size={17} color={colors.textLight} />
-            </TouchableOpacity>
+          <View style={styles.heroRing} accessibilityLabel={`${attendancePct} percent attendance`}>
+            <Text style={styles.heroRingValue}>{attendancePct}%</Text>
           </View>
         </View>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shortcutRow}>
-          {shortcuts.map((s) => (
-            <TouchableOpacity
-              key={s.key}
-              style={styles.shortcut}
-              onPress={s.onPress}
-              accessibilityRole="button"
-              accessibilityLabel={s.label}
-            >
-              <Feather name={s.icon} size={14} color={colors.textLight} />
-              <Text style={styles.shortcutText}>{s.label}</Text>
-              {!!s.badge && s.badge > 0 && (
-                <View style={styles.shortcutBadge}>
-                  <Text style={styles.shortcutBadgeText}>{s.badge > 99 ? "99+" : s.badge}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <View style={styles.heroChips}>
+          <View style={styles.heroChip}>
+            <View style={[styles.heroChipDot, { backgroundColor: "#FCA5A5" }]} />
+            <Text style={styles.heroChipText}>{summary?.not_checked_in_count ?? 0} not checked in</Text>
+          </View>
+          <View style={styles.heroChip}>
+            <View style={[styles.heroChipDot, { backgroundColor: "#86EFAC" }]} />
+            <Text style={styles.heroChipText}>{counts.VISITING} visiting</Text>
+          </View>
+          {counts.ON_LEAVE > 0 && (
+            <View style={styles.heroChip}>
+              <View style={[styles.heroChipDot, { backgroundColor: "#C4B5FD" }]} />
+              <Text style={styles.heroChipText}>{counts.ON_LEAVE} on leave</Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {!!error && (
@@ -262,26 +203,16 @@ export function AdminHomeScreen() {
         </View>
       )}
 
-      {/* KPIs */}
-      <Text style={styles.sectionLabel}>Today at a glance</Text>
-      <View style={styles.kpiGrid}>
-        {kpis.map((k) => (
-          <View key={k.label} style={styles.kpiCard}>
-            <View style={[styles.kpiIcon, { backgroundColor: k.bg }]}>
-              <Feather name={k.icon} size={16} color={k.tint} />
+      {/* Today's numbers: one compact card */}
+      <View style={styles.statsCard}>
+        {stats.map((st, i) => (
+          <React.Fragment key={st.label}>
+            {i > 0 && <View style={styles.statsDivider} />}
+            <View style={styles.statItem}>
+              <Text style={[styles.statValue, { color: st.color }]}>{st.value}</Text>
+              <Text style={styles.statLabel}>{st.label}</Text>
             </View>
-            <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
-              {k.value}
-            </Text>
-            <Text style={styles.kpiLabel} numberOfLines={1}>
-              {k.label}
-            </Text>
-            {!!k.hint && (
-              <Text style={styles.kpiHint} numberOfLines={1}>
-                {k.hint}
-              </Text>
-            )}
-          </View>
+          </React.Fragment>
         ))}
       </View>
 
@@ -294,7 +225,7 @@ export function AdminHomeScreen() {
         accessibilityLabel={`Pending approvals: ${pendingTotal}. Open inbox`}
       >
         <View style={styles.approvalsIcon}>
-          <Ionicons name="shield-checkmark" size={20} color={colors.navy} />
+          <Ionicons name="shield-checkmark-outline" size={22} color={colors.brandBlue} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.approvalsTitle}>Pending approvals</Text>
@@ -302,17 +233,23 @@ export function AdminHomeScreen() {
             {pending?.tours_count ?? 0} tour plans · {pending?.leaves_count ?? 0} leave requests
           </Text>
         </View>
-        <View style={styles.approvalsCount}>
-          <Text style={styles.approvalsCountText}>{pendingTotal}</Text>
+        <View style={[styles.approvalsCount, pendingTotal === 0 && styles.approvalsCountZero]}>
+          <Text style={[styles.approvalsCountText, pendingTotal === 0 && styles.approvalsCountTextZero]}>
+            {pendingTotal > 99 ? "99+" : pendingTotal}
+          </Text>
         </View>
         <Feather name="chevron-right" size={18} color={colors.textFaint} />
       </TouchableOpacity>
 
-      {/* Team status */}
-      <View style={styles.teamHeader}>
-        <Text style={styles.sectionLabelInline}>Field team</Text>
+      {/* Quick links */}
+      <HomeSectionHeader title="Quick links" />
+      <ToolsGrid tiles={quickLinks} onPress={openQuickLink} />
+
+      {/* Field team */}
+      <HomeSectionHeader title="Field team" />
+      <View style={styles.teamMetaRow}>
         <Text style={styles.teamCount}>
-          {filtered.length} of {employees.length}
+          Showing {filtered.length} of {employees.length}
         </Text>
       </View>
 
@@ -493,8 +430,48 @@ export function AdminHomeScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <StatusBar style="light" />
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <StatusBar style="dark" />
+      <View style={styles.topBar}>
+        <View style={styles.topLeft}>
+          {navigation.canGoBack() && (
+            <TouchableOpacity
+              style={styles.roundBtn}
+              onPress={() => navigation.goBack()}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
+              <Feather name="arrow-left" size={19} color={colors.textInk} />
+            </TouchableOpacity>
+          )}
+          <View style={{ flexShrink: 1 }}>
+            <Text style={styles.topTitle} numberOfLines={1}>
+              Live Overview
+            </Text>
+            <Text style={styles.topSubtitle} numberOfLines={1}>
+              {updatedAt ? `Updated ${formatTimeIST(updatedAt)} · refreshes every minute` : "Loading field activity…"}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.topActions}>
+          <TouchableOpacity
+            style={styles.roundBtn}
+            onPress={onRefresh}
+            accessibilityRole="button"
+            accessibilityLabel="Refresh live overview"
+          >
+            <Feather name="refresh-cw" size={17} color={colors.textInk} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.roundBtn}
+            onPress={() => setIsNotifsOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Open notifications"
+          >
+            <Feather name="bell" size={17} color={colors.textInk} />
+          </TouchableOpacity>
+        </View>
+      </View>
       <View style={styles.body}>
         {isLoading && !isRefreshing ? (
           <ScreenSkeleton variant="list" rows={6} label="Loading live field activity" />
@@ -519,124 +496,132 @@ export function AdminHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.navy },
+  safe: { flex: 1, backgroundColor: colors.background },
   body: { flex: 1, backgroundColor: colors.background },
-  loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  loadingText: { color: colors.textMuted, fontSize: 13 },
-  listContent: { paddingBottom: 40 },
+  listContent: { paddingBottom: 48, width: "100%", maxWidth: 640, alignSelf: "center" },
+  headerWrap: { paddingHorizontal: spacing.xl },
 
-  hero: {
-    backgroundColor: colors.navy,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-    borderBottomLeftRadius: radii.xl,
-    borderBottomRightRadius: radii.xl,
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
   },
-  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  heroLeft: { flexDirection: "row", alignItems: "center", gap: spacing.md, flexShrink: 1 },
-  heroActions: { flexDirection: "row", gap: spacing.sm },
-  heroIconBtn: {
-    width: 40,
-    height: 40,
+  topLeft: { flexDirection: "row", alignItems: "center", gap: spacing.md, flexShrink: 1 },
+  topActions: { flexDirection: "row", gap: spacing.sm },
+  roundBtn: {
+    width: 42,
+    height: 42,
     borderRadius: radii.full,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.translucentWhite,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadows.soft,
   },
-  heroTitle: { color: colors.textLight, fontSize: 20, fontWeight: "800" },
-  heroSubtitle: { color: colors.emailSubtitle, fontSize: 12, marginTop: 2 },
-  shortcutRow: { gap: spacing.sm, paddingTop: spacing.lg },
-  shortcut: {
+  topTitle: { ...typography.heading, fontSize: 19, lineHeight: 24, fontWeight: "800" },
+  topSubtitle: { ...typography.caption, fontSize: 11.5, color: colors.textMuted, marginTop: 1 },
+
+  heroCard: {
+    backgroundColor: colors.navy,
+    borderRadius: radii.card,
+    padding: spacing.lg + 2,
+    marginTop: spacing.xs,
+    overflow: "hidden",
+    ...shadows.card,
+  },
+  heroWatermark: { position: "absolute", right: -18, top: -14 },
+  heroLabel: { ...typography.label, color: "rgba(255, 255, 255, 0.7)" },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg, marginTop: 4 },
+  heroCountRow: { flexDirection: "row", alignItems: "baseline", marginBottom: spacing.sm },
+  heroCount: { ...typography.title, fontSize: 30, lineHeight: 36, color: colors.textLight },
+  heroCountOf: { ...typography.bodyMedium, fontSize: 14, color: "rgba(255, 255, 255, 0.8)", flexShrink: 1 },
+  heroTrack: {
+    height: 5,
+    borderRadius: radii.full,
+    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    overflow: "hidden",
+  },
+  heroFill: { height: "100%", borderRadius: radii.full, backgroundColor: colors.textLight },
+  heroRing: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 5,
+    borderColor: "rgba(255, 255, 255, 0.15)",
+    borderTopColor: colors.textLight,
+    borderRightColor: colors.textLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroRingValue: { ...typography.bodyMedium, fontSize: 13, fontWeight: "800", color: colors.textLight },
+  heroChips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.lg },
+  heroChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    height: 36,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
+    height: 28,
     borderRadius: radii.full,
     backgroundColor: colors.translucentWhite,
   },
-  shortcutText: { color: colors.textLight, fontSize: 12.5, fontWeight: "600" },
-  shortcutBadge: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 5,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.accentRed,
-  },
-  shortcutBadgeText: { color: colors.textLight, fontSize: 10, fontWeight: "700" },
+  heroChipDot: { width: 7, height: 7, borderRadius: 4 },
+  heroChipText: { ...typography.caption, fontWeight: "700", color: colors.textLight },
 
   errorBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    marginHorizontal: spacing.lg,
     marginTop: spacing.md,
     padding: spacing.md,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     backgroundColor: colors.dangerPastel,
   },
   errorText: { flex: 1, color: colors.accentRed, fontSize: 12.5 },
   errorRetry: { color: colors.accentRed, fontWeight: "800", fontSize: 13 },
 
-  sectionLabel: {
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-    marginHorizontal: spacing.lg,
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-  },
-  sectionLabelInline: {
-    color: colors.textInk,
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  kpiGrid: {
+  statsCard: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-  },
-  kpiCard: {
-    flexGrow: 1,
-    flexBasis: "30%",
-    minWidth: 100,
-    padding: spacing.md,
-    borderRadius: radii.lg,
+    alignItems: "center",
+    marginTop: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: 20,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
     ...shadows.soft,
   },
-  kpiIcon: { width: 32, height: 32, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", marginBottom: 8 },
-  kpiValue: { color: colors.textInk, fontSize: 20, fontWeight: "800" },
-  kpiLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "600", marginTop: 2 },
-  kpiHint: { color: colors.textFaint, fontSize: 11, marginTop: 1 },
+  statItem: { flex: 1, alignItems: "center" },
+  statValue: { ...typography.heading, fontSize: 21, lineHeight: 27, fontWeight: "800" },
+  statLabel: { ...typography.caption, fontSize: 11, color: colors.textMuted },
+  statsDivider: { width: 1, height: 30, backgroundColor: colors.borderLight },
 
   approvalsCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    marginHorizontal: spacing.lg,
     marginTop: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.lg,
+    padding: spacing.md + 2,
+    borderRadius: 20,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
     ...shadows.soft,
   },
   approvalsIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.md,
+    width: 44,
+    height: 44,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.bluePastel,
   },
-  approvalsTitle: { color: colors.textInk, fontSize: 14, fontWeight: "700" },
-  approvalsSub: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  approvalsTitle: { ...typography.subheading, fontWeight: "700" },
+  approvalsSub: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
   approvalsCount: {
     minWidth: 28,
     height: 28,
@@ -644,25 +629,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.navy,
+    backgroundColor: colors.accentRed,
   },
+  approvalsCountZero: { backgroundColor: colors.inputBackground },
   approvalsCountText: { color: colors.textLight, fontWeight: "800", fontSize: 13 },
+  approvalsCountTextZero: { color: colors.textMuted },
 
-  teamHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.xl,
-    marginBottom: spacing.sm,
-  },
-  teamCount: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
+  teamMetaRow: { marginTop: -spacing.sm, marginBottom: spacing.sm },
+  teamCount: { ...typography.caption, color: colors.textMuted, fontWeight: "600" },
   distributionBar: {
     flexDirection: "row",
     height: 8,
     borderRadius: 4,
     overflow: "hidden",
-    marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
     backgroundColor: colors.border,
   },
@@ -670,16 +649,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    height: 46,
-    marginHorizontal: spacing.lg,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.md,
+    height: 48,
+    paddingHorizontal: spacing.md + 2,
+    borderRadius: radii.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
+    ...shadows.soft,
   },
   searchInput: { flex: 1, color: colors.textInk, fontSize: 14, paddingVertical: 0 },
-  chipRow: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  chipRow: { gap: spacing.sm, paddingVertical: spacing.md },
   chip: {
     flexDirection: "row",
     alignItems: "center",
@@ -697,11 +676,13 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.textLight },
 
   card: {
-    marginHorizontal: spacing.lg,
+    marginHorizontal: spacing.xl,
     marginBottom: spacing.md,
     padding: spacing.lg,
-    borderRadius: radii.lg,
+    borderRadius: 20,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
     ...shadows.soft,
   },
   cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
@@ -714,7 +695,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarText: { fontSize: 15, fontWeight: "800" },
-  name: { color: colors.textInk, fontSize: 15, fontWeight: "700" },
+  name: { ...typography.subheading, fontWeight: "700" },
   meta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   statusChip: {
     flexDirection: "row",
