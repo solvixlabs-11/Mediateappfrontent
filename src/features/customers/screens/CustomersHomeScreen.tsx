@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRoute } from "@react-navigation/native";
 import { useCan } from "../../../shared/utils/permissions";
+import { useAuthStore } from "../../auth/store";
 import {
   FlatList,
   Linking,
@@ -55,7 +56,12 @@ async function loadCustomerTab(tab: TabType, search: string | undefined, territo
 }
 
 export function CustomersHomeScreen() {
-  const canAddCustomer = useCan("customers:write");
+  // Only Admin adds customers here. MR and Manager add new customers through the New Doctor / Chemist /
+  // Stockist visit flows on Home, so this screen is view-only for them.
+  const roleUpper = useAuthStore((s) => (s.user?.role || "").toUpperCase());
+  const isAdminRole = roleUpper === "ADMIN" || roleUpper === "ERP ADMIN";
+  const canWriteCustomers = useCan("customers:write");
+  const canAddCustomer = isAdminRole && canWriteCustomers;
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { fetchMasters, territories } = useMasterStore();
 
