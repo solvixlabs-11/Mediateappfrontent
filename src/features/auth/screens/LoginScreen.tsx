@@ -180,9 +180,10 @@ export const LoginScreen: React.FC = () => {
   if (phase === "first_sync") {
     return (
       <FirstSyncScreen
-        onComplete={() => {
+        onComplete={(result) => {
           useAuthStore.getState().enterApp();
-          showToast("Workspace ready!", "success");
+          if (result?.partial) showToast("Signed in. Some lists will finish loading when you open them.", "warning");
+          else showToast("Workspace ready!", "success");
         }}
       />
     );

@@ -1,4 +1,20 @@
 import { apiClient } from "../../../api/client";
+import type { components } from "../../../api/schema";
+
+/** One area from the type-ahead search, with its city and state names (P1-10). */
+export type AreaOptionDto = components["schemas"]["AreaOptionResponse"];
+
+/** Same shape as getAreasWithLocation (the visit forms fill city / district / state / PIN from it). */
+export function toAreaLocation(a: AreaOptionDto): AreaLocationDto {
+  return {
+    id: a.id,
+    name: a.name,
+    pincode: a.pincode ?? "",
+    city: a.city_name ?? "",
+    district: a.city_name ?? "",
+    state: a.state_name ?? "",
+  };
+}
 
 export interface MasterItemDto {
   id: number;
@@ -97,27 +113,15 @@ export const mastersApi = {
     return res.data;
   },
 
-  /** Areas joined with their real city and state names (no assumed region). */
-  getAreasWithLocation: async (): Promise<AreaLocationDto[]> => {
-    const [areas, cities, states] = await Promise.all([
-      mastersApi.getAreas(),
-      mastersApi.getCities(),
-      mastersApi.getStates(),
-    ]);
-    const cityById = new Map(cities.map((c) => [c.id, c]));
-    const stateById = new Map(states.map((st) => [st.id, st]));
-    return areas.map((a) => {
-      const city = cityById.get(a.city_id);
-      const state = city ? stateById.get(city.state_id) : undefined;
-      return {
-        id: a.id,
-        name: a.name,
-        pincode: a.pincode ?? "",
-        city: city?.name ?? "",
-        district: city?.name ?? "",
-        state: state?.name ?? "",
-      };
+  /**
+   * One page of areas matching `q` (area or city name, or the start of the PIN code), with location names.
+   * Pickers use this instead of downloading the whole area master (153 KB + cities + states).
+   */
+  searchAreas: async (q: string, limit = 30): Promise<AreaOptionDto[]> => {
+    const res = await apiClient.get<AreaOptionDto[]>("/api/v1/masters/areas/search", {
+      params: { q: q.trim() || undefined, limit },
     });
+    return res.data;
   },
 
   getAreas: async (cityId?: number): Promise<AreaDto[]> => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -20,23 +20,34 @@ export interface SyncStepItem {
 }
 
 export interface FirstSyncScreenProps {
-  onComplete?: () => void;
+  /** `partial` is true when the user chose to continue after the master data failed to load. */
+  onComplete?: (result?: { partial: boolean }) => void;
 }
+
+/** The only work done here: master data (specialities, categories, states) and the user's territories,
+ * fetched together by fetchMasters. Everything else loads on its own screen. */
+const MASTER_STEP_TITLE = "Master data and your territories";
 
 export const FirstSyncScreen: React.FC<FirstSyncScreenProps> = ({ onComplete }) => {
   const fetchMasters = useMasterStore((s) => s.fetchMasters);
+  const specializationCount = useMasterStore((s) => s.specializations.length);
+  const stateCount = useMasterStore((s) => s.states.length);
+  const territoryCount = useMasterStore((s) => s.territories.length);
 
   const [steps, setSteps] = useState<SyncStepItem[]>([
-    { id: "1", title: "Profile and territory", status: "syncing" },
-    { id: "2", title: "Doctors and chemists", status: "waiting" },
-    { id: "3", title: "Attendance and visits", status: "waiting" },
-    { id: "4", title: "Tour plan and routes", status: "waiting" },
-    { id: "5", title: "Reports and approvals", status: "waiting" },
+    { id: "masters", title: MASTER_STEP_TITLE, status: "syncing" },
   ]);
 
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [showDetails, setShowDetails] = useState(false);
+  const mountedRef = useRef(true);
+  useEffect(
+    () => () => {
+      mountedRef.current = false;
+    },
+    []
+  );
 
   const doneCount = steps.filter((s) => s.status === "done").length;
   const totalSteps = steps.length;
@@ -45,75 +56,20 @@ export const FirstSyncScreen: React.FC<FirstSyncScreenProps> = ({ onComplete }) 
   const runSync = async () => {
     setHasError(false);
     setErrorMessage("");
+    setSteps([{ id: "masters", title: MASTER_STEP_TITLE, status: "syncing" }]);
 
-    try {
-      // Step 1: Profile and territory
-      setSteps((prev) =>
-        prev.map((s, idx) => (idx === 0 ? { ...s, status: "syncing" } : s))
-      );
-      await fetchMasters(true);
-      setSteps((prev) =>
-        prev.map((s, idx) =>
-          idx === 0
-            ? { ...s, status: "done" }
-            : idx === 1
-            ? { ...s, status: "syncing" }
-            : s
-        )
-      );
-
-      // Step 2: Doctors and chemists
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      setSteps((prev) =>
-        prev.map((s, idx) =>
-          idx === 1
-            ? { ...s, status: "done" }
-            : idx === 2
-            ? { ...s, status: "syncing" }
-            : s
-        )
-      );
-
-      // Step 3: Attendance and visits
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      setSteps((prev) =>
-        prev.map((s, idx) =>
-          idx === 2
-            ? { ...s, status: "done" }
-            : idx === 3
-            ? { ...s, status: "syncing" }
-            : s
-        )
-      );
-
-      // Step 4: Tour plan and routes
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      setSteps((prev) =>
-        prev.map((s, idx) =>
-          idx === 3
-            ? { ...s, status: "done" }
-            : idx === 4
-            ? { ...s, status: "syncing" }
-            : s
-        )
-      );
-
-      // Step 5: Reports and approvals
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      setSteps((prev) =>
-        prev.map((s, idx) => (idx === 4 ? { ...s, status: "done" } : s))
-      );
-
-      // Complete!
-      setTimeout(() => {
-        if (onComplete) {
-          onComplete();
-        }
-      }, 500);
-    } catch (err: any) {
+    // fetchMasters never throws: it records a failure in the store's `error`.
+    await fetchMasters(true);
+    if (!mountedRef.current) return;
+    const failure = useMasterStore.getState().error;
+    if (failure) {
+      setSteps([{ id: "masters", title: MASTER_STEP_TITLE, status: "waiting" }]);
       setHasError(true);
-      setErrorMessage(err?.message || "Sync encountered an issue.");
+      setErrorMessage(failure);
+      return;
     }
+    setSteps([{ id: "masters", title: MASTER_STEP_TITLE, status: "done" }]);
+    onComplete?.({ partial: false });
   };
 
   useEffect(() => {
@@ -163,6 +119,10 @@ export const FirstSyncScreen: React.FC<FirstSyncScreenProps> = ({ onComplete }) 
             >
               <Text style={styles.retryBtnText}>Retry Sync</Text>
             </TouchableOpacity>
+            {/* The lists that need master data load it again themselves, so the app is still usable. */}
+            <TouchableOpacity onPress={() => onComplete?.({ partial: true })} activeOpacity={0.7}>
+              <Text style={styles.continueText}>Continue without it</Text>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -193,9 +153,17 @@ export const FirstSyncScreen: React.FC<FirstSyncScreenProps> = ({ onComplete }) 
 
         {showDetails && (
           <View style={styles.diagnosticsBox}>
-            <Text style={styles.diagnosticLine}>• SQLite Database: Ready</Text>
-            <Text style={styles.diagnosticLine}>• Master Data Cache: Synchronized</Text>
-            <Text style={styles.diagnosticLine}>• Offline Queue Outbox: Active</Text>
+            {hasError ? (
+              <Text style={styles.diagnosticLine}>• Master data: not loaded</Text>
+            ) : doneCount === totalSteps ? (
+              <>
+                <Text style={styles.diagnosticLine}>• Specialities: {specializationCount}</Text>
+                <Text style={styles.diagnosticLine}>• States: {stateCount}</Text>
+                <Text style={styles.diagnosticLine}>• Territories: {territoryCount}</Text>
+              </>
+            ) : (
+              <Text style={styles.diagnosticLine}>• Master data: loading…</Text>
+            )}
           </View>
         )}
 
@@ -307,6 +275,13 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.surface,
     fontWeight: "700",
+  },
+  continueText: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontWeight: "600",
+    marginTop: spacing.sm,
+    textDecorationLine: "underline",
   },
   detailsToggle: {
     flexDirection: "row",

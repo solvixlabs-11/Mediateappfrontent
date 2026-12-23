@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useState } from "react";
 import {
   FlatList,
   RefreshControl,
@@ -26,6 +26,9 @@ import { dcrApi, FollowUpDto } from "../../dcr/api/dcrApi";
 import { getApiErrorMessage } from "../../../shared/utils/apiError";
 import { AppAlert } from "../../../shared/components/alert";
 import { nextStepHint, statusLabel } from "../utils/taskUi";
+import { useQuery } from "@tanstack/react-query";
+import { queryClient, screenQuery } from "../../../shared/query/queryClient";
+import { useRefetchStaleOnFocus } from "../../../shared/query/useRefetchStaleOnFocus";
 
 const ADMIN_ROLES = ["ADMIN", "ERP ADMIN", "SUPERADMIN"];
 
@@ -42,10 +45,10 @@ const PRIORITY_COLOR: Record<string, string> = {
 };
 
 /** "Today", "Tomorrow", "Overdue by 3 days" or a readable date. */
-function dueLabel(due: string, done: boolean): { text: string; overdue: boolean } {
+function dueLabel(due: string, done: boolean, today: string = todayIso()): { text: string; overdue: boolean } {
   const d = parseIsoDate(due.slice(0, 10));
   if (!d) return { text: due, overdue: false };
-  const t = parseIsoDate(todayIso());
+  const t = parseIsoDate(today);
   if (!t) return { text: prettyDate(due.slice(0, 10)), overdue: false };
   const diff = Math.round((d.getTime() - t.getTime()) / 86_400_000);
   if (diff === 0) return { text: "Due today", overdue: false };
@@ -53,6 +56,198 @@ function dueLabel(due: string, done: boolean): { text: string; overdue: boolean 
   if (diff < 0 && !done) return { text: `Overdue by ${-diff} ${-diff === 1 ? "day" : "days"}`, overdue: true };
   return { text: prettyDate(due.slice(0, 10)), overdue: false };
 }
+
+const NOTIF_SUMMARY_KEY = ["notifications", "summary"] as const;
+const FOLLOW_UPS_KEY = ["dcr", "follow-ups"] as const;
+type FollowUpsResult = { rows: FollowUpDto[]; error: string | null };
+
+/** Never fails: a failed read shows the error in the follow-up tab, as before. */
+const loadFollowUps = (): Promise<FollowUpsResult> =>
+  dcrApi.listFollowUps().then(
+    (rows) => ({ rows, error: null }),
+    (err) => ({ rows: [], error: getApiErrorMessage(err, "Could not load follow-ups.") })
+  );
+
+function PriorityBadge({ priority }: { priority: string }) {
+  let bg: string = colors.border;
+  let text: string = colors.textMuted;
+  if (priority === "URGENT") {
+    bg = colors.dangerPastel;
+    text = colors.accentRed;
+  } else if (priority === "HIGH") {
+    bg = colors.orangePastel;
+    text = colors.orange;
+  } else if (priority === "MEDIUM") {
+    bg = colors.bluePastel;
+    text = colors.brandBlue;
+  } else if (priority === "LOW") {
+    bg = colors.tealPastel;
+    text = colors.teal;
+  }
+  return (
+    <View style={[styles.priorityBadge, { backgroundColor: bg }]}>
+      <Text style={[styles.priorityText, { color: text }]}>{priority}</Text>
+    </View>
+  );
+}
+
+/** One follow-up row. Memoized: re-renders only when its follow-up or its own "saving" state changes. */
+const FollowUpRow = memo(function FollowUpRow({
+  item,
+  saving,
+  today,
+  onComplete,
+}: {
+  item: FollowUpDto;
+  saving: boolean;
+  /** Today's date: "Due today" / "Overdue" change at midnight even when the follow-up does not. */
+  today: string;
+  onComplete: (id: number) => void;
+}) {
+  const isOpen = item.status === "PENDING";
+  const due = dueLabel(String(item.due_date), !isOpen, today);
+  return (
+    <View
+      style={[
+        styles.taskCard,
+        { borderLeftColor: PRIORITY_COLOR[item.priority] ?? colors.border },
+        !isOpen && styles.taskCardCompleted,
+      ]}
+    >
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleBox}>
+          <Text style={[styles.taskTitle, !isOpen && styles.taskTitleCompleted]} numberOfLines={2}>
+            {item.title}
+          </Text>
+          {item.notes ? (
+            <Text style={styles.taskDesc} numberOfLines={2}>
+              {item.notes}
+            </Text>
+          ) : null}
+        </View>
+        {isOpen ? <PriorityBadge priority={item.priority} /> : (
+          <View style={[styles.priorityBadge, { backgroundColor: colors.tealPastel }]}>
+            <Text style={[styles.priorityText, { color: colors.teal }]}>{item.status}</Text>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.cardFooter}>
+        <View style={styles.metaRow}>
+          <View style={styles.customerChip}>
+            <Feather name="briefcase" size={12} color={colors.navy} />
+            <Text style={styles.customerChipText}>{item.customer_name || item.customer_type}</Text>
+          </View>
+          <View style={[styles.dateChip, due.overdue && styles.dateChipOverdue]}>
+            <Feather name="calendar" size={12} color={due.overdue ? colors.accentRed : colors.textMuted} />
+            <Text style={[styles.dateText, due.overdue && styles.dateTextOverdue]}>{due.text}</Text>
+          </View>
+        </View>
+        {isOpen ? (
+          <TouchableOpacity
+            style={styles.followUpDoneBtn}
+            onPress={() => onComplete(item.id)}
+            disabled={saving}
+            activeOpacity={0.8}
+            accessibilityLabel="Mark follow-up done"
+          >
+            <Feather name="check" size={13} color={colors.surface} />
+            <Text style={styles.followUpDoneText}>
+              {saving ? "Saving..." : "Mark done"}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </View>
+  );
+});
+
+/** One task row. Memoized: re-renders only when its task (or the view / signed-in user) changes. */
+const TaskRow = memo(function TaskRow({
+  item,
+  view,
+  currentUserId,
+  today,
+  onOpen,
+}: {
+  item: TaskDto;
+  view: TaskView;
+  currentUserId: number | undefined;
+  /** Today's date: "Due today" / "Overdue" change at midnight even when the task does not. */
+  today: string;
+  onOpen: (task: TaskDto) => void;
+}) {
+  const isCompleted = item.status === "COMPLETED" || item.status === "CANCELLED";
+  const hint = nextStepHint(item.status, item.assigned_to_id === currentUserId);
+  return (
+    <TouchableOpacity
+      style={[
+        styles.taskCard,
+        { borderLeftColor: PRIORITY_COLOR[item.priority] ?? colors.border },
+        isCompleted && styles.taskCardCompleted,
+      ]}
+      activeOpacity={0.75}
+      onPress={() => onOpen(item)}
+    >
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleBox}>
+          <Text
+            style={[styles.taskTitle, isCompleted && styles.taskTitleCompleted]}
+            numberOfLines={2}
+          >
+            {item.title}
+          </Text>
+          {item.description ? (
+            <Text style={styles.taskDesc} numberOfLines={2}>
+              {item.description}
+            </Text>
+          ) : null}
+          {view === "assigned" ? (
+            <Text style={styles.taskDesc} numberOfLines={1}>
+              To: {item.assigned_to_name ?? "—"}
+              {item.assigned_to_code ? ` (${item.assigned_to_code})` : ""}
+            </Text>
+          ) : item.created_by_name ? (
+            <Text style={styles.taskDesc} numberOfLines={1}>
+              From: {item.created_by_name}
+            </Text>
+          ) : null}
+        </View>
+
+        <PriorityBadge priority={item.priority} />
+      </View>
+
+      <View style={styles.cardFooter}>
+        <View style={styles.metaRow}>
+          <View style={styles.customerChip}>
+            <Text style={styles.customerChipText}>{statusLabel(item.status)}</Text>
+          </View>
+
+          {(() => {
+            const due = dueLabel(String(item.due_date), isCompleted || item.status === "SUBMITTED", today);
+            return (
+              <View style={[styles.dateChip, due.overdue && styles.dateChipOverdue]}>
+                <Feather name="calendar" size={12} color={due.overdue ? colors.accentRed : colors.textMuted} />
+                <Text style={[styles.dateText, due.overdue && styles.dateTextOverdue]}>{due.text}</Text>
+              </View>
+            );
+          })()}
+        </View>
+
+        {hint ? (
+          <Text style={styles.commentCountText} numberOfLines={1}>
+            {hint}
+          </Text>
+        ) : (
+          <View style={styles.commentCount}>
+            <Feather name="message-square" size={13} color={colors.textMuted} />
+            <Text style={styles.commentCountText}>{item.comments_count || 0}</Text>
+          </View>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+});
 
 export const TasksListScreen: React.FC = () => {
   const role = String(useAuthStore((s) => s.user?.role) ?? "").toUpperCase();
@@ -63,15 +258,9 @@ export const TasksListScreen: React.FC = () => {
   const route = useRoute<any>();
   const [view, setView] = useState<TaskView>("mine");
   const [activeTab, setActiveTab] = useState<TabFilter>("OPEN");
-  const [tasks, setTasks] = useState<TaskDto[]>([]);
-  const [summary, setSummary] = useState<TaskSummaryDto | null>(null);
-  const [unreadNotifsCount, setUnreadNotifsCount] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedPriority, setSelectedPriority] = useState<string | null>(null);
-  const [followUps, setFollowUps] = useState<FollowUpDto[]>([]);
-  const [followUpsError, setFollowUpsError] = useState<string | null>(null);
   const [completingFollowUpId, setCompletingFollowUpId] = useState<number | null>(null);
 
   // Modals
@@ -79,48 +268,66 @@ export const TasksListScreen: React.FC = () => {
   const [isFormVisible, setIsFormVisible] = useState<boolean>(false);
   const [isNotifsVisible, setIsNotifsVisible] = useState<boolean>(false);
 
-  const loadData = useCallback(async () => {
-    try {
-      const [summaryRes, notifsRes, followUpsRes] = await Promise.all([
-        tasksApi.getSummary(view === "mine" ? "mine" : undefined).catch(() => null),
-        notificationsApi.getSummary().catch(() => null),
-        dcrApi.listFollowUps().then(
-          (rows) => ({ rows, error: null as string | null }),
-          (err) => ({ rows: [] as FollowUpDto[], error: getApiErrorMessage(err, "Could not load follow-ups.") }),
-        ),
-      ]);
-      if (summaryRes) setSummary(summaryRes);
-      if (notifsRes) setUnreadNotifsCount(notifsRes.unread_count);
-      setFollowUps(followUpsRes.rows);
-      setFollowUpsError(followUpsRes.error);
-      if (activeTab === "FOLLOW_UPS") return; // the follow-up list is already loaded above
+  // Each part of the screen is its own cached query: changing the tab, priority or search re-reads only the task
+  // list (the counters, the bell and the follow-ups are not downloaded again). Coming back shows the last data at
+  // once; stale data (older than 30 s, or after a submit anywhere in the app) is re-read on focus.
+  const summaryKey = ["tasks", "summary", view] as const;
+  const summaryQuery = useQuery({
+    queryKey: summaryKey,
+    queryFn: () => tasksApi.getSummary(view === "mine" ? "mine" : undefined),
+    ...screenQuery,
+  });
+  const notifsQuery = useQuery({ queryKey: NOTIF_SUMMARY_KEY, queryFn: () => notificationsApi.getSummary(), ...screenQuery });
+  const followUpsQuery = useQuery({ queryKey: FOLLOW_UPS_KEY, queryFn: loadFollowUps, ...screenQuery });
 
+  const trimmedSearch = searchQuery.trim();
+  const tasksKey = ["tasks", "list", view, activeTab, selectedPriority, trimmedSearch] as const;
+  const tasksQuery = useQuery({
+    queryKey: tasksKey,
+    queryFn: () => {
       const params: Parameters<typeof tasksApi.list>[0] = { view, limit: 200 };
       if (activeTab === "OVERDUE") params.overdue_only = true;
       else if (activeTab === "REVIEW") params.awaiting_my_review = true;
       else if (activeTab !== "ALL") params.status = activeTab;
 
       if (selectedPriority) params.priority = selectedPriority;
-      if (searchQuery.trim()) params.search = searchQuery.trim();
-
-      const taskList = await tasksApi.list(params);
-      setTasks(taskList);
-    } catch (err) {
-      console.error("Error loading tasks:", err);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [activeTab, selectedPriority, searchQuery, view]);
-
+      if (trimmedSearch) params.search = trimmedSearch;
+      return tasksApi.list(params);
+    },
+    enabled: activeTab !== "FOLLOW_UPS", // the follow-up list is its own query
+    ...screenQuery,
+    // While a new search loads, keep the same list's previous results instead of a skeleton.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === view && previousQuery?.queryKey[3] === activeTab ? previous : undefined,
+  });
   useEffect(() => {
-    setIsLoading(true);
-    loadData();
-  }, [loadData]);
+    if (tasksQuery.error) console.error("Error loading tasks:", tasksQuery.error);
+  }, [tasksQuery.error]);
+  useRefetchStaleOnFocus([summaryKey, NOTIF_SUMMARY_KEY, FOLLOW_UPS_KEY, tasksKey]);
+
+  const summary: TaskSummaryDto | null = summaryQuery.data ?? null;
+  const unreadNotifsCount = notifsQuery.data?.unread_count ?? 0;
+  const followUps = followUpsQuery.data?.rows ?? [];
+  const followUpsError = followUpsQuery.data?.error ?? null;
+  const tasks: TaskDto[] = tasksQuery.data ?? [];
+  const isLoading = activeTab === "FOLLOW_UPS" ? followUpsQuery.isPending : tasksQuery.isPending;
+
+  const { refetch: refetchSummary } = summaryQuery;
+  const { refetch: refetchNotifs } = notifsQuery;
+  const { refetch: refetchFollowUps } = followUpsQuery;
+  const { refetch: refetchTasks } = tasksQuery;
+  const loadData = useCallback(async () => {
+    await Promise.all([
+      refetchSummary(),
+      refetchNotifs(),
+      refetchFollowUps(),
+      activeTab === "FOLLOW_UPS" ? Promise.resolve() : refetchTasks(),
+    ]);
+  }, [activeTab, refetchSummary, refetchNotifs, refetchFollowUps, refetchTasks]);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    loadData();
+    loadData().finally(() => setIsRefreshing(false));
   };
 
   // A TASK notification opens its task here (route param from the notification list)
@@ -132,20 +339,21 @@ export const TasksListScreen: React.FC = () => {
     }
   }, [openTaskId, navigation]);
 
-  const refreshSummary = () =>
-    tasksApi.getSummary(view === "mine" ? "mine" : undefined).then(setSummary).catch(() => null);
+  const refreshSummary = () => refetchSummary();
 
-  const handleCompleteFollowUp = async (id: number) => {
+  const handleCompleteFollowUp = useCallback(async (id: number) => {
     setCompletingFollowUpId(id);
     try {
       const updated = await dcrApi.completeFollowUp(id);
-      setFollowUps((prev) => prev.map((f) => (f.id === id ? updated : f)));
+      queryClient.setQueryData<FollowUpsResult>(FOLLOW_UPS_KEY, (prev) =>
+        prev ? { ...prev, rows: prev.rows.map((f) => (f.id === id ? updated : f)) } : prev
+      );
     } catch (err) {
       AppAlert.alert("Could not update", getApiErrorMessage(err, "Please try again."));
     } finally {
       setCompletingFollowUpId(null);
     }
-  };
+  }, []);
 
   const pendingFollowUps = followUps.filter((f) => f.status === "PENDING").length;
   const shownFollowUps = followUps
@@ -164,162 +372,20 @@ export const TasksListScreen: React.FC = () => {
             : 0,
     );
 
-  const renderFollowUpItem = ({ item }: { item: FollowUpDto }) => {
-    const isOpen = item.status === "PENDING";
-    const due = dueLabel(String(item.due_date), !isOpen);
-    return (
-      <View
-        style={[
-          styles.taskCard,
-          { borderLeftColor: PRIORITY_COLOR[item.priority] ?? colors.border },
-          !isOpen && styles.taskCardCompleted,
-        ]}
-      >
-        <View style={styles.cardHeader}>
-          <View style={styles.cardTitleBox}>
-            <Text style={[styles.taskTitle, !isOpen && styles.taskTitleCompleted]} numberOfLines={2}>
-              {item.title}
-            </Text>
-            {item.notes ? (
-              <Text style={styles.taskDesc} numberOfLines={2}>
-                {item.notes}
-              </Text>
-            ) : null}
-          </View>
-          {isOpen ? renderPriorityBadge(item.priority) : (
-            <View style={[styles.priorityBadge, { backgroundColor: colors.tealPastel }]}>
-              <Text style={[styles.priorityText, { color: colors.teal }]}>{item.status}</Text>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.cardFooter}>
-          <View style={styles.metaRow}>
-            <View style={styles.customerChip}>
-              <Feather name="briefcase" size={12} color={colors.navy} />
-              <Text style={styles.customerChipText}>{item.customer_name || item.customer_type}</Text>
-            </View>
-            <View style={[styles.dateChip, due.overdue && styles.dateChipOverdue]}>
-              <Feather name="calendar" size={12} color={due.overdue ? colors.accentRed : colors.textMuted} />
-              <Text style={[styles.dateText, due.overdue && styles.dateTextOverdue]}>{due.text}</Text>
-            </View>
-          </View>
-          {isOpen ? (
-            <TouchableOpacity
-              style={styles.followUpDoneBtn}
-              onPress={() => handleCompleteFollowUp(item.id)}
-              disabled={completingFollowUpId === item.id}
-              activeOpacity={0.8}
-              accessibilityLabel="Mark follow-up done"
-            >
-              <Feather name="check" size={13} color={colors.surface} />
-              <Text style={styles.followUpDoneText}>
-                {completingFollowUpId === item.id ? "Saving..." : "Mark done"}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      </View>
-    );
-  };
-
-  const openDetail = (task: TaskDto) => setSelectedTaskId(task.id);
-
-  const renderPriorityBadge = (priority: string) => {
-    let bg: string = colors.border;
-    let text: string = colors.textMuted;
-    if (priority === "URGENT") {
-      bg = colors.dangerPastel;
-      text = colors.accentRed;
-    } else if (priority === "HIGH") {
-      bg = colors.orangePastel;
-      text = colors.orange;
-    } else if (priority === "MEDIUM") {
-      bg = colors.bluePastel;
-      text = colors.brandBlue;
-    } else if (priority === "LOW") {
-      bg = colors.tealPastel;
-      text = colors.teal;
-    }
-    return (
-      <View style={[styles.priorityBadge, { backgroundColor: bg }]}>
-        <Text style={[styles.priorityText, { color: text }]}>{priority}</Text>
-      </View>
-    );
-  };
-
-  const renderTaskItem = ({ item }: { item: TaskDto }) => {
-    const isCompleted = item.status === "COMPLETED" || item.status === "CANCELLED";
-    const hint = nextStepHint(item.status, item.assigned_to_id === currentUserId);
-    return (
-      <TouchableOpacity
-        style={[
-          styles.taskCard,
-          { borderLeftColor: PRIORITY_COLOR[item.priority] ?? colors.border },
-          isCompleted && styles.taskCardCompleted,
-        ]}
-        activeOpacity={0.75}
-        onPress={() => openDetail(item)}
-      >
-        <View style={styles.cardHeader}>
-          <View style={styles.cardTitleBox}>
-            <Text
-              style={[styles.taskTitle, isCompleted && styles.taskTitleCompleted]}
-              numberOfLines={2}
-            >
-              {item.title}
-            </Text>
-            {item.description ? (
-              <Text style={styles.taskDesc} numberOfLines={2}>
-                {item.description}
-              </Text>
-            ) : null}
-            {view === "assigned" ? (
-              <Text style={styles.taskDesc} numberOfLines={1}>
-                To: {item.assigned_to_name ?? "—"}
-                {item.assigned_to_code ? ` (${item.assigned_to_code})` : ""}
-              </Text>
-            ) : item.created_by_name ? (
-              <Text style={styles.taskDesc} numberOfLines={1}>
-                From: {item.created_by_name}
-              </Text>
-            ) : null}
-          </View>
-
-          {renderPriorityBadge(item.priority)}
-        </View>
-
-        <View style={styles.cardFooter}>
-          <View style={styles.metaRow}>
-            <View style={styles.customerChip}>
-              <Text style={styles.customerChipText}>{statusLabel(item.status)}</Text>
-            </View>
-
-            {(() => {
-              const due = dueLabel(String(item.due_date), isCompleted || item.status === "SUBMITTED");
-              return (
-                <View style={[styles.dateChip, due.overdue && styles.dateChipOverdue]}>
-                  <Feather name="calendar" size={12} color={due.overdue ? colors.accentRed : colors.textMuted} />
-                  <Text style={[styles.dateText, due.overdue && styles.dateTextOverdue]}>{due.text}</Text>
-                </View>
-              );
-            })()}
-          </View>
-
-          {hint ? (
-            <Text style={styles.commentCountText} numberOfLines={1}>
-              {hint}
-            </Text>
-          ) : (
-            <View style={styles.commentCount}>
-              <Feather name="message-square" size={13} color={colors.textMuted} />
-              <Text style={styles.commentCountText}>{item.comments_count || 0}</Text>
-            </View>
-          )}
-        </View>
-      </TouchableOpacity>
-    );
-  };
+  const openDetail = useCallback((task: TaskDto) => setSelectedTaskId(task.id), []);
+  const today = todayIso(); // read on every screen render, like the rows did before they were memoized
+  const renderFollowUpItem = useCallback(
+    ({ item }: { item: FollowUpDto }) => (
+      <FollowUpRow item={item} saving={completingFollowUpId === item.id} today={today} onComplete={handleCompleteFollowUp} />
+    ),
+    [completingFollowUpId, today, handleCompleteFollowUp]
+  );
+  const renderTaskItem = useCallback(
+    ({ item }: { item: TaskDto }) => (
+      <TaskRow item={item} view={view} currentUserId={currentUserId} today={today} onOpen={openDetail} />
+    ),
+    [view, currentUserId, today, openDetail]
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -476,6 +542,9 @@ export const TasksListScreen: React.FC = () => {
           data={followUpsError ? [] : shownFollowUps}
           keyExtractor={(item) => `fu-${item.id}`}
           renderItem={renderFollowUpItem}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={7}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -502,6 +571,9 @@ export const TasksListScreen: React.FC = () => {
           data={tasks}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderTaskItem}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={7}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -547,7 +619,9 @@ export const TasksListScreen: React.FC = () => {
         taskId={selectedTaskId}
         onClose={() => setSelectedTaskId(null)}
         onTaskUpdated={(updated) => {
-          setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+          queryClient.setQueriesData<TaskDto[]>({ queryKey: ["tasks", "list"] }, (prev) =>
+            prev?.map((t) => (t.id === updated.id ? updated : t))
+          );
           void refreshSummary();
         }}
       />
@@ -566,7 +640,7 @@ export const TasksListScreen: React.FC = () => {
         visible={isNotifsVisible}
         onClose={() => {
           setIsNotifsVisible(false);
-          notificationsApi.getSummary().then((s) => setUnreadNotifsCount(s.unread_count));
+          void refetchNotifs();
         }}
       />
     </SafeAreaView>

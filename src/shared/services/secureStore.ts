@@ -55,6 +55,28 @@ function parseProfile(raw: string | null): SessionProfile | null {
   }
 }
 
+/*
+ * In-memory copy of the access token, so the API client does not read the Android Keystore / iOS Keychain on
+ * every request. Only this module reads or writes ACCESS_TOKEN_KEY, so it can keep the copy exact:
+ *   - filled only by a read that SUCCEEDED (a failed lenient read returns null and is never remembered);
+ *   - replaced after setAccessToken's keystore write succeeds, dropped if that write fails;
+ *   - dropped by clearTokens (logout / session end), so the next read goes back to the keystore.
+ * `generation` changes on every set/clear: a read that started before a set/clear cannot store its older value.
+ * Lives only in this JS process; nothing is persisted.
+ */
+let accessCache: { value: string | null } | null = null;
+let generation = 0;
+
+function rememberAccess(value: string | null, readGeneration: number): void {
+  if (readGeneration === generation) accessCache = { value };
+}
+
+/** Test helper: forget the in-memory copy (tests that change the mocked keystore directly between cases). */
+export function __resetAccessTokenCacheForTests(): void {
+  accessCache = null;
+  generation += 1;
+}
+
 async function deleteQuietly(key: string): Promise<void> {
   try {
     await SecureStore.deleteItemAsync(key);
@@ -69,6 +91,7 @@ export const secureStorage = {
    * read, so a temporary failure is never mistaken for "signed out".
    */
   async readSession(): Promise<StoredSession> {
+    const readGeneration = generation;
     const [accessToken, refreshToken, mpin, owner, profile] = await Promise.all([
       readStrict(ACCESS_TOKEN_KEY),
       readStrict(REFRESH_TOKEN_KEY),
@@ -76,6 +99,7 @@ export const secureStorage = {
       readStrict(MPIN_OWNER_KEY),
       readStrict(PROFILE_KEY),
     ]);
+    rememberAccess(accessToken, readGeneration);
     const ownerId = owner != null && /^\d+$/.test(owner) ? Number(owner) : null;
     return { accessToken, refreshToken, mpin, mpinOwnerId: ownerId, profile: parseProfile(profile) };
   },
@@ -87,15 +111,23 @@ export const secureStorage = {
 
   // Lenient getters: return null on failure. Fine for attaching a header; never use them to decide a sign-out.
   async getAccessToken(): Promise<string | null> {
+    if (accessCache) return accessCache.value;
+    const readGeneration = generation;
     try {
-      return await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
+      const value = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
+      rememberAccess(value, readGeneration);
+      return value;
     } catch {
-      return null;
+      return null; // not remembered: the next call tries the keystore again
     }
   },
 
   async setAccessToken(token: string): Promise<void> {
-    await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, token);
+    generation += 1;
+    accessCache = null;
+    await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, token); // throws: copy stays dropped, next read asks the keystore
+    generation += 1;
+    accessCache = { value: token };
   },
 
   async getRefreshToken(): Promise<string | null> {
@@ -134,7 +166,11 @@ export const secureStorage = {
   },
 
   async clearTokens(): Promise<void> {
+    generation += 1;
+    accessCache = null;
     await deleteQuietly(ACCESS_TOKEN_KEY);
+    generation += 1;
+    accessCache = null;
     await deleteQuietly(REFRESH_TOKEN_KEY);
     await deleteQuietly(PROFILE_KEY);
   },

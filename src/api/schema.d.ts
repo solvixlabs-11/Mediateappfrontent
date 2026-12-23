@@ -919,6 +919,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/masters/areas/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search areas for a picker (bounded page, with city and state names)
+         * @description Type-ahead lookup for area pickers: at most ``limit`` active areas, ordered by name.
+         *
+         *     ``GET /areas`` (the full list) is unchanged for older app versions and the admin pages that need every area.
+         */
+        get: operations["search_areas_api_v1_masters_areas_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/masters/areas": {
         parameters: {
             query?: never;
@@ -2155,7 +2177,7 @@ export interface paths {
         };
         /**
          * Get approval requests submitted by current user
-         * @description Fetch approval requests submitted by the current user.
+         * @description Fetch approval requests submitted by the current user (newest first).
          */
         get: operations["get_my_requests_api_v1_approvals_my_requests_get"];
         put?: never;
@@ -2215,7 +2237,7 @@ export interface paths {
         };
         /**
          * List Tour Programs scoped to role
-         * @description Fetch tour programs for rep or manager's team.
+         * @description Fetch tour programs for rep or manager's team (newest first).
          */
         get: operations["list_tours_api_v1_tours_get"];
         put?: never;
@@ -2860,7 +2882,7 @@ export interface paths {
         };
         /**
          * List leave applications scoped to role
-         * @description Fetch leave requests history.
+         * @description Fetch leave requests history (newest first).
          */
         get: operations["list_leaves_api_v1_leaves_get"];
         put?: never;
@@ -4773,6 +4795,26 @@ export interface components {
             name: string;
             /** Pincode */
             pincode?: string | null;
+        };
+        /**
+         * AreaOptionResponse
+         * @description One area for a type-ahead picker, with the names of its city and state (P1-10).
+         */
+        AreaOptionResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Pincode */
+            pincode?: string | null;
+            /** City Id */
+            city_id: number;
+            /** City Name */
+            city_name?: string | null;
+            /** State Id */
+            state_id?: number | null;
+            /** State Name */
+            state_name?: string | null;
         };
         /**
          * AreaRef
@@ -13592,6 +13634,41 @@ export interface operations {
             };
         };
     };
+    search_areas_api_v1_masters_areas_search_get: {
+        parameters: {
+            query?: {
+                /** @description Part of the area or city name, or the start of the PIN code. */
+                q?: string | null;
+                city_id?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaOptionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_areas_api_v1_masters_areas_get: {
         parameters: {
             query?: {
@@ -16227,7 +16304,11 @@ export interface operations {
     };
     get_my_requests_api_v1_approvals_my_requests_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Page size. Omit for the full list (older app versions). */
+                limit?: number | null;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -16241,6 +16322,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalRequestResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -16313,7 +16403,11 @@ export interface operations {
     };
     list_tours_api_v1_tours_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Page size. Omit for the full list (older app versions). */
+                limit?: number | null;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -16327,6 +16421,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TourProgramResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -17682,7 +17785,11 @@ export interface operations {
     };
     list_leaves_api_v1_leaves_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Page size. Omit for the full list (older app versions). */
+                limit?: number | null;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -17696,6 +17803,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeaveResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

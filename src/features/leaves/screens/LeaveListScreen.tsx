@@ -19,6 +19,8 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { useIsAdmin } from "../../../shared/utils/permissions";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
+import { LoadMoreFooter } from "../../../shared/components/LoadMoreFooter";
+import { appendPage, hasMorePages, nextPageParams } from "../../../shared/utils/paging";
 
 export function LeaveListScreen() {
   const isAdminUser = useIsAdmin();
@@ -27,11 +29,18 @@ export function LeaveListScreen() {
   const [balance, setBalance] = useState<LeaveBalanceDto | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  // One page at a time (newest first); older leaves load on "Load more" (P1-10).
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
-      const [listData, balData] = await Promise.all([leavesApi.list(), leavesApi.getBalance()]);
+      const [listData, balData] = await Promise.all([
+        leavesApi.list(nextPageParams(0)),
+        leavesApi.getBalance(),
+      ]);
       setLeaves(listData);
+      setHasMore(hasMorePages(listData));
       setBalance(balData);
     } catch {
       AppAlert.alert("Error", "Could not load leave records.");
@@ -44,6 +53,19 @@ export function LeaveListScreen() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const loadMore = async () => {
+    setIsLoadingMore(true);
+    try {
+      const page = await leavesApi.list(nextPageParams(leaves.length));
+      setLeaves((shown) => appendPage(shown, page));
+      setHasMore(hasMorePages(page));
+    } catch {
+      AppAlert.alert("Error", "Could not load more leave records.");
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
 
   const onRefresh = () => {
     setIsRefreshing(true);
@@ -193,6 +215,7 @@ export function LeaveListScreen() {
               );
             })
           )}
+          <LoadMoreFooter visible={hasMore && leaves.length > 0} loading={isLoadingMore} onPress={loadMore} />
         </ScrollView>
       )}
 

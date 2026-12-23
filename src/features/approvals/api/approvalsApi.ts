@@ -18,8 +18,9 @@ export const approvalsApi = {
     return res.data;
   },
 
-  getMyRequests: async (): Promise<ApprovalRequestDto[]> => {
-    const res = await apiClient.get<ApprovalRequestDto[]>("/api/v1/approvals/my-requests");
+  /** Newest first; pass `limit`/`offset` for one page (P1-10). */
+  getMyRequests: async (page?: { limit: number; offset: number }): Promise<ApprovalRequestDto[]> => {
+    const res = await apiClient.get<ApprovalRequestDto[]>("/api/v1/approvals/my-requests", { params: page });
     return res.data;
   },
 

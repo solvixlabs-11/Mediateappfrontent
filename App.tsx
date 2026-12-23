@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import React, { useCallback, useEffect, useState } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
@@ -21,22 +21,21 @@ import { DutyTrackerSync } from "./src/features/attendance/tracker/DutyTrackerSy
 import { PendingPunchOutGate } from "./src/features/attendance/components/PendingPunchOutGate";
 import { getDatabase } from "./src/shared/services/sqlite";
 import { SplashScreen } from "./src/features/auth/screens/SplashScreen";
+import { queryClient } from "./src/shared/query/queryClient";
+import { installSessionCacheReset } from "./src/shared/query/sessionCache";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 2,
-      staleTime: 1000 * 60 * 5, // 5 minutes
-    },
-  },
-});
+// Cached screen data belongs to the signed-in user: dropped whenever that user changes (see sessionCache.ts).
+installSessionCacheReset();
 
 export default function App() {
   const bootstrapAuth = useAuthStore((s) => s.bootstrap);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // bootstrap() clears isLoading once the sign-in phase is decided (also when secure storage is unreadable)
+  const authReady = useAuthStore((s) => !s.isLoading);
   const [showSplash, setShowSplash] = useState(true);
+  const hideSplash = useCallback(() => setShowSplash(false), []);
 
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
@@ -61,7 +60,8 @@ export default function App() {
     return (
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        <SplashScreen onFinish={() => setShowSplash(false)} />
+        {/* Hidden as soon as fonts are ready (or failed: system fonts are used) and the sign-in phase is known */}
+        <SplashScreen ready={(fontsLoaded || !!fontError) && authReady} onFinish={hideSplash} />
       </SafeAreaProvider>
     );
   }

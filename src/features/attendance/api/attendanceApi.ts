@@ -1,6 +1,7 @@
 import { apiClient } from "../../../api/client";
 import { components } from "../../../api/schema";
 import { onPunchIn, onPunchOut, syncDutyTracker } from "../tracker/attendanceTracker";
+import { queryClient } from "../../../shared/query/queryClient";
 import {
   flushPunches,
   hasPendingPunches,
@@ -15,6 +16,12 @@ export type { LocalAttendance } from "../offline/offlinePunch";
 export { isPendingSync } from "../offline/offlinePunch";
 
 export type AttendanceDto = components["schemas"]["AttendanceResponse"];
+
+/** React Query key of today's attendance (read through todayAttendance.ts; a punch writes its result here). */
+export const TODAY_ATTENDANCE_KEY = ["attendance", "today"] as const;
+function rememberPunch(record: LocalAttendance): void {
+  queryClient.setQueryData(TODAY_ATTENDANCE_KEY, record);
+}
 
 /** Error code the server returns when a previous day still needs a punch-out. */
 export const PREVIOUS_PUNCH_OUT_PENDING = "PREVIOUS_PUNCH_OUT_PENDING";
@@ -63,6 +70,7 @@ export const attendanceApi = {
     try {
       const res = await apiClient.post<AttendanceDto>("/api/v1/attendance/check-in", data);
       void rememberToday(res.data);
+      rememberPunch(res.data);
       void onPunchIn(res.data);
       return res.data;
     } catch (err) {
@@ -70,6 +78,7 @@ export const attendanceApi = {
       if (!isNetworkError(err)) throw err;
       await queuePunch("ATTENDANCE_IN", data);
       const local = (await localToday()) as LocalAttendance;
+      if (local) rememberPunch(local);
       void onPunchIn(local);
       return local;
     }
@@ -79,6 +88,7 @@ export const attendanceApi = {
     try {
       const res = await apiClient.post<AttendanceDto>("/api/v1/attendance/check-out", data);
       void rememberToday(res.data);
+      rememberPunch(res.data);
       // Only a successful punch-out stops the indicator; a failed request leaves it running.
       void onPunchOut();
       return res.data;
@@ -86,6 +96,7 @@ export const attendanceApi = {
       if (!isNetworkError(err)) throw err;
       await queuePunch("ATTENDANCE_OUT", data);
       const local = (await localToday()) as LocalAttendance;
+      if (local) rememberPunch(local);
       void onPunchOut();
       return local;
     }

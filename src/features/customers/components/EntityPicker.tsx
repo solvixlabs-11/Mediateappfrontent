@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Modal,
@@ -16,6 +16,45 @@ export interface PickerItem {
   label: string;
   sublabel?: string;
 }
+
+/** One picker row. Memoized: typing in the search box does not re-render rows that stay visible. */
+const PickerRow = memo(function PickerRow({
+  item,
+  isSelected,
+  onSelect,
+}: {
+  item: PickerItem;
+  isSelected: boolean;
+  onSelect: (id: string | number) => void;
+}) {
+  return (
+    <TouchableOpacity
+      style={[styles.itemRow, isSelected && styles.itemRowSelected]}
+      onPress={() => onSelect(item.id)}
+    >
+      <View style={styles.itemTextContainer}>
+        <Text
+          style={[
+            styles.itemLabel,
+            isSelected && styles.itemLabelSelected,
+          ]}
+        >
+          {item.label}
+        </Text>
+        {item.sublabel && (
+          <Text style={styles.itemSublabel}>{item.sublabel}</Text>
+        )}
+      </View>
+      {isSelected && (
+        <Ionicons
+          name="checkmark-circle"
+          size={20}
+          color={colors.primary}
+        />
+      )}
+    </TouchableOpacity>
+  );
+});
 
 interface EntityPickerProps {
   label: string;
@@ -41,10 +80,28 @@ export function EntityPicker({
 
   const selectedItem = items.find((i) => i.id === selectedValue);
 
-  const filteredItems = items.filter(
-    (item) =>
-      item.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.sublabel && item.sublabel.toLowerCase().includes(searchQuery.toLowerCase()))
+  // Filtered only when the list or the search changes (not on every render of the form around it).
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    return items.filter(
+      (item) => item.label.toLowerCase().includes(q) || (item.sublabel && item.sublabel.toLowerCase().includes(q))
+    );
+  }, [items, searchQuery]);
+
+  // Stable row handler (the parent's onValueChange is often an inline function), so memoized rows can skip
+  // re-rendering while the user types in the search box.
+  const onValueChangeRef = useRef(onValueChange);
+  onValueChangeRef.current = onValueChange;
+  const selectItem = useCallback((id: string | number) => {
+    onValueChangeRef.current(id);
+    setModalVisible(false);
+    setSearchQuery("");
+  }, []);
+  const renderRow = useCallback(
+    ({ item }: { item: PickerItem }) => (
+      <PickerRow item={item} isSelected={item.id === selectedValue} onSelect={selectItem} />
+    ),
+    [selectedValue, selectItem]
   );
 
   return (
@@ -112,40 +169,11 @@ export function EntityPicker({
               data={filteredItems}
               keyExtractor={(item) => String(item.id)}
               keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => {
-                const isSelected = item.id === selectedValue;
-                return (
-                  <TouchableOpacity
-                    style={[styles.itemRow, isSelected && styles.itemRowSelected]}
-                    onPress={() => {
-                      onValueChange(item.id);
-                      setModalVisible(false);
-                      setSearchQuery("");
-                    }}
-                  >
-                    <View style={styles.itemTextContainer}>
-                      <Text
-                        style={[
-                          styles.itemLabel,
-                          isSelected && styles.itemLabelSelected,
-                        ]}
-                      >
-                        {item.label}
-                      </Text>
-                      {item.sublabel && (
-                        <Text style={styles.itemSublabel}>{item.sublabel}</Text>
-                      )}
-                    </View>
-                    {isSelected && (
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={20}
-                        color={colors.primary}
-                      />
-                    )}
-                  </TouchableOpacity>
-                );
-              }}
+              renderItem={renderRow}
+              // Area lists can be long: render a screenful first, then the rest in small batches.
+              initialNumToRender={15}
+              maxToRenderPerBatch={15}
+              windowSize={7}
               ListEmptyComponent={
                 <View style={styles.emptyContainer}>
                   <Text style={styles.emptyText}>No matches found</Text>

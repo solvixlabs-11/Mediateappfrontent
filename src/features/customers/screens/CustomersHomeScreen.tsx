@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRoute } from "@react-navigation/native";
-import { formatDoctorName } from "../../../shared/utils/doctorName";
 import { useCan } from "../../../shared/utils/permissions";
 import {
   FlatList,
@@ -16,16 +15,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useMasterStore } from "../../masters/store";
-import {
-  ChemistDto,
-  DoctorDto,
-  HospitalDto,
-  NearbyCustomerDto,
-  StockistDto,
-  customersApi,
-} from "../api/customersApi";
-import { CustomerCard, CustomerCardData } from "../components/CustomerCard";
-import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import { customersApi } from "../api/customersApi";
+import type { CustomerCardData } from "../components/CustomerCard";
+import { CustomerListRow } from "../components/CustomerListRow";
+import { customerRowKey, type CustomerRow, type CustomerTab } from "../components/customerRows";
+import { useNavigation } from "@react-navigation/native";
+import { useQuery } from "@tanstack/react-query";
+import { screenQuery } from "../../../shared/query/queryClient";
+import { useRefetchStaleOnFocus } from "../../../shared/query/useRefetchStaleOnFocus";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../../navigation/types";
 import { ROUTES } from "../../../navigation/routes";
@@ -35,7 +32,27 @@ import { getCurrentGeoLocation, LocationUnavailableError } from "../../../shared
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
 
-type TabType = "DOCTORS" | "CHEMISTS" | "HOSPITALS" | "STOCKISTS" | "NEARBY";
+type TabType = CustomerTab;
+
+/** The list of one tab, read exactly as before (the Nearby tab uses the device's real position). */
+async function loadCustomerTab(tab: TabType, search: string | undefined, territoryId: number | undefined): Promise<CustomerRow[]> {
+  try {
+    if (tab === "DOCTORS") return await customersApi.listDoctors({ search, territory_id: territoryId });
+    if (tab === "CHEMISTS") return await customersApi.listChemists({ search });
+    if (tab === "HOSPITALS") return await customersApi.listHospitals({ search });
+    if (tab === "STOCKISTS") return await customersApi.listStockists({ search });
+    // Use the device's real position; never search around an assumed city.
+    const geo = await getCurrentGeoLocation();
+    return await customersApi.getNearbyCustomers({ latitude: geo.latitude, longitude: geo.longitude });
+  } catch (err) {
+    console.error("Failed to load customer list:", err);
+    if (err instanceof LocationUnavailableError) {
+      AppAlert.alert("Location needed", err.message);
+      return [];
+    }
+    throw err; // the query keeps the list it had
+  }
+}
 
 export function CustomersHomeScreen() {
   const canAddCustomer = useCan("customers:write");
@@ -49,247 +66,57 @@ export function CustomersHomeScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTerritoryId, setSelectedTerritoryId] = useState<number | undefined>(undefined);
 
-  // Data states
-  const [doctors, setDoctors] = useState<DoctorDto[]>([]);
-  const [chemists, setChemists] = useState<ChemistDto[]>([]);
-  const [hospitals, setHospitals] = useState<HospitalDto[]>([]);
-  const [stockists, setStockists] = useState<StockistDto[]>([]);
-  const [nearby, setNearby] = useState<NearbyCustomerDto[]>([]);
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
   // Load masters on mount
   useEffect(() => {
     fetchMasters();
   }, [fetchMasters]);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      if (activeTab === "DOCTORS") {
-        const data = await customersApi.listDoctors({
-          search: searchQuery || undefined,
-          territory_id: selectedTerritoryId,
-        });
-        setDoctors(data);
-      } else if (activeTab === "CHEMISTS") {
-        const data = await customersApi.listChemists({
-          search: searchQuery || undefined,
-        });
-        setChemists(data);
-      } else if (activeTab === "HOSPITALS") {
-        const data = await customersApi.listHospitals({
-          search: searchQuery || undefined,
-        });
-        setHospitals(data);
-      } else if (activeTab === "STOCKISTS") {
-        const data = await customersApi.listStockists({
-          search: searchQuery || undefined,
-        });
-        setStockists(data);
-      } else if (activeTab === "NEARBY") {
-        // Use the device's real position; never search around an assumed city.
-        const geo = await getCurrentGeoLocation();
-        const data = await customersApi.getNearbyCustomers({
-          latitude: geo.latitude,
-          longitude: geo.longitude,
-        });
-        setNearby(data);
-      }
-    } catch (err) {
-      console.error("Failed to load customer list:", err);
-      if (err instanceof LocationUnavailableError) {
-        setNearby([]);
-        AppAlert.alert("Location needed", err.message);
-      }
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [activeTab, searchQuery, selectedTerritoryId]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadData();
-    }, [loadData])
-  );
+  // One cached list per tab + search (+ territory for doctors): coming back to the screen or to a tab shows the
+  // last list at once; it is re-read when stale (older than 30 s, or after a submit anywhere in the app).
+  const search = searchQuery || undefined;
+  const territoryId = activeTab === "DOCTORS" ? selectedTerritoryId ?? null : null;
+  const listKey = ["customers", "list", activeTab, search ?? "", territoryId] as const;
+  const listQuery = useQuery({
+    queryKey: listKey,
+    queryFn: () => loadCustomerTab(activeTab, search, selectedTerritoryId),
+    ...screenQuery,
+    // While a new search loads, keep showing the same tab's previous results instead of a skeleton.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === activeTab ? previous : undefined),
+  });
+  useRefetchStaleOnFocus([listKey]);
+  const isLoading = listQuery.isPending;
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    loadData();
+    listQuery.refetch().finally(() => setIsRefreshing(false));
   };
 
-  const handleCall = (phone: string) => {
+  // Stable callbacks and a memoized row component: rows re-render only when their own data changes.
+  const handleCall = useCallback((phone: string) => {
     Linking.openURL(`tel:${phone}`);
-  };
+  }, []);
 
-  // Convert tab items to unified card data
-  const renderCardItem = (item: any) => {
-    let cardData: CustomerCardData;
+  const openCustomer = useCallback(
+    (card: CustomerCardData) => {
+      navigation.navigate(ROUTES.CustomerDetail, {
+        customerType: card.type,
+        customerId: card.id,
+        customerName: card.name,
+      });
+    },
+    [navigation]
+  );
 
-    if (activeTab === "DOCTORS") {
-      const doc = item as DoctorDto;
-      cardData = {
-        id: doc.id,
-        type: "DOCTOR",
-        code: doc.code,
-        name: formatDoctorName(doc.full_name),
-        subheading: doc.qualification
-          ? `${doc.qualification} • ${doc.specialization || "General"}`
-          : doc.specialization || "General",
-        badgeLabel: `Tier ${doc.category}`,
-        address: doc.address || doc.clinic_name,
-        phone: doc.phone,
-      };
-      return (
-        <CustomerCard
-          key={`doc-${doc.id}`}
-          data={cardData}
-          onPress={() =>
-            navigation.navigate(ROUTES.CustomerDetail, {
-              customerType: "DOCTOR",
-              customerId: doc.id,
-              customerName: formatDoctorName(doc.full_name),
-            })
-          }
-          onCallPress={handleCall}
-        />
-      );
-    }
+  const renderCustomer = useCallback(
+    ({ item }: { item: CustomerRow }) => (
+      <CustomerListRow tab={activeTab} item={item} onOpen={openCustomer} onCallPress={handleCall} />
+    ),
+    [activeTab, openCustomer, handleCall]
+  );
+  const keyOfCustomer = useCallback((item: CustomerRow) => customerRowKey(activeTab, item), [activeTab]);
 
-    if (activeTab === "CHEMISTS") {
-      const chm = item as ChemistDto;
-      cardData = {
-        id: chm.id,
-        type: "CHEMIST",
-        code: chm.code,
-        name: chm.shop_name,
-        subheading: `Contact: ${chm.contact_person || "Pharmacist"}`,
-        badgeLabel: "Pharmacy",
-        address: chm.address,
-        phone: chm.phone,
-      };
-      return (
-        <CustomerCard
-          key={`chm-${chm.id}`}
-          data={cardData}
-          onPress={() =>
-            navigation.navigate(ROUTES.CustomerDetail, {
-              customerType: "CHEMIST",
-              customerId: chm.id,
-              customerName: chm.shop_name,
-            })
-          }
-          onCallPress={handleCall}
-        />
-      );
-    }
-
-    if (activeTab === "HOSPITALS") {
-      const hosp = item as HospitalDto;
-      cardData = {
-        id: hosp.id,
-        type: "HOSPITAL",
-        code: hosp.code,
-        name: hosp.name,
-        subheading: hosp.bed_count ? `${hosp.bed_count} Beds • ${hosp.type}` : hosp.type,
-        badgeLabel: hosp.type,
-        address: hosp.address,
-        phone: hosp.phone,
-      };
-      return (
-        <CustomerCard
-          key={`hosp-${hosp.id}`}
-          data={cardData}
-          onPress={() =>
-            navigation.navigate(ROUTES.CustomerDetail, {
-              customerType: "HOSPITAL",
-              customerId: hosp.id,
-              customerName: hosp.name,
-            })
-          }
-          onCallPress={handleCall}
-        />
-      );
-    }
-
-    if (activeTab === "STOCKISTS") {
-      const st = item as StockistDto;
-      cardData = {
-        id: st.id,
-        type: "STOCKIST",
-        code: st.code,
-        name: st.agency_name,
-        subheading: `Credit: ${st.credit_days} days • ${st.contact_person || ""}`,
-        badgeLabel: "Distributor",
-        address: st.address,
-        phone: st.phone,
-      };
-      return (
-        <CustomerCard
-          key={`stk-${st.id}`}
-          data={cardData}
-          onPress={() =>
-            navigation.navigate(ROUTES.CustomerDetail, {
-              customerType: "STOCKIST",
-              customerId: st.id,
-              customerName: st.agency_name,
-            })
-          }
-          onCallPress={handleCall}
-        />
-      );
-    }
-
-    // NEARBY
-    const nb = item as NearbyCustomerDto;
-    cardData = {
-      id: nb.id,
-      type: nb.customer_type,
-      name: nb.customer_type === "DOCTOR" ? formatDoctorName(nb.name) : nb.name,
-      subheading: nb.category_or_type,
-      address: nb.address,
-      phone: nb.phone,
-      distanceMeters: nb.distance_meters,
-      inGeofence: nb.in_geofence,
-    };
-    return (
-      <CustomerCard
-        key={`nearby-${nb.customer_type}-${nb.id}`}
-        data={cardData}
-        onPress={() =>
-          navigation.navigate(ROUTES.CustomerDetail, {
-            customerType: nb.customer_type as any,
-            customerId: nb.id,
-            customerName: nb.customer_type === "DOCTOR" ? formatDoctorName(nb.name) : nb.name,
-          })
-        }
-        onCallPress={handleCall}
-      />
-    );
-  };
-
-  const getActiveList = () => {
-    switch (activeTab) {
-      case "DOCTORS":
-        return doctors;
-      case "CHEMISTS":
-        return chemists;
-      case "HOSPITALS":
-        return hospitals;
-      case "STOCKISTS":
-        return stockists;
-      case "NEARBY":
-        return nearby;
-      default:
-        return [];
-    }
-  };
+  const getActiveList = (): CustomerRow[] => listQuery.data ?? [];
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -427,8 +254,12 @@ export function CustomersHomeScreen() {
       ) : (
         <FlatList
           data={getActiveList()}
-          keyExtractor={(item: any) => `${activeTab}-${item.id}`}
-          renderItem={({ item }) => renderCardItem(item)}
+          keyExtractor={keyOfCustomer}
+          renderItem={renderCustomer}
+          // Lists are short today; these keep long territories smooth on low-end phones.
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={7}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={

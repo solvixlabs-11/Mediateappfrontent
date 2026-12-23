@@ -13,13 +13,15 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuthStore } from "../../auth/store";
-import { attendanceApi, AttendanceDto } from "../../attendance/api/attendanceApi";
-import { formatTimeIST, getTodayDateIST } from "../../../shared/utils/date";
-import { dcrApi } from "../../dcr/api/dcrApi";
-import { dashboardApi, MrDashboardResponse } from "../api/dashboardApi";
+import { useQuery } from "@tanstack/react-query";
+import { fetchTodayAttendance, todayAttendanceQuery } from "../../attendance/api/todayAttendance";
+import { screenQuery } from "../../../shared/query/queryClient";
+import { useRefetchStaleOnFocus } from "../../../shared/query/useRefetchStaleOnFocus";
+import { formatTimeIST } from "../../../shared/utils/date";
+import { dashboardApi } from "../api/dashboardApi";
 import { ROUTES } from "../../../navigation/routes";
 import { RootStackParamList } from "../../../navigation/types";
 import { MrBuddyCardType } from "../components/MrBuddyCardIcon";
@@ -37,6 +39,9 @@ import { NotificationsModal } from "../../notifications/screens/NotificationsScr
 import { notificationsApi } from "../../notifications/api/notificationsApi";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { AppAlert } from "../../../shared/components/alert";
+
+const HOME_KPIS_KEY = ["dashboard", "mr"] as const;
+const HOME_FOCUS_KEYS = [todayAttendanceQuery.queryKey, HOME_KPIS_KEY] as const;
 
 export function MrBuddyHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -82,55 +87,34 @@ export function MrBuddyHomeScreen() {
   const [showAllModules, setShowAllModules] = useState(false);
 
   // Attendance Status & Floating Toast
-  const [attendance, setAttendance] = useState<AttendanceDto | null>(null);
   const [showPunchInToast, setShowPunchInToast] = useState(false);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // DCR Calls and Targets state
-  const [callsDone, setCallsDone] = useState(0);
-  // Daily call target from the server dashboard (0 until loaded: then only the calls done are shown)
-  const [callsTarget, setCallsTarget] = useState(0);
-  const [mrKpis, setMrKpis] = useState<MrDashboardResponse | null>(null);
 
   // Slider animation state for slide-to-punch
   const [sliderWidth, setSliderWidth] = useState(240);
   const slideAnim = useRef(new Animated.Value(0)).current;
   const isDraggingRef = useRef(false);
 
+  // Attendance and the day's KPIs are independent queries, loaded together. Today's attendance is the shared
+  // query (also read by the punch sheet and DutyTrackerSync: one request when they ask at the same time). Today's
+  // call count comes from the dashboard (visits_today), the same counted-visit rule as the call averages below.
+  const attendanceQuery = useQuery(todayAttendanceQuery);
+  const kpisQuery = useQuery({ queryKey: HOME_KPIS_KEY, queryFn: () => dashboardApi.getMrDashboard(), ...screenQuery });
+  // As before: a failed attendance read shows "not punched in"; failed KPIs keep the last numbers shown.
+  const attendance = attendanceQuery.status === "error" ? null : attendanceQuery.data ?? null;
+  const mrKpis = kpisQuery.data ?? null;
+  const callsDone = mrKpis?.visits_today ?? 0;
+  // Daily call target from the server dashboard (0 until loaded: then only the calls done are shown)
+  const callsTarget = mrKpis?.visits_target ?? 0;
+
+  // Back on the screen: re-read what is stale (older than its fresh time, or changed by a submit anywhere).
+  useRefetchStaleOnFocus(HOME_FOCUS_KEYS);
+
+  // Pull-to-refresh and the punch sheet: always ask the server again.
+  const { refetch: refetchKpis } = kpisQuery;
   const loadAttendanceAndStats = useCallback(async () => {
-    try {
-      const res = await attendanceApi.getToday();
-      setAttendance(res);
-    } catch {
-      setAttendance(null);
-    }
-
-    try {
-      const todayStr = getTodayDateIST();
-      const [visits, kpis] = await Promise.all([
-        dcrApi.listVisits({ dcr_date: todayStr }).catch(() => null),
-        dashboardApi.getMrDashboard().catch(() => null),
-      ]);
-      // Offline: keep the last count shown instead of dropping to 0.
-      if (visits) setCallsDone(visits.length);
-      if (kpis) {
-        setMrKpis(kpis);
-        setCallsTarget(kpis.visits_target ?? 0);
-      }
-    } catch {
-      // keep default fallback
-    }
-  }, []);
-
-  useEffect(() => {
-    loadAttendanceAndStats();
-  }, [loadAttendanceAndStats]);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadAttendanceAndStats();
-    }, [loadAttendanceAndStats])
-  );
+    await Promise.all([fetchTodayAttendance({ fresh: true }).catch(() => null), refetchKpis()]);
+  }, [refetchKpis]);
 
   const triggerPunchInRequiredToast = () => {
     if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
@@ -146,13 +130,11 @@ export function MrBuddyHomeScreen() {
   const [isSMSOpen, setIsSMSOpen] = useState(false);
   const [isLiveTrackerOpen, setIsLiveTrackerOpen] = useState(false);
 
+  // The pull-to-refresh spinner stays until the data has actually arrived (no fixed delay).
   const onRefresh = useCallback(() => {
     setIsRefreshing(true);
-    loadAttendanceAndStats();
-    setTimeout(() => {
-      setIsRefreshing(false);
-    }, 600);
-  }, []);
+    loadAttendanceAndStats().finally(() => setIsRefreshing(false));
+  }, [loadAttendanceAndStats]);
 
   const handleCardPress = (type: MrBuddyCardType) => {
     const isCheckedIn = !!attendance?.check_in_time && !attendance?.check_out_time;

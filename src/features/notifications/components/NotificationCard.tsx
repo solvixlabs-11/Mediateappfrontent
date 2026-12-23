@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { NotificationDto } from "../api/notificationsApi";
@@ -74,9 +74,18 @@ interface NotificationCardProps {
   item: NotificationItemExtended;
   /** Opens the request (the Tour Plan, the leave...) where the approver reads it all and decides. */
   onPress: (item: NotificationItemExtended) => void;
+  /**
+   * When the list was last read. Only there so a memoized card re-computes "5 min ago" on every re-read, even when
+   * its notification itself did not change.
+   */
+  refreshedAt?: number;
 }
 
-export function NotificationCard({
+/**
+ * Memoized: a card re-renders only when its notification (or the press handler) changes. React Query keeps the
+ * item objects of unchanged notifications identical across re-reads, and marking one as read replaces only that one.
+ */
+export const NotificationCard = memo(function NotificationCard({
   item,
   onPress,
 }: NotificationCardProps) {
@@ -179,7 +188,7 @@ export function NotificationCard({
       </View>
     </TouchableOpacity>
   );
-}
+});
 
 const styles = StyleSheet.create({
   notifCard: {

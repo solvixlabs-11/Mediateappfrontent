@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { attendanceApi, AttendanceDto, isPendingSync } from "../../attendance/api/attendanceApi";
+import { fetchTodayAttendance } from "../../attendance/api/todayAttendance";
 import { OFFLINE_SAVED_MESSAGE } from "../../attendance/offline/offlinePunch";
 import { dcrApi } from "../../dcr/api/dcrApi";
 import { getCurrentGeoLocation } from "../../../shared/utils/location";
@@ -77,8 +78,9 @@ export function BiometricAttendanceModal({
     setCurrentTimeFormatted(formatDateTime(now));
 
     try {
-      // 1. Fetch Today's Attendance
-      const todayAtt = await attendanceApi.getToday();
+      // 1. Today's Attendance (shared with the home screen: an answer from the last few seconds is reused;
+      // a punch writes its result into the same cache)
+      const todayAtt = await fetchTodayAttendance();
       setAttendance(todayAtt);
 
       if (todayAtt && todayAtt.check_in_time) {

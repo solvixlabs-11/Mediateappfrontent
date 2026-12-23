@@ -37,6 +37,10 @@ import {
 } from "../utils/planDates";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
+import { LOOKUP_STALE_MS, queryClient } from "../../../shared/query/queryClient";
+
+const MY_AREAS_KEY = ["tourplan", "my-areas"] as const;
+const REVIEWER_KEY = ["tourplan", "reviewer"] as const;
 
 type DayType = "WORKING" | "ADMIN_WORK" | "HOLIDAY" | "LEAVE" | "MEETING";
 const DAY_LABEL: Record<DayType, string> = {
@@ -75,13 +79,17 @@ export function MonthlyTourPlanScreen() {
   const [editDate, setEditDate] = useState<string | null>(null);
   const [requestOpen, setRequestOpen] = useState(false);
 
-  const load = useCallback(async () => {
+  // The plan is an editable document: always read fresh. My areas and my reviewer are lookups shared through the
+  // query cache (reused for a few minutes, e.g. when moving between months; re-read after any submit, and on
+  // pull-to-refresh / retry).
+  const load = useCallback(async (fresh = false) => {
     try {
       setLoadError(null);
+      const lookupStale = fresh ? 0 : LOOKUP_STALE_MS;
       const [p, a, r] = await Promise.all([
         tourPlanApi.myPlan(ym.year, ym.month),
-        tourPlanApi.myAreas(),
-        tourPlanApi.reviewer(),
+        queryClient.fetchQuery({ queryKey: MY_AREAS_KEY, queryFn: tourPlanApi.myAreas, staleTime: lookupStale, retry: false }),
+        queryClient.fetchQuery({ queryKey: REVIEWER_KEY, queryFn: tourPlanApi.reviewer, staleTime: lookupStale, retry: false }),
       ]);
       setPlan(p);
       setAreas(a.areas);
@@ -244,7 +252,7 @@ export function MonthlyTourPlanScreen() {
       ) : loadError ? (
         <View style={styles.center}>
           <Text style={styles.error}>{loadError}</Text>
-          <TouchableOpacity onPress={() => void load()} style={styles.retry}>
+          <TouchableOpacity onPress={() => void load(true)} style={styles.retry}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -257,7 +265,7 @@ export function MonthlyTourPlanScreen() {
                 refreshing={refreshing}
                 onRefresh={() => {
                   setRefreshing(true);
-                  void load();
+                  void load(true);
                 }}
               />
             }

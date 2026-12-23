@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Image,
@@ -9,17 +9,45 @@ import {
 import { colors } from "../../../shared/theme/tokens";
 
 interface SplashScreenProps {
+  /** True once the app can render its first real screen (fonts loaded, sign-in phase decided). */
+  ready: boolean;
   onFinish: () => void;
 }
 
-export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
+/** Shown at least this long, so the logo fades in instead of flickering on a fast phone. */
+const MIN_VISIBLE_MS = 800;
+/** Safety net: never keep the user here longer than this, even if a startup step stalls (the sign-in
+ * screens handle a not-yet-decided phase themselves). */
+const MAX_VISIBLE_MS = 6000;
+
+export const SplashScreen: React.FC<SplashScreenProps> = ({ ready, onFinish }) => {
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const logoScale = useRef(new Animated.Value(0.8)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   const barWidth = useRef(new Animated.Value(0)).current;
+  const [minElapsed, setMinElapsed] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const finishedRef = useRef(false);
 
   useEffect(() => {
-    // Phase 1: Logo fades in and scales up (0 → 800ms)
+    const minTimer = setTimeout(() => setMinElapsed(true), MIN_VISIBLE_MS);
+    const maxTimer = setTimeout(() => setTimedOut(true), MAX_VISIBLE_MS);
+    return () => {
+      clearTimeout(minTimer);
+      clearTimeout(maxTimer);
+    };
+  }, []);
+
+  // Leave as soon as the app is actually ready: complete the bar quickly, then hand over.
+  useEffect(() => {
+    if (finishedRef.current || !((ready && minElapsed) || timedOut)) return;
+    finishedRef.current = true;
+    barWidth.stopAnimation();
+    Animated.timing(barWidth, { toValue: 1, duration: 150, useNativeDriver: false }).start(() => onFinish());
+  }, [ready, minElapsed, timedOut, barWidth, onFinish]);
+
+  useEffect(() => {
+    // Logo fades in and scales up (0 → 800ms)
     Animated.parallel([
       Animated.timing(logoOpacity, {
         toValue: 1,
@@ -34,31 +62,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
       }),
     ]).start();
 
-    // Phase 2: Tagline fades in (600ms → 1200ms)
-    setTimeout(() => {
-      Animated.timing(taglineOpacity, {
-        toValue: 1,
-        duration: 500,
-        useNativeDriver: true,
-      }).start();
-    }, 600);
+    // Tagline fades in
+    Animated.timing(taglineOpacity, {
+      toValue: 1,
+      duration: 500,
+      delay: 300,
+      useNativeDriver: true,
+    }).start();
 
-    // Phase 3: Loading bar fills up (800ms → 2800ms)
-    setTimeout(() => {
-      Animated.timing(barWidth, {
-        toValue: 1,
-        duration: 2000,
-        useNativeDriver: false,
-      }).start();
-    }, 800);
-
-    // Phase 4: Done after 3 seconds
-    const timer = setTimeout(() => {
-      onFinish();
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, []);
+    // Loading bar creeps towards 90 % while startup work runs; it completes when the app is ready.
+    Animated.timing(barWidth, {
+      toValue: 0.9,
+      duration: 1500,
+      useNativeDriver: false,
+    }).start();
+  }, [logoOpacity, logoScale, taglineOpacity, barWidth]);
 
   return (
     <View style={styles.container}>

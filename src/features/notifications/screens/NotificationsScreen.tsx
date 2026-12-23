@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   Modal,
   RefreshControl,
@@ -24,6 +24,10 @@ import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { Chip } from "../../../shared/components/Chip";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
+import { useQuery } from "@tanstack/react-query";
+import { queryClient } from "../../../shared/query/queryClient";
+
+const NOTIFICATIONS_LIST_KEY = ["notifications", "list"] as const;
 
 export interface NotificationsScreenProps {
   visible?: boolean;
@@ -45,47 +49,45 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   const [activeStatusChip, setActiveStatusChip] = useState<StatusChipType>("Received");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // Notifications State
-  const [notifications, setNotifications] = useState<NotificationItemExtended[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  // Notifications: cached, so opening the sheet again shows the last list at once while it is re-read (every
+  // opening still asks the server, as before; nothing is downloaded while the sheet is closed).
+  const isOpen = visible === undefined || visible;
+  const listQuery = useQuery({
+    queryKey: NOTIFICATIONS_LIST_KEY,
+    queryFn: async (): Promise<NotificationItemExtended[]> => {
+      try {
+        return (await notificationsApi.list({ limit: 50 })) || [];
+      } catch (err) {
+        console.warn("Failed to load notifications:", err);
+        throw err;
+      }
+    },
+    retry: false,
+    staleTime: 0,
+    enabled: isOpen,
+  });
+  // As before: a failed read shows the error state (not an older list); a new attempt shows the skeleton.
+  const hasError = listQuery.isError && !listQuery.isFetching;
+  const isLoading = listQuery.isPending || (listQuery.isError && listQuery.isFetching);
+  const notifications = useMemo(() => (hasError ? [] : listQuery.data ?? []), [hasError, listQuery.data]);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [hasError, setHasError] = useState<boolean>(false);
 
   // Full-message detail sheet
   const [detailItem, setDetailItem] = useState<NotificationItemExtended | null>(null);
 
-  const loadNotifications = useCallback(async () => {
-    try {
-      setHasError(false);
-      const apiData = await notificationsApi.list({ limit: 50 });
-      setNotifications(apiData || []);
-    } catch (err) {
-      console.warn("Failed to load notifications:", err);
-      setHasError(true);
-      setNotifications([]);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (visible === undefined || visible) {
-      setIsLoading(true);
-      loadNotifications();
-    }
-  }, [visible, loadNotifications]);
-
   const handleRefresh = () => {
     setIsRefreshing(true);
-    loadNotifications();
+    listQuery.refetch().finally(() => setIsRefreshing(false));
   };
 
-  const handleItemPress = (item: NotificationItemExtended) => {
+  // Stable, so the memoized cards are not re-rendered on every keystroke in the search box.
+  const handleItemPress = useCallback((item: NotificationItemExtended) => {
     // Opening it counts as read (in the background; a failure here is harmless)
     if (!item.is_read) {
       notificationsApi.markRead(item.id).catch(() => {});
-      setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, is_read: true } : n)));
+      queryClient.setQueryData<NotificationItemExtended[]>(NOTIFICATIONS_LIST_KEY, (prev) =>
+        prev?.map((n) => (n.id === item.id ? { ...n, is_read: true } : n))
+      );
     }
     // A request waiting on the approver opens its own screen (the full plan / leave / area change) where they decide
     const target = notificationTarget(item);
@@ -96,7 +98,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
     }
     // Everything else: the complete message first, so long titles are never cut off
     setDetailItem(item);
-  };
+  }, [navigation, onClose]);
 
   // Filtered Notifications based on Tab, Status, and Search Query
   const filteredNotifications = useMemo(() => {
@@ -266,6 +268,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
                 key={item.id}
                 item={item}
                 onPress={handleItemPress}
+                refreshedAt={listQuery.dataUpdatedAt}
               />
             ))
           )}

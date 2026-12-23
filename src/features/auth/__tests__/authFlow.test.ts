@@ -23,6 +23,7 @@ jest.mock("../api/authApi", () => ({ authApi: { logout: (t: string) => mockServe
 jest.mock("../../attendance/tracker/attendanceTracker", () => ({ onPunchOut: jest.fn(async () => undefined) }));
 
 import { useAuthStore, type AuthUser } from "../store";
+import { __resetAccessTokenCacheForTests } from "../../../shared/services/secureStore";
 
 const K = {
   access: "mediate_access_token",
@@ -42,6 +43,7 @@ function storeSession(): void {
 
 beforeEach(() => {
   for (const k of Object.keys(mockKeystore)) delete mockKeystore[k];
+  __resetAccessTokenCacheForTests(); // the keystore is replaced behind secureStorage's back between cases
   mockReadFails = 0;
   jest.clearAllMocks();
   jest.spyOn(console, "info").mockImplementation(() => undefined);

@@ -14,7 +14,8 @@ import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { territoriesApi, TerritoryDto } from "../../territories/api/territoriesApi";
 import { deviationsApi, DeviationDto } from "../../deviations/api/deviationsApi";
-import { mastersApi, CityDto, AreaDto } from "../../masters/api/mastersApi";
+import { mastersApi, CityDto } from "../../masters/api/mastersApi";
+import { useAreaSearch } from "../../masters/hooks/useAreaSearch";
 import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { KeyboardSafeSheet } from "../../../shared/components/KeyboardSafeSheet";
 import { colors, radii, shadows, spacing } from "../../../theme";
@@ -46,7 +47,6 @@ export function DeviationScreen() {
 
   const [routes, setRoutes] = useState<TerritoryDto[]>([]);
   const [cities, setCities] = useState<CityDto[]>([]);
-  const [areas, setAreas] = useState<AreaDto[]>([]);
   const [route, setRoute] = useState<Named | null>(null);
   const [city, setCity] = useState<Named | null>(null);
   const [area, setArea] = useState<Named | null>(null);
@@ -73,13 +73,18 @@ export function DeviationScreen() {
   useEffect(() => {
     territoriesApi.listTerritories({ limit: 50 }).then((r) => setRoutes(r || [])).catch(() => setRoutes([]));
     mastersApi.getCities().then((r) => setCities(r || [])).catch(() => setCities([]));
-    mastersApi.getAreas().then((r) => setAreas(r || [])).catch(() => setAreas([]));
   }, []);
 
-  const options: Named[] = picker === "route" ? routes : picker === "city" ? cities : picker === "area" ? areas : [];
+  // Areas are searched on the server while the area picker is open (P1-10), not downloaded whole.
+  const areaSearch = useAreaSearch(search, picker === "area");
+  const options: Named[] =
+    picker === "route" ? routes : picker === "city" ? cities : picker === "area" ? areaSearch.areas : [];
   const filtered = useMemo(
-    () => options.filter((o) => o.name.toLowerCase().includes(search.toLowerCase().trim())),
-    [options, search]
+    () =>
+      picker === "area"
+        ? options // already matched by the server (area or city name, or PIN)
+        : options.filter((o) => o.name.toLowerCase().includes(search.toLowerCase().trim())),
+    [options, search, picker]
   );
   const selectedId = picker === "route" ? route?.id : picker === "city" ? city?.id : picker === "area" ? area?.id : undefined;
   const pickerTitle = picker === "route" ? "Select standard route" : picker === "city" ? "Select city" : "Select area";
@@ -244,7 +249,17 @@ export function DeviationScreen() {
           />
         </View>
         {filtered.length === 0 ? (
-          <Text style={styles.emptyText}>{options.length === 0 ? "Nothing to choose from yet." : "No match."}</Text>
+          <Text style={styles.emptyText}>
+            {picker === "area"
+              ? areaSearch.loading
+                ? "Searching..."
+                : areaSearch.failed
+                  ? "Could not load areas. Check your connection."
+                  : "No area found."
+              : options.length === 0
+                ? "Nothing to choose from yet."
+                : "No match."}
+          </Text>
         ) : (
           filtered.map((o) => (
             <TouchableOpacity key={o.id} style={styles.optionRow} onPress={() => choose(o)} activeOpacity={0.7}>

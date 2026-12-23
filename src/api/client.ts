@@ -2,6 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { secureStorage } from "../shared/services/secureStore";
 import { useAuthStore } from "../features/auth/store";
 import { markSessionError, type SessionRefreshOutcome } from "./sessionErrors";
+import { markAllStale } from "../shared/query/queryClient";
 
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:8000";
 
@@ -131,9 +132,24 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+/** Writes that change no data a screen shows (phone housekeeping): they do not make cached screen data stale. */
+const HOUSEKEEPING_WRITES = ["/security/device-status", "/notifications/device-token", "/files/upload", "/auth/"];
+
+/** A successful write may have changed anything a screen shows: mark the React Query cache stale (P1-8). */
+export function markCacheStaleAfterWrite(method?: string, url?: string): void {
+  const m = (method ?? "get").toLowerCase();
+  if (m === "get" || m === "head" || m === "options") return;
+  const path = (url ?? "").split("?")[0];
+  if (HOUSEKEEPING_WRITES.some((p) => path.includes(p))) return;
+  markAllStale();
+}
+
 // Response interceptor: one refresh per 401, shared by concurrent requests, at most one retry per request.
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    markCacheStaleAfterWrite(response.config?.method, response.config?.url);
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as RetriableConfig | undefined;
     if (!originalRequest) return Promise.reject(error);

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -20,6 +20,7 @@ import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../../dcr/compo
 import { newPhotoUuid, uploadVisitPhotoWithRetry } from "../../dcr/utils/visitPhoto";
 import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
+import { useAreaSearch } from "../../masters/hooks/useAreaSearch";
 import { dcrApi } from "../../dcr/api/dcrApi";
 import { tryGetCurrentGeoLocation, GeoLocationResult } from "../../../shared/utils/location";
 import { getTodayDateIST } from "../../../shared/utils/date";
@@ -86,7 +87,6 @@ export function NewChemistVisitScreen() {
   const [addressLine3, setAddressLine3] = useState("");
   const [showAllToggle, setShowAllToggle] = useState(false);
 
-  const [areaList, setAreaList] = useState<AreaMapping[]>([]);
   const [selectedArea, setSelectedArea] = useState<AreaMapping | null>(null);
   const [areaText, setAreaText] = useState("");
   const [cityText, setCityText] = useState("");
@@ -134,22 +134,6 @@ export function NewChemistVisitScreen() {
       if (res && res.length > 0) {
         setStockists(res.map((s) => s.agency_name));
         setPreferredStockist(res[0].agency_name);
-      }
-    }).catch(() => {});
-
-    // Fetch areas
-    mastersApi.getAreasWithLocation().then((res) => {
-      if (res && res.length > 0) {
-        setAreaList(
-          res.map((a) => ({
-            id: a.id,
-            name: a.name.toUpperCase(),
-            city: a.city.toUpperCase(),
-            district: a.district.toUpperCase(),
-            state: a.state.toUpperCase(),
-            pincode: a.pincode,
-          })),
-        );
       }
     }).catch(() => {});
 
@@ -308,9 +292,20 @@ export function NewChemistVisitScreen() {
     }
   };
 
-  const filteredAreas = areaList.filter((a) =>
-    a.name.toLowerCase().includes(areaSearchQuery.toLowerCase().trim()) ||
-    a.city.toLowerCase().includes(areaSearchQuery.toLowerCase().trim())
+  // Areas are searched on the server while the picker is open (area or city name, or PIN), instead of
+  // downloading the whole area master with every city and state when the form opens (P1-10).
+  const areaSearch = useAreaSearch(areaSearchQuery, isAreaPickerOpen);
+  const filteredAreas: AreaMapping[] = useMemo(
+    () =>
+      areaSearch.areas.map((a) => ({
+        id: a.id,
+        name: a.name.toUpperCase(),
+        city: a.city.toUpperCase(),
+        district: a.district.toUpperCase(),
+        state: a.state.toUpperCase(),
+        pincode: a.pincode,
+      })),
+    [areaSearch.areas]
   );
 
   return (
@@ -864,6 +859,12 @@ export function NewChemistVisitScreen() {
             <FlatList
               data={filteredAreas}
               keyExtractor={(item) => String(item.id)}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={
+                <Text style={[styles.areaItemSub, { padding: 16, textAlign: "center" }]}>
+                  {areaSearch.loading ? "Searching..." : areaSearch.failed ? "Could not load areas. Check your connection." : "No area found."}
+                </Text>
+              }
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.areaItemRow}

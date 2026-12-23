@@ -18,8 +18,9 @@ export const leavesApi = {
     return res.data;
   },
 
-  list: async (): Promise<LeaveDto[]> => {
-    const res = await apiClient.get<LeaveDto[]>("/api/v1/leaves");
+  /** Newest first; pass `limit`/`offset` for one page (P1-10). */
+  list: async (page?: { limit: number; offset: number }): Promise<LeaveDto[]> => {
+    const res = await apiClient.get<LeaveDto[]>("/api/v1/leaves", { params: page });
     return res.data;
   },
 

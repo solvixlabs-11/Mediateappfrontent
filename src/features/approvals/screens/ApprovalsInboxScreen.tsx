@@ -1,5 +1,5 @@
 import { getApiErrorMessage, isStaleRequestError } from "../../../shared/utils/apiError";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -23,6 +23,13 @@ import { ScreenHeader } from "../../../shared/components/ScreenHeader";
 import { useAuthStore } from "../../auth/store";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { LoadMoreFooter } from "../../../shared/components/LoadMoreFooter";
+import { appendPage, hasMorePages, nextPageParams } from "../../../shared/utils/paging";
+import { screenQuery } from "../../../shared/query/queryClient";
+import { useRefetchStaleOnFocus } from "../../../shared/query/useRefetchStaleOnFocus";
+
+const EMPTY_REQUESTS: ApprovalRequestDto[] = [];
 
 export const ApprovalsInboxScreen: React.FC<any> = ({ navigation, route }) => {
   // Opened from a notification: the request to show first (switches to its tab, highlights it, scrolls to it)
@@ -38,8 +45,6 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation, route }) => {
   // MR and Manager can send their own requests (MR -> their Manager, Manager -> Admin)
   const canAddRequest = !isAdmin;
 
-  const [requests, setRequests] = useState<ApprovalRequestDto[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
   // A Manager has two lists: requests from their team (to decide) and their own (sent to Admin)
@@ -52,33 +57,64 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation, route }) => {
   const [rejectionComment, setRejectionComment] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
-  const loadInbox = useCallback(async () => {
-    try {
-      if (canApprove && !(isManager && source === "MINE")) {
-        // Pending items and decided history come from separate scopes so history is never empty
-        const [pending, history] = await Promise.all([
-          approvalsApi.getInbox("PENDING"),
-          approvalsApi.getInbox("HISTORY"),
-        ]);
-        setRequests([...pending, ...history]);
-      } else {
-        setRequests(await approvalsApi.getMyRequests());
-      }
-    } catch {
-      AppAlert.alert("Error", showingMine ? "Could not load your requests." : "Could not load approvals inbox.");
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [canApprove, isManager, source, showingMine]);
+  // Cached per list (team inbox / own requests): coming back shows the last list at once; it is re-read when stale
+  // (older than 30 s, or after a decision or any other submit in the app).
+  const inboxMode = canApprove && !(isManager && source === "MINE") ? "inbox" : "mine";
+  // Separate keys: the team inbox is one plain list, own requests are a paged (infinite) list.
+  const inboxKey = ["approvals", inboxMode] as const;
+  const teamQuery = useQuery({
+    queryKey: ["approvals", "inbox"] as const,
+    queryFn: async (): Promise<ApprovalRequestDto[]> => {
+      // Pending items and decided history come from separate scopes so history is never empty
+      const [pending, history] = await Promise.all([
+        approvalsApi.getInbox("PENDING"),
+        approvalsApi.getInbox("HISTORY"),
+      ]);
+      return [...pending, ...history];
+    },
+    enabled: inboxMode === "inbox",
+    ...screenQuery,
+  });
+  // Own requests: one page at a time, newest first; older ones on "Load more" (P1-10).
+  const mineQuery = useInfiniteQuery({
+    queryKey: ["approvals", "mine"] as const,
+    queryFn: ({ pageParam }) => approvalsApi.getMyRequests(nextPageParams(pageParam)),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) =>
+      hasMorePages(lastPage) ? pages.reduce((n, p) => n + p.length, 0) : undefined,
+    enabled: inboxMode === "mine",
+    ...screenQuery,
+  });
+  const inboxQuery = inboxMode === "inbox" ? teamQuery : mineQuery;
+  useRefetchStaleOnFocus([inboxKey]);
+  const minePages = mineQuery.data?.pages;
+  const requests = useMemo(
+    () =>
+      inboxMode === "inbox"
+        ? teamQuery.data ?? EMPTY_REQUESTS
+        : (minePages ?? []).reduce<ApprovalRequestDto[]>((shown, page) => appendPage(shown, page), []),
+    [inboxMode, teamQuery.data, minePages]
+  );
+  // While older own requests are not loaded yet, the tab counts are "at least" counts.
+  const moreMine = inboxMode === "mine" && Boolean(mineQuery.hasNextPage);
+  const isLoading = inboxQuery.isPending;
+  const loadErrorText = showingMine ? "Could not load your requests." : "Could not load approvals inbox.";
 
+  // First load failed (nothing to show): say so, as before. Background re-reads keep the list without an alert.
   useEffect(() => {
-    loadInbox();
-  }, [loadInbox]);
+    if (inboxQuery.isError && inboxQuery.data === undefined) AppAlert.alert("Error", loadErrorText);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inboxQuery.errorUpdatedAt]);
+
+  const { refetch } = inboxQuery;
+  const loadInbox = useCallback(async () => {
+    const result = await refetch();
+    if (result.isError) AppAlert.alert("Error", loadErrorText);
+  }, [refetch, loadErrorText]);
 
   const onRefresh = () => {
     setIsRefreshing(true);
-    loadInbox();
+    loadInbox().finally(() => setIsRefreshing(false));
   };
 
   const handleApprove = (req: ApprovalRequestDto) => {
@@ -216,8 +252,7 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation, route }) => {
               style={[styles.sourceChip, source === key && styles.sourceChipActive]}
               onPress={() => {
                 setSource(key);
-                setActiveTab("PENDING");
-                setIsLoading(true);
+                setActiveTab("PENDING"); // the other list shows from the cache, or a skeleton while it loads
               }}
               activeOpacity={0.8}
             >
@@ -231,9 +266,9 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation, route }) => {
       <View style={styles.tabsContainer}>
         <View style={styles.tabsRow}>
           {([
-            ["PENDING", "Pending", pendingList.length],
-            ["APPROVED", "Approved", approvedList.length],
-            ["REJECTED", "Rejected", rejectedList.length],
+            ["PENDING", "Pending", `${pendingList.length}${moreMine ? "+" : ""}`],
+            ["APPROVED", "Approved", `${approvedList.length}${moreMine ? "+" : ""}`],
+            ["REJECTED", "Rejected", `${rejectedList.length}${moreMine ? "+" : ""}`],
           ] as const).map(([key, label, count]) => (
             <TouchableOpacity
               key={key}
@@ -378,6 +413,11 @@ export const ApprovalsInboxScreen: React.FC<any> = ({ navigation, route }) => {
               );
             })
           )}
+          <LoadMoreFooter
+            visible={moreMine}
+            loading={mineQuery.isFetchingNextPage}
+            onPress={() => void mineQuery.fetchNextPage()}
+          />
         </ScrollView>
       )}
 
