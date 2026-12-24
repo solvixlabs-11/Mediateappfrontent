@@ -41,11 +41,24 @@ describe("uploadVisitPhotoWithRetry", () => {
     expect(attach.mock.calls[1][1].uuid).toBe("ph-1");
   });
 
-  it("lets the user skip the photo; the visit is already saved and nothing claims the photo was saved", async () => {
+  it("cannot be skipped: the user retries or goes back to the visit, and nothing claims the photo was saved", async () => {
     attach.mockRejectedValue({ response: { data: { detail: "The visit photo must be a JPEG image." } } });
-    press("Skip photo");
+    press("Back to visit");
     await expect(uploadVisitPhotoWithRetry(42, photo)).resolves.toBe(false);
     expect(alert.mock.calls[0][1]).toContain("must be a JPEG");
+    expect(alert.mock.calls[0][2].map((b: { text: string }) => b.text)).toEqual(["Back to visit", "Retry"]);
+  });
+
+  it("counts as saved when the visit already has its photo (an earlier upload whose answer was lost)", async () => {
+    attach.mockRejectedValue({ response: { status: 409, data: { detail: "This visit already has a photo." } } });
+    await expect(uploadVisitPhotoWithRetry(42, photo)).resolves.toBe(true);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("does not take any other refusal for a saved photo", async () => {
+    attach.mockRejectedValue({ response: { status: 409, data: { detail: "A photo cannot be added to a rejected visit." } } });
+    press("Back to visit");
+    await expect(uploadVisitPhotoWithRetry(42, photo)).resolves.toBe(false);
   });
 
   it("makes a new upload id for each captured photo", () => {

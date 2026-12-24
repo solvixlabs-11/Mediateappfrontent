@@ -16,7 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../components/VisitPhotoEvidenceCard";
-import { newPhotoUuid, uploadVisitPhotoWithRetry } from "../utils/visitPhoto";
+import { newPhotoUuid, uploadVisitPhotoWithRetry, VISIT_PHOTO_REQUIRED_MESSAGE } from "../utils/visitPhoto";
 import { StockistDto, customersApi } from "../../customers/api/customersApi";
 import { dcrApi } from "../api/dcrApi";
 import { SelectedCustomerVisitInfo } from "../components/SelectedCustomerVisitInfo";
@@ -117,6 +117,11 @@ export function StockistVisitScreen() {
       setCurrentStep(2);
       return;
     }
+    if (!photo) {
+      AppAlert.alert("Photo Required", VISIT_PHOTO_REQUIRED_MESSAGE);
+      setCurrentStep(3);
+      return;
+    }
 
     let geo: Awaited<ReturnType<typeof gps.ensureFresh>>;
     try {
@@ -158,20 +163,20 @@ export function StockistVisitScreen() {
       };
 
       const saved = await dcrApi.submitDcr(payload);
-      const photoSaved = photo
-        ? await uploadVisitPhotoWithRetry(saved.id, {
-          uri: photo.uri,
-          uuid: photoUuid.current,
-          capturedAt: photo.capturedAt,
-          latitude: photo.location.latitude,
-          longitude: photo.location.longitude,
-          accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
-          address: photo.location.addressResolved ? photo.location.address : null,
-        })
-        : null;
+      const photoSaved = await uploadVisitPhotoWithRetry(saved.id, {
+        uri: photo.uri,
+        uuid: photoUuid.current,
+        capturedAt: photo.capturedAt,
+        latitude: photo.location.latitude,
+        longitude: photo.location.longitude,
+        accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
+        address: photo.location.addressResolved ? photo.location.address : null,
+      });
+      // Stay on the visit: Finish again returns the same saved visit (submitUuid) and sends the photo again
+      if (!photoSaved) return;
       AppAlert.alert(
         "Stockist Visit Submitted 🎉",
-        `Visit for ${selectedStockist.agency_name} has been recorded. ${describeGeofenceResult(saved)}${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
+        `Visit for ${selectedStockist.agency_name} has been recorded. ${describeGeofenceResult(saved)} Photo attached.`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {

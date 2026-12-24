@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../../dcr/components/VisitPhotoEvidenceCard";
-import { newPhotoUuid, uploadVisitPhotoWithRetry } from "../../dcr/utils/visitPhoto";
+import { newPhotoUuid, uploadVisitPhotoWithRetry, VISIT_PHOTO_REQUIRED_MESSAGE } from "../../dcr/utils/visitPhoto";
 import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { useAreaSearch } from "../../masters/hooks/useAreaSearch";
@@ -99,6 +99,9 @@ export function NewStockistVisitScreen() {
   // Step 4: Photo, Remarks & Rating
   const [photo, setPhoto] = useState<VisitPhotoEvidence | null>(null);
   const photoUuid = useRef(newPhotoUuid());
+  // Already saved by an earlier Finish whose photo upload failed: pressing Finish again only sends the photo
+  const enrolled = useRef<Awaited<ReturnType<typeof customersApi.createStockist>> | null>(null);
+  const savedVisitId = useRef<number | null>(null);
   const [remarks, setRemarks] = useState("");
   const [rating, setRating] = useState<number>(0);
 
@@ -222,10 +225,15 @@ export function NewStockistVisitScreen() {
       setCurrentStep(3);
       return;
     }
+    if (!photo) {
+      AppAlert.alert("Photo Required", VISIT_PHOTO_REQUIRED_MESSAGE);
+      setCurrentStep(4);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      const newStk = await customersApi.createStockist({
+      const newStk = enrolled.current ?? await customersApi.createStockist({
         agency_name: agencyName.trim(),
         contact_person: contactPerson.trim() || undefined,
         phone: normalizeMobileNumber(phone),
@@ -238,10 +246,11 @@ export function NewStockistVisitScreen() {
         longitude: gpsLocation?.longitude,
         credit_days: creditTerms.includes("15") ? 15 : creditTerms.includes("30") ? 30 : creditTerms.includes("45") ? 45 : 21,
       });
+      enrolled.current = newStk;
 
-      let photoSaved: boolean | null = null;
+      let photoSaved = false;
       try {
-        const visit = await dcrApi.submitDcr({
+        savedVisitId.current ??= (await dcrApi.submitDcr({
           dcr_date: getTodayDateIST(),
           customer_type: "STOCKIST",
           stockist_id: newStk.id,
@@ -259,25 +268,24 @@ export function NewStockistVisitScreen() {
             prescription_commitment: "HIGH",
             follow_up_required: false,
           },
+        })).id;
+        photoSaved = await uploadVisitPhotoWithRetry(savedVisitId.current, {
+          uri: photo.uri,
+          uuid: photoUuid.current,
+          capturedAt: photo.capturedAt,
+          latitude: photo.location.latitude,
+          longitude: photo.location.longitude,
+          accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
+          address: photo.location.addressResolved ? photo.location.address : null,
         });
-        if (photo) {
-          photoSaved = await uploadVisitPhotoWithRetry(visit.id, {
-            uri: photo.uri,
-            uuid: photoUuid.current,
-            capturedAt: photo.capturedAt,
-            latitude: photo.location.latitude,
-            longitude: photo.location.longitude,
-            accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
-            address: photo.location.addressResolved ? photo.location.address : null,
-          });
-        }
+        if (!photoSaved) return; // stay here so the photo can be sent again
       } catch (dcrErr) {
         console.warn("DCR auto-log error:", dcrErr);
       }
 
       AppAlert.alert(
         "New Stockist Registered 🎉",
-        `${newStk.agency_name} (${areaText}) has been successfully enrolled and introductory call recorded.${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
+        `${newStk.agency_name} (${areaText}) has been successfully enrolled and introductory call recorded.${photoSaved ? " Photo attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {

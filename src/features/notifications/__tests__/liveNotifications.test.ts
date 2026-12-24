@@ -1,7 +1,7 @@
 import { QueryObserver } from "@tanstack/react-query";
 import { queryClient } from "../../../shared/query/queryClient";
 import {
-  FALLBACK_POLL_MS, NOTIFICATIONS_LIST_KEY, NOTIFICATION_SUMMARY_KEY, applyLiveEvent, reconnectLiveNotifications,
+  FALLBACK_POLL_MS, NOTIFICATIONS_LIST_KEY, NOTIFICATION_SUMMARY_KEY, applyAllRead, applyLiveEvent, reconnectLiveNotifications,
   startLiveNotifications, stopLiveNotifications,
 } from "../realtime/liveNotifications";
 import type { SocketLike } from "../realtime/notificationSocket";
@@ -55,6 +55,14 @@ afterEach(() => {
 });
 
 const unread = () => queryClient.getQueryData<{ unread_count: number }>(NOTIFICATION_SUMMARY_KEY)?.unread_count;
+
+it("mark all as read clears the badge and every unread dot at once", () => {
+  queryClient.setQueryData(NOTIFICATION_SUMMARY_KEY, { unread_count: 60, total_count: 70 });
+  queryClient.setQueryData(NOTIFICATIONS_LIST_KEY, [{ id: 1, is_read: false }, { id: 2, is_read: true }]);
+  applyAllRead();
+  expect(queryClient.getQueryData(NOTIFICATION_SUMMARY_KEY)).toEqual({ unread_count: 0, total_count: 70 });
+  expect(queryClient.getQueryData(NOTIFICATIONS_LIST_KEY)).toEqual([{ id: 1, is_read: true }, { id: 2, is_read: true }]);
+});
 
 it("shows the new count at once and re-reads an open list", async () => {
   queryClient.setQueryData(NOTIFICATION_SUMMARY_KEY, { unread_count: 1, total_count: 7 });

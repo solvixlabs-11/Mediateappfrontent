@@ -26,6 +26,18 @@ export function applyLiveEvent({ unread_count }: LiveEvent): void {
   void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_LIST_KEY });
 }
 
+/** The server marked everything read: clear the badge and the unread dots at once, then re-read what is on screen. */
+export function applyAllRead(): void {
+  queryClient.setQueryData<{ total_count: number; unread_count: number }>(NOTIFICATION_SUMMARY_KEY, (previous) =>
+    previous && { ...previous, unread_count: 0 },
+  );
+  queryClient.setQueryData<{ is_read: boolean }[]>(NOTIFICATIONS_LIST_KEY, (previous) =>
+    previous?.map((n) => (n.is_read ? n : { ...n, is_read: true })),
+  );
+  void queryClient.invalidateQueries({ queryKey: NOTIFICATION_SUMMARY_KEY });
+  void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_LIST_KEY });
+}
+
 let socket: NotificationSocket | null = null;
 let poll: ReturnType<typeof setInterval> | undefined;
 

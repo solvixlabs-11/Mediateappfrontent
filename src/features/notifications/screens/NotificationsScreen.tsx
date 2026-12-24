@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { notificationsApi } from "../api/notificationsApi";
-import { NOTIFICATIONS_LIST_KEY } from "../realtime/liveNotifications";
+import { NOTIFICATIONS_LIST_KEY, NOTIFICATION_SUMMARY_KEY, applyAllRead } from "../realtime/liveNotifications";
 import { belongsToTab, notificationTarget, type NotificationTab } from "../utils";
 import {
   NotificationCard,
@@ -26,7 +26,7 @@ import { Chip } from "../../../shared/components/Chip";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "../../../shared/query/queryClient";
+import { queryClient, screenQuery } from "../../../shared/query/queryClient";
 
 export interface NotificationsScreenProps {
   visible?: boolean;
@@ -70,6 +70,28 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   const isLoading = listQuery.isPending || (listQuery.isError && listQuery.isFetching);
   const notifications = useMemo(() => (hasError ? [] : listQuery.data ?? []), [hasError, listQuery.data]);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+
+  // The list holds the latest 50 only; the shared unread count also covers older ones.
+  const summaryQuery = useQuery({
+    queryKey: NOTIFICATION_SUMMARY_KEY,
+    queryFn: () => notificationsApi.getSummary(),
+    ...screenQuery,
+    enabled: isOpen,
+  });
+  const hasUnread = (summaryQuery.data?.unread_count ?? 0) > 0 || notifications.some((n) => !n.is_read);
+  const [isMarkingAll, setIsMarkingAll] = useState<boolean>(false);
+
+  const handleMarkAllRead = async () => {
+    setIsMarkingAll(true);
+    try {
+      await notificationsApi.markAllRead();
+      applyAllRead();
+    } catch {
+      AppAlert.alert("Could not mark as read", "Please check your connection and try again.");
+    } finally {
+      setIsMarkingAll(false);
+    }
+  };
 
   // Full-message detail sheet
   const [detailItem, setDetailItem] = useState<NotificationItemExtended | null>(null);
@@ -223,6 +245,20 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
             </TouchableOpacity>
           ) : null}
         </View>
+
+        {hasUnread && !isLoading && !hasError ? (
+          <TouchableOpacity
+            style={[styles.markAllButton, isMarkingAll && styles.markAllButtonBusy]}
+            onPress={() => void handleMarkAllRead()}
+            disabled={isMarkingAll}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Mark all notifications as read"
+          >
+            <Ionicons name="checkmark-done" size={18} color={colors.navy} />
+            <Text style={styles.markAllText}>Mark all as read</Text>
+          </TouchableOpacity>
+        ) : null}
 
         {/* Scrollable Notifications List or Empty State */}
         <ScrollView
@@ -413,6 +449,25 @@ const styles = StyleSheet.create({
     height: "100%",
     ...typography.bodyMedium,
     color: colors.textInk,
+  },
+  markAllButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-end",
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    marginTop: -spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  markAllButtonBusy: {
+    opacity: 0.5,
+  },
+  markAllText: {
+    ...typography.caption,
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.navy,
   },
   listScrollView: {
     flex: 1,

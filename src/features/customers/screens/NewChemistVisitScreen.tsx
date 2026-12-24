@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../../dcr/components/VisitPhotoEvidenceCard";
-import { newPhotoUuid, uploadVisitPhotoWithRetry } from "../../dcr/utils/visitPhoto";
+import { newPhotoUuid, uploadVisitPhotoWithRetry, VISIT_PHOTO_REQUIRED_MESSAGE } from "../../dcr/utils/visitPhoto";
 import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { useAreaSearch } from "../../masters/hooks/useAreaSearch";
@@ -99,6 +99,9 @@ export function NewChemistVisitScreen() {
   // Step 4: Photo, Remarks & Rating
   const [photo, setPhoto] = useState<VisitPhotoEvidence | null>(null);
   const photoUuid = useRef(newPhotoUuid());
+  // Already saved by an earlier Finish whose photo upload failed: pressing Finish again only sends the photo
+  const enrolled = useRef<Awaited<ReturnType<typeof customersApi.createChemist>> | null>(null);
+  const savedVisitId = useRef<number | null>(null);
   const [remarks, setRemarks] = useState("");
   const [rating, setRating] = useState<number>(0);
 
@@ -228,10 +231,15 @@ export function NewChemistVisitScreen() {
       setCurrentStep(3);
       return;
     }
+    if (!photo) {
+      AppAlert.alert("Photo Required", VISIT_PHOTO_REQUIRED_MESSAGE);
+      setCurrentStep(4);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      const newChem = await customersApi.createChemist({
+      const newChem = enrolled.current ?? await customersApi.createChemist({
         shop_name: shopName.trim(),
         contact_person: contactPerson.trim() || undefined,
         phone: normalizeMobileNumber(phone),
@@ -243,10 +251,11 @@ export function NewChemistVisitScreen() {
         latitude: gpsLocation?.latitude,
         longitude: gpsLocation?.longitude,
       });
+      enrolled.current = newChem;
 
-      let photoSaved: boolean | null = null;
+      let photoSaved = false;
       try {
-        const visit = await dcrApi.submitDcr({
+        savedVisitId.current ??= (await dcrApi.submitDcr({
           dcr_date: getTodayDateIST(),
           customer_type: "CHEMIST",
           chemist_id: newChem.id,
@@ -264,25 +273,24 @@ export function NewChemistVisitScreen() {
             prescription_commitment: "HIGH",
             follow_up_required: false,
           },
+        })).id;
+        photoSaved = await uploadVisitPhotoWithRetry(savedVisitId.current, {
+          uri: photo.uri,
+          uuid: photoUuid.current,
+          capturedAt: photo.capturedAt,
+          latitude: photo.location.latitude,
+          longitude: photo.location.longitude,
+          accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
+          address: photo.location.addressResolved ? photo.location.address : null,
         });
-        if (photo) {
-          photoSaved = await uploadVisitPhotoWithRetry(visit.id, {
-            uri: photo.uri,
-            uuid: photoUuid.current,
-            capturedAt: photo.capturedAt,
-            latitude: photo.location.latitude,
-            longitude: photo.location.longitude,
-            accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
-            address: photo.location.addressResolved ? photo.location.address : null,
-          });
-        }
+        if (!photoSaved) return; // stay here so the photo can be sent again
       } catch (dcrErr) {
         console.warn("DCR auto-log error:", dcrErr);
       }
 
       AppAlert.alert(
         "New Chemist Enrolled 🎉",
-        `${newChem.shop_name} (${areaText}) has been successfully created and introductory visit recorded.${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
+        `${newChem.shop_name} (${areaText}) has been successfully created and introductory visit recorded.${photoSaved ? " Photo attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {

@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { VisitPhotoEvidenceCard, type VisitPhotoEvidence } from "../../dcr/components/VisitPhotoEvidenceCard";
-import { newPhotoUuid, uploadVisitPhotoWithRetry } from "../../dcr/utils/visitPhoto";
+import { newPhotoUuid, uploadVisitPhotoWithRetry, VISIT_PHOTO_REQUIRED_MESSAGE } from "../../dcr/utils/visitPhoto";
 import { customersApi } from "../api/customersApi";
 import { mastersApi } from "../../masters/api/mastersApi";
 import { useAreaSearch } from "../../masters/hooks/useAreaSearch";
@@ -103,6 +103,9 @@ export function NewDoctorVisitScreen() {
   // Step 4: Capture Photo, Remarks & Rating
   const [photo, setPhoto] = useState<VisitPhotoEvidence | null>(null);
   const photoUuid = useRef(newPhotoUuid());
+  // Already saved by an earlier Finish whose photo upload failed: pressing Finish again only sends the photo
+  const enrolled = useRef<Awaited<ReturnType<typeof customersApi.createDoctor>> | null>(null);
+  const savedVisitId = useRef<number | null>(null);
   const [remarks, setRemarks] = useState("");
   const [rating, setRating] = useState<number>(0);
 
@@ -236,11 +239,16 @@ export function NewDoctorVisitScreen() {
       setCurrentStep(3);
       return;
     }
+    if (!photo) {
+      AppAlert.alert("Photo Required", VISIT_PHOTO_REQUIRED_MESSAGE);
+      setCurrentStep(4);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       // 1. Create Doctor Master Entity
-      const newDoc = await customersApi.createDoctor({
+      const newDoc = enrolled.current ?? await customersApi.createDoctor({
         full_name: doctorName.trim(),
         clinic_name: clinicName.trim() || undefined,
         phone: normalizeMobileNumber(phone),
@@ -253,12 +261,13 @@ export function NewDoctorVisitScreen() {
         latitude: gpsLocation?.latitude,
         longitude: gpsLocation?.longitude,
       });
+      enrolled.current = newDoc;
 
-      let photoSaved: boolean | null = null;
+      let photoSaved = false;
       let visitConfirmed = false;
       // 2. Log Initial DCR Visit
       try {
-        const visit = await dcrApi.submitDcr({
+        savedVisitId.current ??= (await dcrApi.submitDcr({
           dcr_date: getTodayDateIST(),
           customer_type: "DOCTOR",
           doctor_id: newDoc.id,
@@ -276,26 +285,25 @@ export function NewDoctorVisitScreen() {
             prescription_commitment: "HIGH",
             follow_up_required: false,
           },
-        });
+        })).id;
         visitConfirmed = true;
-        if (photo) {
-          photoSaved = await uploadVisitPhotoWithRetry(visit.id, {
-            uri: photo.uri,
-            uuid: photoUuid.current,
-            capturedAt: photo.capturedAt,
-            latitude: photo.location.latitude,
-            longitude: photo.location.longitude,
-            accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
-            address: photo.location.addressResolved ? photo.location.address : null,
-          });
-        }
+        photoSaved = await uploadVisitPhotoWithRetry(savedVisitId.current, {
+          uri: photo.uri,
+          uuid: photoUuid.current,
+          capturedAt: photo.capturedAt,
+          latitude: photo.location.latitude,
+          longitude: photo.location.longitude,
+          accuracy: photo.location.accuracyKnown ? photo.location.accuracy : null,
+          address: photo.location.addressResolved ? photo.location.address : null,
+        });
+        if (!photoSaved) return; // stay here so the photo can be sent again
       } catch (dcrErr) {
         console.warn("DCR auto-log error:", dcrErr);
       }
 
       AppAlert.alert(
         "New Doctor Enrolled 🎉",
-        `${formatDoctorName(newDoc.full_name)} (${speciality ? speciality + " - " : ""}${areaText}) has been successfully created${visitConfirmed ? " and initial visit recorded." : ". The first visit could not be confirmed (connection problem) - check Visit History and record it again if it is missing."}${photoSaved === true ? " Photo attached." : photoSaved === false ? " Photo was not attached." : ""}`,
+        `${formatDoctorName(newDoc.full_name)} (${speciality ? speciality + " - " : ""}${areaText}) has been successfully created${visitConfirmed ? " and initial visit recorded." : ". The first visit could not be confirmed (connection problem) - check Visit History and record it again if it is missing."}${photoSaved ? " Photo attached." : ""}`,
         [{ text: "OK", onPress: () => navigation.goBack() }]
       );
     } catch (err: any) {

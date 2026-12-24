@@ -12,14 +12,18 @@ export interface VisitPhotoUpload {
   address?: string | null;
 }
 
+/** Every visit needs a photo: shown when Finish is pressed without one (or while its location is missing). */
+export const VISIT_PHOTO_REQUIRED_MESSAGE =
+  "Please capture the visit photo, with its location, before submitting this visit.";
+
 export function newPhotoUuid(): string {
   return `ph-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
 /**
- * Uploads the photo of a visit that is already saved. On failure the user chooses Retry or Skip, so a visit is
- * never lost because of a photo problem and a photo is never reported as saved when it was not.
- * Resolves true only when the server confirmed the photo.
+ * Uploads the photo of a visit that is already saved. The photo is compulsory, so a failure cannot be skipped: the
+ * user retries, or goes back to the visit (resolves false), where they can retake the photo and press Finish again.
+ * Resolves true only when the server has a photo for the visit.
  */
 export async function uploadVisitPhotoWithRetry(visitId: number, photo: VisitPhotoUpload): Promise<boolean> {
   for (;;) {
@@ -28,14 +32,16 @@ export async function uploadVisitPhotoWithRetry(visitId: number, photo: VisitPho
       return true;
     } catch (err: any) {
       const detail = err?.response?.data?.detail;
+      // An earlier attempt did arrive (its answer was lost) and the photo was retaken since: the visit has its photo
+      if (err?.response?.status === 409 && /already has a photo/i.test(String(detail))) return true;
       const retry = await new Promise<boolean>((resolve) => {
         AppAlert.alert(
           "Photo not uploaded",
-          `Your visit was saved, but its photo could not be uploaded. ${
+          `Your visit is saved, but it is not complete without its photo. ${
             typeof detail === "string" ? detail : "Check your connection and try again."
           }`,
           [
-            { text: "Skip photo", style: "cancel", onPress: () => resolve(false) },
+            { text: "Back to visit", style: "cancel", onPress: () => resolve(false) },
             { text: "Retry", onPress: () => resolve(true) },
           ],
           { cancelable: false },

@@ -77,7 +77,7 @@ export function VisitPhotoEvidenceCard({
       <View style={styles.header}>
         <Feather name="camera" size={16} color={colors.brandBlue} />
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.optional}>Optional</Text>
+        <Text style={styles.required}>Required</Text>
       </View>
 
       {evidence && phase === "ready" ? (
@@ -105,7 +105,7 @@ export function VisitPhotoEvidenceCard({
       {phase === "gps_error" && (
         <View style={{ gap: spacing.xs }}>
           <Text style={styles.error}>{message}</Text>
-          <Text style={styles.muted}>The photo needs your location. Turn on GPS and retry, or remove the photo.</Text>
+          <Text style={styles.muted}>The photo needs your location. Turn on GPS and retry.</Text>
           {pending ? (
             <TouchableOpacity style={styles.secondary} onPress={() => void locate(pending.uri, pending.capturedAt)}
               disabled={busy} accessibilityRole="button">
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   title: { flex: 1, fontSize: 14, fontWeight: "700", color: colors.navy },
-  optional: { fontSize: 11, color: colors.textMuted },
+  required: { fontSize: 11, fontWeight: "700", color: colors.accentRed },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   actions: { flexDirection: "row", gap: spacing.lg },
   muted: { fontSize: 12, color: colors.textMuted, flexShrink: 1 },
