@@ -37,11 +37,12 @@ import {
 } from "../components/QuickActionModals";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
+import { NOTIFICATION_SUMMARY_KEY } from "../../notifications/realtime/liveNotifications";
 import { colors, radii, shadows, spacing, typography } from "../../../theme";
 import { AppAlert } from "../../../shared/components/alert";
 
 const HOME_KPIS_KEY = ["dashboard", "mr"] as const;
-const HOME_FOCUS_KEYS = [todayAttendanceQuery.queryKey, HOME_KPIS_KEY] as const;
+const HOME_FOCUS_KEYS = [todayAttendanceQuery.queryKey, HOME_KPIS_KEY, NOTIFICATION_SUMMARY_KEY] as const;
 
 export function MrBuddyHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -69,22 +70,19 @@ export function MrBuddyHomeScreen() {
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [isTerritoryModalOpen, setIsTerritoryModalOpen] = useState(false);
   const [isNotifsOpen, setIsNotifsOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
 
-  // Real unread count; refreshed on mount and whenever the notifications sheet closes
-  useEffect(() => {
-    if (isNotifsOpen) return;
-    let cancelled = false;
-    notificationsApi
-      .getSummary()
-      .then((summary) => {
-        if (!cancelled) setUnreadCount(summary.unread_count);
-      })
-      .catch(() => { });
-    return () => {
-      cancelled = true;
-    };
-  }, [isNotifsOpen]);
+  // Real unread count, shared with the other screens and kept current by the live connection; also read again
+  // whenever the notifications sheet closes
+  const { data: notifSummary, refetch: refetchUnread } = useQuery({
+    queryKey: NOTIFICATION_SUMMARY_KEY,
+    queryFn: () => notificationsApi.getSummary(),
+    ...screenQuery,
+  });
+  const unreadCount = notifSummary?.unread_count ?? 0;
+  const closeNotifs = useCallback(() => {
+    setIsNotifsOpen(false);
+    void refetchUnread();
+  }, [refetchUnread]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showAllModules, setShowAllModules] = useState(false);
 
@@ -559,7 +557,7 @@ export function MrBuddyHomeScreen() {
       <EmployeeLiveTrackerModal visible={isLiveTrackerOpen} onClose={() => setIsLiveTrackerOpen(false)} />
 
       {/* Notifications Modal */}
-      <NotificationsModal visible={isNotifsOpen} onClose={() => setIsNotifsOpen(false)} />
+      <NotificationsModal visible={isNotifsOpen} onClose={closeNotifs} />
 
       {/* Floating "Please PunchIn to Proceed" Toast Banner */}
       {showPunchInToast && (

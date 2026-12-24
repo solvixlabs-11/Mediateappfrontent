@@ -20,6 +20,7 @@ import { TaskFormModal } from "./TaskFormScreen";
 import { useAuthStore } from "../../auth/store";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
 import { notificationsApi } from "../../notifications/api/notificationsApi";
+import { NOTIFICATION_SUMMARY_KEY } from "../../notifications/realtime/liveNotifications";
 import { parseIsoDate, prettyDate, todayIso } from "../../tours/utils/dates";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { dcrApi, FollowUpDto } from "../../dcr/api/dcrApi";
@@ -57,7 +58,6 @@ function dueLabel(due: string, done: boolean, today: string = todayIso()): { tex
   return { text: prettyDate(due.slice(0, 10)), overdue: false };
 }
 
-const NOTIF_SUMMARY_KEY = ["notifications", "summary"] as const;
 const FOLLOW_UPS_KEY = ["dcr", "follow-ups"] as const;
 type FollowUpsResult = { rows: FollowUpDto[]; error: string | null };
 
@@ -277,7 +277,7 @@ export const TasksListScreen: React.FC = () => {
     queryFn: () => tasksApi.getSummary(view === "mine" ? "mine" : undefined),
     ...screenQuery,
   });
-  const notifsQuery = useQuery({ queryKey: NOTIF_SUMMARY_KEY, queryFn: () => notificationsApi.getSummary(), ...screenQuery });
+  const notifsQuery = useQuery({ queryKey: NOTIFICATION_SUMMARY_KEY, queryFn: () => notificationsApi.getSummary(), ...screenQuery });
   const followUpsQuery = useQuery({ queryKey: FOLLOW_UPS_KEY, queryFn: loadFollowUps, ...screenQuery });
 
   const trimmedSearch = searchQuery.trim();
@@ -303,7 +303,7 @@ export const TasksListScreen: React.FC = () => {
   useEffect(() => {
     if (tasksQuery.error) console.error("Error loading tasks:", tasksQuery.error);
   }, [tasksQuery.error]);
-  useRefetchStaleOnFocus([summaryKey, NOTIF_SUMMARY_KEY, FOLLOW_UPS_KEY, tasksKey]);
+  useRefetchStaleOnFocus([summaryKey, NOTIFICATION_SUMMARY_KEY, FOLLOW_UPS_KEY, tasksKey]);
 
   const summary: TaskSummaryDto | null = summaryQuery.data ?? null;
   const unreadNotifsCount = notifsQuery.data?.unread_count ?? 0;

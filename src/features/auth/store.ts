@@ -2,6 +2,7 @@ import axios from "axios";
 import { create } from "zustand";
 import { secureStorage, type SessionProfile } from "../../shared/services/secureStore";
 import { isSessionEnded, isSessionRefreshDeferred } from "../../api/sessionErrors";
+import { stopLiveNotifications } from "../notifications/realtime/liveNotifications";
 
 /**
  * Result of checking the stored session with the server:
@@ -158,6 +159,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: async (reason: LogoutReason = "user") => {
     console.info(`[auth] signed out (reason=${reason})`);
+    stopLiveNotifications(); // before the server ends the session
     try {
       const refreshToken = await secureStorage.getRefreshToken();
       if (refreshToken) {

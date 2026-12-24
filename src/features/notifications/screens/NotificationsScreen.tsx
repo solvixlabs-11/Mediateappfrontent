@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { notificationsApi } from "../api/notificationsApi";
+import { NOTIFICATIONS_LIST_KEY } from "../realtime/liveNotifications";
 import { belongsToTab, notificationTarget, type NotificationTab } from "../utils";
 import {
   NotificationCard,
@@ -26,8 +27,6 @@ import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "../../../shared/query/queryClient";
-
-const NOTIFICATIONS_LIST_KEY = ["notifications", "list"] as const;
 
 export interface NotificationsScreenProps {
   visible?: boolean;

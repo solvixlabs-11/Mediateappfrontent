@@ -27,6 +27,7 @@ import { Keypad } from "../../../shared/components/Keypad";
 import { secureStorage } from "../../../shared/services/secureStore";
 import { normalizeMobileNumber } from "../../../shared/utils/validation";
 import { NotificationsModal } from "../../notifications/screens/NotificationsScreen";
+import { stopLiveNotifications } from "../../notifications/realtime/liveNotifications";
 import appConfig from "../../../../app.json";
 import { ScreenSkeleton } from "../../../shared/components/Skeleton";
 import { AppAlert } from "../../../shared/components/alert";
@@ -154,6 +155,7 @@ export function ProfileScreen() {
           text: "Log Out All",
           style: "destructive",
           onPress: async () => {
+            stopLiveNotifications(); // before the server ends the session
             try {
               await authApi.logoutAll();
             } catch {
