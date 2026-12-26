@@ -79,3 +79,43 @@ describe("mock location readings", () => {
     expect(recentMockLocationDetected()).toBe(false);
   });
 });
+
+describe("getDeviceId", () => {
+  // Required lazily so the jest.mock calls above apply.
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const SecureStore = require("expo-secure-store") as { getItemAsync: jest.Mock; setItemAsync: jest.Mock };
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const mod = require("../deviceSecurity") as typeof import("../deviceSecurity");
+
+  beforeEach(() => {
+    mod.__resetDeviceIdCacheForTests();
+    SecureStore.getItemAsync.mockReset();
+    SecureStore.setItemAsync.mockReset();
+  });
+
+  it("returns the stored ID and never writes a new one", async () => {
+    SecureStore.getItemAsync.mockResolvedValue("mr-stored");
+    await expect(mod.getDeviceId()).resolves.toBe("mr-stored");
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  });
+
+  it("creates and stores an ID only when the read succeeded and found none", async () => {
+    SecureStore.getItemAsync.mockResolvedValue(null);
+    const id = await mod.getDeviceId();
+    expect(id).toMatch(/^mr-[0-9a-f]{24}$/);
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith("mediate_device_id", id);
+  });
+
+  it("retries a failed read once and keeps the stored ID", async () => {
+    SecureStore.getItemAsync.mockRejectedValueOnce(new Error("keystore busy")).mockResolvedValueOnce("mr-stored");
+    await expect(mod.getDeviceId()).resolves.toBe("mr-stored");
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  });
+
+  it("throws DeviceIdUnavailableError and never overwrites the stored ID when the read keeps failing", async () => {
+    SecureStore.getItemAsync.mockRejectedValue(new Error("keystore broken"));
+    await expect(mod.getDeviceId()).rejects.toBeInstanceOf(mod.DeviceIdUnavailableError);
+    expect(SecureStore.getItemAsync).toHaveBeenCalledTimes(2);
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  });
+});

@@ -82,3 +82,17 @@ backup*.sql
 
 # OS files
 Thumbs.db
+
+# Service-account / Firebase / store credentials (never commit; supply them through the server or EAS)
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*service_account*.json
+client_secret*.json
+*.pfx
+
+# EAS / iOS build artifacts and temporary files
+*.ipa
+.eas/
+tmp/
+*.tmp

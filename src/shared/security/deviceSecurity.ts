@@ -162,18 +162,44 @@ function randomHex(len: number): string {
   return out.slice(0, len);
 }
 
+/**
+ * The stored device ID could not be read (secure storage error, not "no ID yet").
+ * Sign-in stops instead of inventing a new ID: a new ID would replace the stored one, and the server's
+ * one-device rule would then treat this phone as a different device ("signed in on another device").
+ */
+export class DeviceIdUnavailableError extends Error {
+  constructor() {
+    super("Couldn't read this phone's secure storage. Please try again.");
+    this.name = "DeviceIdUnavailableError";
+  }
+}
+
+/** Reads the stored ID, retrying once after a short pause; throws DeviceIdUnavailableError if it stays unreadable. */
+async function readStoredDeviceId(): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await SecureStore.getItemAsync(DEVICE_ID_KEY);
+    } catch {
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+  throw new DeviceIdUnavailableError();
+}
+
+/** Test-only: forget the in-memory ID. */
+export function __resetDeviceIdCacheForTests(): void {
+  cachedDeviceId = null;
+}
+
 /** Stable per-install identifier (an identifier, not a secret). */
 export async function getDeviceId(): Promise<string> {
   if (cachedDeviceId) return cachedDeviceId;
-  try {
-    const stored = await SecureStore.getItemAsync(DEVICE_ID_KEY);
-    if (stored) {
-      cachedDeviceId = stored;
-      return stored;
-    }
-  } catch {
-    // fall through and create one
+  const stored = await readStoredDeviceId();
+  if (stored) {
+    cachedDeviceId = stored;
+    return stored;
   }
+  // Only a successful read that found nothing creates a new ID.
   const created = `mr-${randomHex(24)}`;
   cachedDeviceId = created;
   try {
