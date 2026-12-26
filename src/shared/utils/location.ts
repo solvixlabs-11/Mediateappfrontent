@@ -65,7 +65,7 @@ export async function getCurrentGeoLocation(): Promise<GeoLocationResult> {
       const { state } = await getPermissionInfo("location");
       throw new LocationUnavailableError(
         state === "blocked"
-          ? "Location access is turned off for this app. Open Settings > Apps > Mediate MR > Permissions > Location and choose 'Allow only while using the app' (with Precise location on)."
+          ? "Location access is turned off for this app. Open Settings > Apps > MEDIATE360 > Permissions > Location and choose 'Allow only while using the app' (with Precise location on)."
           : "Location permission is required to continue. Please allow location access.",
       );
     }

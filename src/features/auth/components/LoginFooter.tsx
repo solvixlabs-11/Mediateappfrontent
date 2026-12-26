@@ -7,7 +7,7 @@ import { colors, typography } from "../../../theme";
 export const LoginFooter: React.FC = () => (
   <View style={styles.footer}>
     <Feather name="shield" size={12} color={colors.textFaint} />
-    <Text style={styles.text}>Secure sign-in · Mediate Healthcare</Text>
+    <Text style={styles.text}>Secure sign-in · MEDIATE360</Text>
   </View>
 );
 

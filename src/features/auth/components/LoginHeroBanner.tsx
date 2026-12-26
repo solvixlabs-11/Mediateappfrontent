@@ -15,11 +15,11 @@ export const LoginHeroBanner: React.FC = () => (
         source={require("../../../../assets/logo.png")}
         style={styles.logoImage}
         resizeMode="contain"
-        accessibilityLabel="Mediate Healthcare"
+        accessibilityLabel="MEDIATE360"
       />
     </View>
 
-    <Text style={styles.greeting}>Welcome to Mediate</Text>
+    <Text style={styles.greeting}>Welcome to MEDIATE360</Text>
     <Text style={styles.tagline}>Field force app for medical representatives</Text>
   </LinearGradient>
 );

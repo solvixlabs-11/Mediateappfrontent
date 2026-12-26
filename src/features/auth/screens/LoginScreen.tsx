@@ -52,10 +52,10 @@ export const LoginScreen: React.FC = () => {
     try {
       await apiClient.get("/api/v1/health");
       setIsServerOnline(true);
-      if (announce) showToast("Connected to the Mediate server.", "success");
+      if (announce) showToast("Connected to the MEDIATE360 server.", "success");
     } catch {
       setIsServerOnline(false);
-      if (announce) showToast("Can't reach the Mediate server. Check your internet connection.", "error");
+      if (announce) showToast("Can't reach the MEDIATE360 server. Check your internet connection.", "error");
     }
   };
 
@@ -83,7 +83,7 @@ export const LoginScreen: React.FC = () => {
       setIsServerOnline(true);
     } catch {
       setIsServerOnline(false);
-      showToast("Can't reach the Mediate server. Check your internet connection and try again.", "error");
+      showToast("Can't reach the MEDIATE360 server. Check your internet connection and try again.", "error");
       return;
     }
     // One active session per account: end the session still stored on this phone first, otherwise the server

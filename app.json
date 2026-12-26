@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mediate MR",
+    "name": "MEDIATE360",
     "slug": "mediate-mr",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -43,7 +43,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Mediate MR uses your location to verify your attendance punch-in and punch-out and to record where each doctor, chemist or stockist visit took place.",
+          "locationWhenInUsePermission": "MEDIATE360 uses your location to verify your attendance punch-in and punch-out and to record where each doctor, chemist or stockist visit took place.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "locationFullAccuracyPermission": false,
@@ -55,8 +55,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Mediate MR uses the camera to take photos as evidence of your doctor, chemist and stockist visits.",
-          "photosPermission": "Mediate MR accesses your photos so you can choose a profile picture.",
+          "cameraPermission": "MEDIATE360 uses the camera to take photos as evidence of your doctor, chemist and stockist visits.",
+          "photosPermission": "MEDIATE360 accesses your photos so you can choose a profile picture.",
           "microphonePermission": false
         }
       ],

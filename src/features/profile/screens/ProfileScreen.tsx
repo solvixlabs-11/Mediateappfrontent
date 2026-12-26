@@ -172,7 +172,7 @@ export function ProfileScreen() {
   const handleSignOut = () => {
     AppAlert.alert(
       "Sign Out",
-      "Are you sure you want to sign out from Mediate Healthcare?",
+      "Are you sure you want to sign out from MEDIATE360?",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -570,7 +570,7 @@ export function ProfileScreen() {
 
         {/* APP VERSION FOOTER */}
         <Text style={styles.appVersionFooter}>
-          Mediate MR App · version {appVersion}
+          MEDIATE360 · version {appVersion}
         </Text>
       </ScrollView>
 

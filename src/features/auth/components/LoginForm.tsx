@@ -64,7 +64,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       {serverOffline ? (
         <View style={[styles.banner, styles.bannerWarning]}>
           <Feather name="wifi-off" size={16} color={colors.warning} />
-          <Text style={[styles.bannerText, { color: colors.textInk }]}>Can't reach the Mediate server.</Text>
+          <Text style={[styles.bannerText, { color: colors.textInk }]}>Can't reach the MEDIATE360 server.</Text>
           {onRetryServer ? (
             <TouchableOpacity onPress={onRetryServer} accessibilityRole="button" hitSlop={8}>
               <Text style={styles.bannerAction}>Retry</Text>

@@ -57,7 +57,7 @@ export const ResumeSessionScreen: React.FC<ResumeSessionScreenProps> = ({ onSign
         ) : (
           <>
             <Text style={styles.helperText}>
-              Can't reach the Mediate server. Check your internet connection and try again. You are still signed in.
+              Can't reach the MEDIATE360 server. Check your internet connection and try again. You are still signed in.
             </Text>
             <PrimaryButton title="Try again" onPress={() => void resume()} style={styles.retryButton} />
             <TouchableOpacity onPress={onSignInAgain} activeOpacity={0.7} style={styles.linkButton}>

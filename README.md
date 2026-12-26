@@ -1,6 +1,6 @@
-# Mediate Healthcare MR Mobile App
+# MEDIATE360 Mobile App
 
-A cross-platform React Native & Expo mobile application purpose-built for Mediate Healthcare field medical representatives, regional managers, and administrators.
+MEDIATE360 is a cross-platform React Native & Expo mobile application purpose-built for Mediate Healthcare field medical representatives, regional managers, and administrators.
 
 ---
 

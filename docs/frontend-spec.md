@@ -1,4 +1,4 @@
-# Frontend Spec - Mediate MR Mobile App (Audit, Repair and Build Guide)
+# Frontend Spec - MEDIATE360 Mobile App (Audit, Repair and Build Guide)
 
 Place this file at `mr-mobile/docs/frontend-spec.md`. It is the 7th context file. It does not replace prd, architecture, rules, design, task or memory. It tells the agent exactly how to audit, repair and finish the mobile app while keeping the current UI look.
 

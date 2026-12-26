@@ -53,7 +53,7 @@ export const ComingSoonScreen: React.FC<ComingSoonScreenProps> = (props) => {
           </View>
 
           <Text style={styles.subtext}>
-            This report is fully registered in the Mediate reports catalog and will activate automatically once the corresponding data pipeline is connected.
+            This report is fully registered in the MEDIATE360 reports catalog and will activate automatically once the corresponding data pipeline is connected.
           </Text>
 
           <TouchableOpacity
